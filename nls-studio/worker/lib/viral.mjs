@@ -1,0 +1,243 @@
+// Viral videos (Erik's format, docs/video-style/viral-2026-11/SPEC.md): one short sentence over fast own clips, music
+// only, the switch on the sound's drop, cuts on the beat, never a call to action. The renderer is Erik's generator
+// (worker/viral/clip_build.py, run with the storytelling editor's Python); this module picks the story, the clips,
+// the photo and the sound, so every press gives another video.
+import { execFile } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { isParty, sceneOf } from './clip-match.mjs'
+
+const execFileP = promisify(execFile)
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+export const VIRAL_DIR = path.join(HERE, '..', 'viral')
+const SOUNDS = new URL('../data/viral-sounds.json', import.meta.url)
+
+// what the clips show: the old life before the drop, the life now after it
+const OLD = ['vergangenheit', 'jung', 'nachdenken', 'frust', 'nacht', 'handy', 'sitzen']
+const FLEX = ['luxus', 'dubai', 'auto', 'pool', 'geld', 'fuenfstellig', 'meer', 'jetski', 'aussicht', 'hotel', 'dashboard', 'hochhaus', 'freiheit', 'whirlpool']
+const WORK = ['laptop', 'business', 'dashboard', 'verkauf', 'benachrichtigung', 'handy', 'nacht', 'geld']
+const FREE = ['dubai', 'freiheit', 'meer', 'reisen', 'flugzeug', 'aussicht', 'sonnenuntergang', 'strand', 'auto']
+
+/**
+ * The story bank: Erik's formats built from the hits of the reference accounts (SPEC 8, 12-14), texts as he wrote them,
+ * changed only where they spoke to pupils (Benya: the audience is working people) and to "High-Ticket Sales".
+ * sound: the hit the text comes from (its original sound, never swapped) or 'auto' (music with a hard drop).
+ */
+export const STORIES = [
+  // drop: quote over old clips, the hard switch to the life now on the drop of the sound
+  { id: 'wenn-doch', mode: 'drop', sound: 'auto', texts: { before: ['Was ist, wenn es nicht klappt?'], after: 'Und was, wenn doch?' }, y: [0.25, 0.25], size: [46, 50], max_len: 14, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'high-ticket-1-jahr', mode: 'drop', sound: 'auto', texts: { before: ['„Ey, kennst du eigentlich dieses High-Ticket Sales?“'], after: '1 Jahr später…' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 50], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'frueher-heute', mode: 'drop', sound: 'auto', texts: { before: ['Früher:', '- wusste nicht wohin mit mir', '- wurde für meine Pläne ausgelacht'], after: 'Heute:' }, y: [0.22, 0.25], size: [44, 52], max_len: 16, drop_window: [5, 10], pre_shot: [1.2, 2.4], clips: [5, 6] },
+  { id: 'sicherer-job', mode: 'drop', sound: '7695816264995867937', texts: { before: ['„Bleib in deinem sicheren Job, dann hast du was in der Tasche“'], after: 'Auf keinen Fall.' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 52], max_len: 13.4, clips: [2, 6] },
+  { id: 'kleines-business', mode: 'drop', sound: '7692850680322657568', texts: { before: ['„Und, wie läuft dein kleines Business so?“'], after: 'Besser als du denkst.' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 50], max_len: 17.5, clips: [3, 5] },
+  { id: 'lass-anfangen', mode: 'drop', sound: '7670584701593177377', texts: { before: ['„Lass mit High-Ticket Sales anfangen“', '„Was, wenn es nicht klappt?“'], after: 'Es hat funktioniert.' }, y: [0.24, 0.42], size: [36, 46], max_len: 5.6, drop_window: [2, 3.6], pre_shot: [1, 1.6], post_shot: [0.45, 0.8], clips: [2, 6] },
+  { id: 'ganz-gut', mode: 'drop', sound: '7680242808606838049', texts: { before: ['„Und wie läuft so dein kleines Business?“'], after: '„Ganz gut, und bei dir?“' }, emoji: ['🗣️', '🗣️'], y: [0.25, 0.25], size: [44, 44], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'job-weiter', mode: 'drop', sound: '7680978619350502688', texts: { before: ['„Mach doch einfach erstmal deinen Job weiter“'], after: '' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 44], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'was-aus-mir', mode: 'drop', sound: '7680577720585178400', texts: { before: ['„Was mach ich nur aus mir…“'], after: 'Das Beste.' }, y: [0.25, 0.25], size: [44, 46], max_len: 14, drop_window: [3, 8], clips: [3, 5] },
+  { id: 'drei-jahre', mode: 'drop', sound: '7675796861491383585', texts: { before: ['2023:\nKleine Erinnerung, was in 3 Jahren alles möglich ist'], after: '2026:' }, y: [0.25, 0.25], size: [44, 50], max_len: 17, drop_window: [4, 9], clips: [4, 5] },
+  // cuts: one sentence (or a two-line dialog) the whole video, own clips cut on the sound
+  { id: 'richtiges-lernen', mode: 'cuts', sound: '7669842159444462880', texts: ['Sie haben gesagt, ich soll erstmal was Richtiges lernen.\nHab ich. Heißt High-Ticket Sales, Bro.'], max_len: 17, tags: WORK, clips: [0, 7] },
+  { id: 'abends-netflix', mode: 'cuts', sound: '7683489190524226849', texts: ['„Bro, wann machst du das eigentlich alles??“', '„Abends. Statt Netflix.“'], max_len: 17, tags: WORK, clips: [0, 7] },
+  { id: 'bro-schickt', mode: 'cuts', sound: '7677309012710296864', texts: ['Wenn dein Bro dir das schickt, will er nicht mehr über „irgendwann“ reden.'], max_len: 17, tags: FLEX, clips: [0, 7] },
+  { id: 'privat', mode: 'cuts', sound: 'auto', texts: ['Sei so privat, dass sie denken, du machst nichts, während du eigentlich alles machst.'], y: [0.45, 0.45], max_len: 14, tags: WORK, clips: [0, 6] },
+  { id: 'neidisch', mode: 'cuts', sound: 'auto', texts: ['Wenn du jetzt schon neidisch auf meinen Erfolg bist, dann warte mal ab, bis ich 25 bin…'], y: [0.45, 0.45], max_len: 15, tags: FLEX, clips: [0, 6] },
+  { id: 'eine-karte', mode: 'cuts', sound: '7677309012710296864', texts: ['Es ist Zeit, alles auf eine Karte zu setzen.'], y: [0.45, 0.45], max_len: 15, tags: FLEX, clips: [0, 6] },
+  { id: 'freiheit', mode: 'cuts', sound: 'auto', texts: ['Spontan nach Dubai fliegen zu können, um weiter an meinem Business zu arbeiten, muss Freiheit sein.\n\nNicht 3k netto.'], y: [0.45, 0.45], max_len: 15, tags: FREE, clips: [0, 6] },
+  // photo: one photo of him, one sentence, the hit's sound (SPEC 9, 11)
+  { id: 'bereit', mode: 'photo', sound: '7692445262169558305', texts: ['Du wirst dich nie bereit fühlen, weil bereit zu sein kein Gefühl ist. Sondern eine Entscheidung.'], y: [0.53, 0.53], size: [56, 56], x: 0.66, text_w: 0.3, len: 9, max_len: 10 },
+  { id: 'schlaf', mode: 'photo', sound: '7692147684198583584', texts: ['Lieber keinen Schlaf für meine Ziele, anstatt nur von ihnen zu träumen.'], y: [0.5, 0.5], len: 9, max_len: 10 },
+  { id: 'pov-idee', mode: 'photo', sound: '7706978923690609952', texts: ['POV:\nDie 3 Uhr nachts Business-Idee mit Bro hat doch geklappt.'], y: [0.5, 0.5], size: [50, 50], x: 0.62, text_w: 0.32, len: 9, max_len: 10 },
+  { id: 'connections', mode: 'photo', sound: '7673867920212102432', texts: ['Und ja, die richtigen Connections bringen dich um Lichtjahre weiter als irgendein Abschluss.'], y: [0.42, 0.42], len: 9, max_len: 10 },
+  { id: 'hustle', mode: 'photo', sound: '7672366034292182305', texts: ['Wie sich die nächsten 6 Monate Hustle anhören werden.'], y: [0.36, 0.36], len: 9, max_len: 10 },
+  { id: 'haten', mode: 'photo', sound: '7673867920212102432', texts: ['Mich zu haten bringt nichts. Mich interessiert nur mein Geld, meine Familie und wie ich die erste Million mache.'], y: [0.3, 0.3], len: 9, max_len: 10 },
+  { id: 'chef-urlaub', mode: 'photo', sound: '7694740733445623072', texts: ['Ein Business aufbauen ist hart. Die nächsten 40 Jahre den Chef nach Urlaub fragen, ist härter.'], y: [0.3, 0.3], len: 9, max_len: 10 },
+  { id: 'realistisch', mode: 'photo', sound: '7686896612840426785', texts: ['„Sei doch mal realistisch“\n\nBleib mir bloß fern damit.'], y: [0.3, 0.3], len: 9, max_len: 10 },
+  { id: 'angst', mode: 'photo', sound: '7671228508378615072', texts: ['Meine Angst, im Leben nicht erfolgreich zu sein, ist größer als die Angst zu sterben.'], y: [0.3, 0.3], len: 9, max_len: 10 },
+  { id: 'unrealistisch', mode: 'photo', sound: '7684021814636432672', texts: ['Wie kann es unrealistisch sein, wenn es jemand schon hat?'], y: [0.3, 0.3], len: 9, max_len: 10 },
+  { id: 'vier-uhr', mode: 'photo', sound: '7673203622687149344', texts: ['Es ist egal, ob du um 4 Uhr aufstehst, wenn ich dich bis 16 Uhr schon outperformt habe.'], y: [0.3, 0.3], len: 9, max_len: 10 },
+  { id: 'karte-bro', mode: 'photo', sound: '7677309012710296864', texts: ['Es ist Zeit, alles auf eine Karte zu setzen, Bro.'], y: [0.45, 0.45], len: 8, max_len: 9 },
+  { id: 'so-jung', mode: 'photo', sound: '7694740733445623072', texts: ['„Warum arbeitest du so viel, du bist doch noch so jung?“'], y: [0.25, 0.25], len: 9, max_len: 10 },
+]
+
+// ---------- helpers ----------
+export const rng = (seed) => {
+  let s = (seed >>> 0) || 1
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)
+}
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)]
+
+export function loadSounds(file = SOUNDS) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')).filter((s) => !s.speech)
+  } catch {
+    return []
+  }
+}
+
+/** A story not among the last ones (history.stories), formats alternating; null when the bank is empty. */
+export function pickStory(seed, history = {}, { modes, stories = STORIES, taken } = {}) {
+  const r = rng(seed)
+  // stories another person already got (lib/unique.mjs) are left out while any other story is free
+  if (taken?.size) {
+    const free = stories.filter((s) => !taken.has(s.id))
+    if (free.some((s) => !modes || modes.includes(s.mode))) stories = free
+  }
+  const recent = new Set((history.stories ?? []).slice(-Math.min(20, stories.length - 3)))
+  const lastMode = stories.find((s) => s.id === (history.stories ?? []).at(-1))?.mode
+  let pool = stories.filter((s) => (!modes || modes.includes(s.mode)) && !recent.has(s.id))
+  const otherMode = pool.filter((s) => s.mode !== lastMode)
+  if (otherMode.length) pool = otherMode
+  if (!pool.length) pool = stories.filter((s) => !modes || modes.includes(s.mode))
+  return pool.length ? pick(r, pool) : null
+}
+
+/** The sound file for a story: its own hit if that one is prepared (music only), else 'auto' (any music with a drop). */
+export function soundFor(story, sounds = loadSounds()) {
+  if (story.sound === 'auto') return 'auto'
+  const s = sounds.find((x) => x.id === story.sound)
+  return s ? s.file : 'auto'
+}
+
+/**
+ * Clips for the story from the anonym library: items { id, name, local: { path } } with content tags
+ * (data/clip-scenes.json). Never party clips, faces into the camera, dark or excluded clips, none of the recently used.
+ */
+export function pickClips(items, story, seed, { recent = [], exclude = {}, scenes } = {}) {
+  const r = rng(seed ^ 0x5bd1e995)
+  const usable = []
+  for (const it of items) {
+    if (exclude[it.id] || (it.kind && it.kind !== 'video')) continue
+    const sc = (it.local?.path && sceneOf(path.basename(it.local.path), scenes)) || sceneOf(it.id, scenes) || sceneOf(it.name ?? '', scenes)
+    if (!sc || sc.exclude || !sc.tags?.length || isParty(sc.tags)) continue
+    usable.push({ file: it.local?.path ?? null, id: it.id, tags: sc.tags }) // file is filled in after the download
+  }
+  const used = new Set(recent)
+  const take = (want, n, avoid) => {
+    const score = (c) => c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5
+    const cands = usable.filter((c) => !avoid.has(c.id) && score(c) > 0.5).sort((a, b) => score(b) - score(a))
+    const out = []
+    for (const c of cands) {
+      if (out.length >= n) break
+      out.push(c)
+      avoid.add(c.id)
+    }
+    return out
+  }
+  const avoid = new Set()
+  const [nBefore, nAfter] = story.clips ?? [0, 6]
+  if (story.mode === 'drop') return { before: take(OLD, nBefore, avoid), after: take(story.tags ?? FLEX, nAfter, avoid) }
+  if (story.mode === 'cuts') return { before: [], after: take(story.tags ?? FLEX, nAfter, avoid) }
+  return { before: [], after: [] }
+}
+
+/** The job file for clip_build.py. photo: a local photo file (photo mode). */
+export function makeJob(story, { clips, photo, sound, out }) {
+  const job = { mode: story.mode, clip_dir: '.', sound, texts: story.texts, max_len: story.max_len, out }
+  for (const k of ['emoji', 'y', 'size', 'x', 'text_w', 'len', 'drop_window', 'pre_shot', 'post_shot']) if (story[k] != null) job[k] = story[k]
+  if (story.mode === 'drop') Object.assign(job, { before: clips.before.map((c) => ({ file: c.file })), after: clips.after.map((c) => ({ file: c.file })) })
+  if (story.mode === 'cuts') job.clips = clips.after.map((c) => ({ file: c.file }))
+  if (story.mode === 'photo') job.photo = photo
+  return job
+}
+
+/** Height of a text block as a share of the frame (clip_build: block <= 50 % of the width, line pitch ~1.3). */
+export function textHeight(text, size = 46, widthShare = 0.5) {
+  const perLine = Math.max(8, Math.floor((1080 * widthShare) / (size * 0.52)))
+  const lines = String(text).split('\n').reduce((n, p) => n + Math.max(1, Math.ceil(p.length / perLine)), 0)
+  return (lines * size * 1.3) / 1920
+}
+
+/**
+ * Photo format: the text never sits on his head (face boxes from worker/tools/face_boxes.py, normalised). Keeps the
+ * story's height when it is free, else moves the block just above or below the head, whichever is closer.
+ */
+export function offFace(story, faces = []) {
+  const y0 = story.y?.[0] ?? 0.46
+  const size = story.size?.[0] ?? 46
+  const w = story.text_w ?? 0.5
+  const h = textHeight(story.texts[0], size, w)
+  const cx = story.x ?? 0.5
+  let y = y0
+  for (const f of faces) {
+    const top = f.y - f.h * 0.5 // hair
+    const bottom = f.y + f.h * 1.5 // chin and neck
+    const xHit = f.x < cx + w / 2 && f.x + f.w > cx - w / 2
+    if (!xHit || y + h / 2 < top || y - h / 2 > bottom) continue
+    const above = top - 0.02 - h / 2
+    const below = bottom + 0.02 + h / 2
+    const ok = [above, below].filter((c) => c - h / 2 >= 0.08 && c + h / 2 <= 0.8)
+    if (ok.length) y = ok.sort((a, b) => Math.abs(a - y0) - Math.abs(b - y0))[0]
+  }
+  y = Math.round(y * 1000) / 1000
+  return y === y0 ? story : { ...story, y: [y, y] }
+}
+
+/** Enough material for the story? (clip_build needs every clip; a drop needs old and new clips) */
+export function enough(story, clips, photo) {
+  if (story.mode === 'photo') return !!photo
+  const [nb, na] = story.clips ?? [0, 6]
+  return clips.before.length >= nb && clips.after.length >= Math.min(na, 4)
+}
+
+/** Renders the job with Erik's generator and checks the sync rules (test_sync.py); returns { mp4, plan }. */
+export async function renderViral(job, { python, jobFile, log = () => {} }) {
+  await writeFile(jobFile, JSON.stringify(job, null, 1))
+  const env = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', HF_HUB_DISABLE_SYMLINKS_WARNING: '1' }
+  const opts = { cwd: VIRAL_DIR, env, maxBuffer: 32 * 1024 * 1024, timeout: 15 * 60_000 }
+  const { stdout } = await execFileP(python, [path.join(VIRAL_DIR, 'clip_build.py'), jobFile], opts)
+  log(`  ${stdout.trim().split('\n').at(-1)}`)
+  const mp4 = job.out
+  if (!existsSync(mp4)) throw new Error('Viral-Video wurde nicht geschrieben')
+  try {
+    await execFileP(python, [path.join(VIRAL_DIR, 'test_sync.py'), mp4], opts)
+  } catch (e) {
+    throw new Error(`Sync-Prüfung fehlgeschlagen: ${String(e.stdout ?? e.message).trim().split('\n').slice(-3).join(' | ')}`)
+  }
+  return { mp4, plan: JSON.parse(readFileSync(`${mp4}.plan.json`, 'utf8')) }
+}
+
+// ---------- beat grid instead of a third-party sound (NLS Local / public repo) ----------
+// The hits' original sounds are other creators' audio and are not shipped. The edit keeps their rhythm: a synthetic
+// beat grid (quiet kicks before the drop, loud ones from the drop on, at the sound's own BPM) drives the cuts exactly
+// like the sound did; the delivered video is silent and the sound is added in TikTok when posting.
+
+export const SOUND_HINT = 'Sound in TikTok beim Posten hinzufügen'
+
+/** Seconds the quote must stand to be read (clip_build.py read_time). */
+export const readTime = (text) => Math.max(2.5, 1.2 + 0.3 * String(text ?? '').split(/\s+/).filter(Boolean).length)
+
+/** BPM and drop of the grid: the story's own hit when it is in the catalogue, else a music entry by seed; the drop
+ *  where the edit wants it (after the quote's reading time; for one-sentence cuts on the first cut at 1.5 s). */
+export function gridFor(story, sounds = loadSounds(), seed = 1) {
+  const music = sounds.filter((s) => !s.speech && s.bpm >= 70 && s.bpm <= 180)
+  const own = music.find((s) => s.id === story.sound)
+  const m = own ?? (music.length ? music[(seed >>> 0) % music.length] : { bpm: 120 })
+  let drop = 1.5
+  if (story.mode === 'drop') {
+    const before = Array.isArray(story.texts?.before) ? story.texts.before.join(' ') : ''
+    drop = Math.max(story.drop_window?.[0] ?? 0, readTime(before)) + 0.3
+  }
+  return { bpm: Math.round(m.bpm * 10) / 10, drop: Math.round(drop * 100) / 100, from: own ? own.id : m.id ?? null }
+}
+
+/** ffmpeg arguments for the grid: a short kick (55 Hz body + click) on every beat, aligned so a beat lands on the drop. */
+export function gridArgs({ bpm, drop }, out, len = 30) {
+  const P = (60 / bpm).toFixed(5)
+  const ph = `mod(t-${drop}+1000*${P},${P})`
+  const expr = `if(lt(t,${drop}),0.14,0.85)*(sin(2*PI*55*${ph})*exp(-22*${ph})+0.35*(random(0)*2-1)*exp(-180*${ph}))`
+  return ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=exprs='${expr}':s=44100:d=${len}`, '-c:a', 'pcm_s16le', out]
+}
+
+export async function writeGrid(grid, out, len = 30) {
+  await execFileP('ffmpeg', gridArgs(grid, out, len), { maxBuffer: 16 * 1024 * 1024 })
+  return out
+}
+
+/** The finished viral video without the grid's clicks: picture untouched, a silent stereo track. */
+export async function silence(video, out) {
+  await execFileP('ffmpeg', ['-v', 'error', '-y', '-i', video, '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out], { maxBuffer: 16 * 1024 * 1024 })
+  return out
+}

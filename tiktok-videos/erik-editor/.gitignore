@@ -1,0 +1,20 @@
+.venv/
+.earshot/
+__pycache__/
+data/
+projects/*
+!projects/.gitkeep
+*.mp4
+*.mov
+*.MOV
+*.MP4
+*.m4a
+*.wav
+.DS_Store
+_work_*/
+*_analyse.png
+*_check.jpg
+
+# NLS sound effects are part of this repo
+!sounds/
+!sounds/**

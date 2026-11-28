@@ -1,0 +1,203 @@
+<template>
+  <style>
+    #jgraph { position: absolute; inset: 0; overflow: hidden; background: #161616; color: #f3f3f3; font-family: "Inter", sans-serif; }
+    #jgraph .bg { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 65% at 45% 45%, #1e1e1e 0%, #171717 55%, #101010 100%); }
+    #jgraph .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.16; mix-blend-mode: screen; background-size: 320px 320px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+    #jgraph .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 80% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%); }
+    #jgraph .bp { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    #jgraph .world { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; transform-origin: 0 0; will-change: transform; }
+    #jgraph .world svg { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; overflow: visible; }
+    #jgraph .axlab { position: absolute; font-weight: 700; font-size: 1.25vh; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243, 243, 243, 0.55); white-space: nowrap; }
+    #jgraph .txt { position: absolute; right: 7vw; top: 9vh; max-width: 42vw; text-align: left; line-height: 1; }
+    #jgraph .sm { font-weight: 500; font-size: 3.5vh; letter-spacing: -0.005em; color: #f3f3f3; text-shadow: 0 0.2vh 0.8vh rgba(0, 0, 0, 0.45); margin: 0 0 0.6vh 0.3vw; }
+    #jgraph .bg2 { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; font-size: 9.6vh; letter-spacing: -0.01em; color: #3d8bff; text-shadow: 0 0 2.2vh rgba(61, 139, 255, 0.45); padding-right: 0.15em; }
+    #jgraph .w { display: inline-block; white-space: pre; }
+    #jgraph .val { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 8.4vh; letter-spacing: -0.03em; color: #f3f3f3; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 2.4vh rgba(255, 255, 255, 0.18); }
+    #jgraph .val i { font-style: normal; font-weight: 600; font-size: 0.62em; margin-left: 0.18em; color: #3d8bff; text-shadow: 0 0 1.6vh rgba(61, 139, 255, 0.5); }
+    @media (orientation: portrait) {
+      #jgraph .txt { right: 7vw; top: 10vh; max-width: 80vw; }
+      #jgraph .sm { font-size: 2.1vh; }
+      #jgraph .bg2 { font-size: 5.6vh; }
+      #jgraph .val { font-size: 5.2vh; }
+      #jgraph .axlab { font-size: 0.8vh; }
+    }
+  </style>
+  <div id="jgraph" data-composition-id="jgraph" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+    <div class="bp" id="jgraph-bp">
+      <div class="world" id="jg-world">
+        <svg id="jg-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="jg-halo"><stop offset="0" stop-color="#3d8bff" stop-opacity="0.75"></stop><stop offset="0.35" stop-color="#1e6bff" stop-opacity="0.32"></stop><stop offset="1" stop-color="#1e6bff" stop-opacity="0"></stop></radialGradient>
+            <radialGradient id="jg-core" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#9cc4ff"></stop><stop offset="0.45" stop-color="#3d8bff"></stop><stop offset="1" stop-color="#1e6bff"></stop></radialGradient>
+          </defs>
+          <g id="jg-grid"></g>
+          <line id="jg-ay" stroke="#f3f3f3" stroke-opacity="0.85" stroke-linecap="round"></line>
+          <line id="jg-ax" stroke="#f3f3f3" stroke-opacity="0.85" stroke-linecap="round"></line>
+          <path id="jg-glow" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-linejoin="round" stroke-linecap="round"></path>
+          <path id="jg-line" fill="none" stroke="#f6f6f6" stroke-linejoin="round" stroke-linecap="round"></path>
+          <circle id="jg-halo-c" fill="url(#jg-halo)"></circle>
+          <circle id="jg-ball" fill="url(#jg-core)"></circle>
+        </svg>
+        <div class="axlab" id="jg-xl"></div>
+        <div class="axlab" id="jg-yl"></div>
+      </div>
+    </div>
+    <div class="grain"></div>
+    <div class="vig"></div>
+    <div class="txt" id="jg-txt"><div class="sm" id="jg-sm"></div><div class="bg2" id="jg-big"></div></div>
+    <div class="val" id="jg-val"></div>
+  </div>
+  <script>
+    (function () {
+      // Joseph Look C graph (V3 reel 1078-1081 s): dark textured ground with faint horizontal lines, thin white axes,
+      // a white line drawn behind a glowing blue ball that steps up once per spoken beat, camera following the ball.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.6, Number(V.dur ?? 3.4));
+      const root = document.getElementById("jgraph-bp").parentNode; // the host div shares the id
+      const W = window.innerWidth, H = window.innerHeight, LAND = W >= H;
+      const F = 1 / 30;
+      const esc = (s) => String(s ?? "").replace(/[<&>]/g, (c) => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" })[c]);
+      const words = (s) => String(s ?? "").trim().split(/\s+/).filter(Boolean);
+      // beats: seconds into the scene, sorted, at least 4 frames apart, inside the scene
+      let steps = (Array.isArray(V.steps) ? V.steps : []).map(Number).filter((t) => isFinite(t) && t >= 0.05 && t <= DUR - 0.25).sort((a, b) => a - b);
+      steps = steps.filter((t, i) => i === 0 || t - steps[i - 1] >= 4 * F).slice(0, 8);
+      if (!steps.length) steps = [0.3, 0.52, 0.74].map((k) => Math.round(k * DUR * 100) / 100);
+      const n = steps.length;
+      // world geometry (px of the stage); origin bottom-left
+      const X0 = LAND ? 0.13 * W : 0.12 * W, Y0 = LAND ? 0.86 * H : 0.8 * H;
+      const XA = LAND ? 0.9 * W : 0.92 * W, YA = LAND ? 0.2 * H : 0.3 * H;
+      const XE = LAND ? 0.66 * W : 0.7 * W; // where the ball is at the end
+      const RISE = LAND ? 0.56 * H : 0.4 * H;
+      const wts = steps.map((_, i) => 1 + 0.3 * i);
+      const ws = wts.reduce((a, b) => a + b, 0);
+      const HS = wts.map((w) => (RISE * w) / ws);
+      const nextOf = (i) => (i + 1 < n ? steps[i + 1] : DUR);
+      const riseD = steps.map((t, i) => Math.max(3 * F, Math.min(0.3, 0.6 * (nextOf(i) - t))));
+      const camD = steps.map((t, i) => Math.max(5 * F, Math.min(0.6, 0.95 * (nextOf(i) - t))));
+      const io = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2); // power2.inOut
+      const cl = (p) => Math.max(0, Math.min(1, p));
+      // the ball rises linearly (straight, angular steps like the reference); the camera eases (power2.inOut)
+      const yAt = (t, D, e) => Y0 - steps.reduce((a, s, i) => a + HS[i] * (e ? io((t - s) / D[i]) : cl((t - s) / D[i])), 0);
+      // x: slower while rising, so the flats read flat and the steps read steep; integrated once, normalised to XE
+      const DT = 1 / 240;
+      const NS = Math.ceil(DUR / DT);
+      const xs = new Float64Array(NS + 1);
+      for (let k = 1; k <= NS; k++) {
+        const t = k * DT;
+        const r = steps.some((s, i) => t > s && t < s + riseD[i]) ? 1 : 0;
+        xs[k] = xs[k - 1] + (1 - 0.82 * r) * DT;
+      }
+      const xAt = (t) => { const k = Math.max(0, Math.min(NS, t / DT)); const a = Math.floor(k), b = Math.min(NS, a + 1); const v = xs[a] + (xs[b] - xs[a]) * (k - a); return X0 + 0.004 * W + (XE - X0) * (v / xs[NS]); };
+      // the traced path, sampled per 1/120 s, with cumulative length so the stroke can be drawn by dash offset
+      const PS = [], LEN = [];
+      let L = 0;
+      const NP = Math.ceil(DUR * 120);
+      for (let k = 0; k <= NP; k++) {
+        const t = (k / NP) * DUR;
+        const p = [xAt(t), yAt(t, riseD)];
+        if (k) L += Math.hypot(p[0] - PS[k - 1][0], p[1] - PS[k - 1][1]);
+        PS.push(p); LEN.push(L);
+      }
+      const d = "M" + PS.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+      const line = document.getElementById("jg-line"), glow = document.getElementById("jg-glow");
+      const SW = LAND ? 0.0023 * H : 0.0018 * H;
+      [line, glow].forEach((p, i) => { p.setAttribute("d", d); p.setAttribute("stroke-width", i ? SW : SW * 5); p.style.strokeDasharray = L + 1 + " " + (L + 1); });
+      // grid: faint horizontal lines across a wide world
+      const grid = document.getElementById("jg-grid");
+      const GAP = LAND ? 0.092 * H : 0.055 * H;
+      let gh = "";
+      for (let k = -4; k < 22; k++) gh += '<line x1="' + -W + '" x2="' + 2 * W + '" y1="' + (Y0 - k * GAP).toFixed(1) + '" y2="' + (Y0 - k * GAP).toFixed(1) + '" stroke="#ffffff" stroke-opacity="' + (k % 2 ? 0.05 : 0.075) + '" stroke-width="1"/>';
+      grid.innerHTML = gh;
+      // axes
+      const AW = LAND ? 0.0019 * H : 0.0014 * H;
+      const ay = document.getElementById("jg-ay"), ax = document.getElementById("jg-ax");
+      ay.setAttribute("x1", X0); ay.setAttribute("x2", X0); ay.setAttribute("y1", Y0); ay.setAttribute("y2", YA); ay.setAttribute("stroke-width", AW);
+      ax.setAttribute("x1", X0); ax.setAttribute("x2", XA); ax.setAttribute("y1", Y0); ax.setAttribute("y2", Y0); ax.setAttribute("stroke-width", AW);
+      const xl = document.getElementById("jg-xl"), yl = document.getElementById("jg-yl");
+      xl.textContent = String(V.xLabel ?? "Zeit");
+      yl.textContent = String(V.yLabel ?? "");
+      xl.style.left = (X0 + XA) / 2 + "px"; xl.style.top = Y0 + 0.022 * H + "px"; xl.style.transform = "translateX(-50%)";
+      yl.style.left = X0 + 0.012 * W + "px"; yl.style.top = YA + "px"; yl.style.transformOrigin = "0 0"; yl.style.transform = "rotate(90deg)";
+      // ball
+      const R = (LAND ? 0.0105 : 0.017) * W;
+      const ball = document.getElementById("jg-ball"), halo = document.getElementById("jg-halo-c");
+      ball.setAttribute("r", R); halo.setAttribute("r", R * 4.2);
+      // text stack (top right): small Inter + big Playfair italic, word by word
+      const sm = words(V.small ?? "Und dann ging es"), bg = words(V.big ?? "nur noch hoch");
+      document.getElementById("jg-sm").innerHTML = sm.map((w, i) => '<span class="w" id="jg-s' + i + '">' + esc(w) + (i < sm.length - 1 ? " " : "") + "</span>").join("");
+      const bigEl = document.getElementById("jg-big");
+      bigEl.innerHTML = bg.map((w, i) => '<span class="w" id="jg-b' + i + '">' + esc(w) + (i < bg.length - 1 ? " " : "") + "</span>").join("");
+      const bl = bg.join(" ").length;
+      const bmax = LAND ? 14 : 16;
+      if (bl > bmax) bigEl.style.fontSize = (LAND ? 9.6 : 5.6) * Math.max(0.5, bmax / bl) + "vh";
+      // optional value next to the ball at the end, counting up (German grouping: 44.415)
+      const VAL = V.value == null || V.value === "" ? null : Number(V.value);
+      const SUF = String(V.suffix ?? "");
+      const valEl = document.getElementById("jg-val");
+      const fmt = (v) => { const r = Math.round(v); return String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+      const setVal = (v) => { valEl.innerHTML = (VAL < 0 ? "−" : "") + fmt(v) + (SUF ? "<i>" + esc(SUF) + "</i>" : ""); };
+      // camera: overview of the whole graph first, then each beat pans up-right onto the ball (power2.inOut) and pushes in
+      const QX = LAND ? 0.42 * W : 0.4 * W, QY = LAND ? 0.6 * H : 0.6 * H;
+      const ZOOM = LAND ? 0.62 : 0.5;
+      const cam = (t) => {
+        const prog = steps.reduce((a, s, i) => a + io((t - s) / camD[i]), 0);
+        const a = io((t - steps[0]) / camD[0]);
+        const s = 1 + (ZOOM * prog) / n + 0.03 * cl(t / DUR);
+        const fx = W / 2 + (xAt(t) - W / 2) * a, fy = H / 2 + (yAt(t, camD, 1) - H / 2) * a;
+        const qx = W / 2 + (QX - W / 2) * a, qy = H / 2 + (QY - H / 2) * a;
+        return [qx - s * fx, qy - s * fy, s];
+      };
+      const world = document.getElementById("jg-world");
+      const st = { t: 0 };
+      const draw = () => {
+        const t = Math.max(0, Math.min(DUR, st.t));
+        const k = Math.round((t / DUR) * NP);
+        const off = L + 1 - LEN[k];
+        line.style.strokeDashoffset = off; glow.style.strokeDashoffset = off;
+        const bx = xAt(t), by = yAt(t, riseD);
+        ball.setAttribute("cx", bx); ball.setAttribute("cy", by); halo.setAttribute("cx", bx); halo.setAttribute("cy", by);
+        const [tx, ty, s] = cam(t);
+        const [px, py, ps] = cam(Math.max(0, t - F));
+        // motion blur from how far the ball moved on screen in the last frame
+        const sx = tx + s * bx, sy = ty + s * by, ox = px + ps * xAt(Math.max(0, t - F)), oy = py + ps * yAt(Math.max(0, t - F), riseD);
+        const v = Math.hypot(sx - ox, sy - oy) + Math.abs(s - ps) * W * 0.5;
+        const blur = Math.min(LAND ? 5 : 4, Math.max(0, (v - 6) * 0.09));
+        world.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px) scale(" + s.toFixed(5) + ")";
+        world.style.filter = blur > 0.15 ? "blur(" + blur.toFixed(2) + "px)" : "none";
+        if (VAL != null) {
+          valEl.style.left = sx + R * s + 0.02 * W + "px";
+          valEl.style.top = sy + "px";
+        }
+      };
+      const tl = gsap.timeline({ paused: true });
+      draw();
+      tl.fromTo(st, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: draw }, 0);
+      // entrance: blur-dissolve in (6 frames, power3.out), axes draw out of the origin
+      tl.fromTo("#jgraph-bp", { scale: 1.05, filter: "blur(16px)" }, { scale: 1, filter: "blur(0px)", duration: 7 * F, ease: "power3.out" }, 0);
+      tl.fromTo(ay, { attr: { y2: Y0 } }, { attr: { y2: YA }, duration: 10 * F, ease: "power3.out" }, 0);
+      tl.fromTo(ax, { attr: { x2: X0 } }, { attr: { x2: XA }, duration: 12 * F, ease: "power3.out" }, 2 * F);
+      tl.fromTo("#jg-grid", { opacity: 0 }, { opacity: 1, duration: 9 * F, ease: "power2.out" }, 0);
+      tl.fromTo("#jg-xl, #jg-yl", { opacity: 0 }, { opacity: 1, duration: 6 * F, ease: "power2.out" }, 8 * F);
+      tl.fromTo([ball, halo], { opacity: 0 }, { opacity: 1, duration: 4 * F, ease: "power2.out" }, 2 * F);
+      // the ball flares on every step
+      steps.forEach((s) => tl.fromTo(halo, { attr: { r: R * 6 } }, { attr: { r: R * 4.2 }, duration: 9 * F, ease: "power2.out", immediateRender: false }, s + 0.05));
+      // words: blur 10 px -> 0, opacity, scale 1.08 -> 1 over 6 frames, 0.1 s apart (spec 3.4)
+      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 1.08, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 6 * F, ease: "power2.out" }, at);
+      sm.forEach((_, i) => pop("#jg-s" + i, 0.12 + 0.1 * i));
+      const bAt = 0.12 + 0.1 * sm.length + 0.04;
+      bg.forEach((_, i) => pop("#jg-b" + i, bAt + 0.12 * i));
+      // the stack drifts very slowly so it never sits dead
+      tl.fromTo("#jg-txt", { x: 0 }, { x: -0.006 * W, duration: DUR, ease: "none" }, 0);
+      if (VAL != null) {
+        const vAt = Math.min(DUR - 0.5, steps[n - 1] + 0.12);
+        const cnt = { v: 0 };
+        setVal(0);
+        tl.fromTo("#jg-val", { opacity: 0, xPercent: -6, yPercent: -50, filter: "blur(12px)" }, { opacity: 1, xPercent: 0, yPercent: -50, filter: "blur(0px)", duration: 8 * F, ease: "power3.out" }, vAt);
+        tl.fromTo(cnt, { v: 0 }, { v: Math.abs(VAL), duration: Math.max(0.35, Math.min(0.9, DUR - vAt - 0.25)), ease: "power2.out", onUpdate: () => setVal(cnt.v) }, vAt);
+      } else valEl.style.display = "none";
+      window.__timelines["jgraph"] = tl;
+    })();
+  </script>
+</template>

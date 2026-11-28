@@ -1,0 +1,57 @@
+{
+ "seed": 202,
+ "id": "doubter:montag+monat-jahr+funktioniert+kurz",
+ "who": "Kollege",
+ "roles": [
+  "quote",
+  "flex",
+  "cta"
+ ],
+ "slides": [
+  "🗣️: „Bro, schon wieder Montag.\nNoch 40 Jahre so.“",
+  "Nein Bro, ich mache im Monat,\nwas ihr im Jahr macht.",
+  "Schreib „START“ und ich zeige dir,\nwie das Ganze funktioniert."
+ ],
+ "caption": "Danke fürs Zweifeln. #fyp #business #highticketsales",
+ "photos": [
+  {
+   "id": "1FA_Fc8oaeIQMvCbQYjJXfDqEbCrSt6Eb",
+   "tags": [
+    "lifestyle",
+    "sunset",
+    "sea",
+    "calm"
+   ],
+   "catchy": 15.7
+  },
+  {
+   "id": "1zzm-EQNPO_nUJ9YMiKG3FRO4Er3QdD_E",
+   "tags": [
+    "geld",
+    "dashboard",
+    "app",
+    "handy",
+    "night",
+    "city"
+   ],
+   "catchy": -1.7,
+   "money": true
+  },
+  {
+   "id": "1yy6T4oVLKEQ1V5rIt9lXH1Rv7wHGYthi",
+   "tags": [
+    "business",
+    "laptop",
+    "lifestyle",
+    "hotel"
+   ],
+   "catchy": 11
+  }
+ ],
+ "sound": {
+  "id": "7687703359498898721",
+  "name": "originalljud",
+  "artist": "Hannes",
+  "start": 1.5099999999999998
+ }
+}

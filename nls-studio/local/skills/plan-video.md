@@ -1,0 +1,71 @@
+---
+name: plan-video
+description: Writes the graphic plan for a waiting NLS Local Just Cut video (Claude in the loop, no API key). Use when NLS Local shows "Wartet auf Plan" or a <job>.dump.json lies in the NLS folder "Pläne".
+---
+
+# Videoplan schreiben (NLS Local, Claude in the loop)
+
+NLS Local rendert ohne eigenen Anthropic-Schlüssel. Bei **Just Cut** hält der Worker vor den Grafiken an, schreibt das
+Transkript mit Wortzeiten nach `<NLS-Ordner>/Pläne/<job>.dump.json` und wartet auf `<job>.plan.json` im selben Ordner.
+Du (Claude Code in der Sitzung des Kunden) schreibst diesen Plan. Kommt in der eingestellten Zeit (Standard 20 min) keiner,
+plant der Worker nach festen Regeln.
+
+## Ablauf
+
+1. Wartende Pläne finden: Ordner `Pläne` im NLS-Ordner (Standard `~/NLS/Pläne`; auf der Seite unter Einstellungen →
+   Status steht der genaue Pfad). Jede `*.dump.json` ohne passende `*.plan.json` wartet.
+2. Die Dump-Datei lesen. Sie enthält:
+   - `text`: das ganze Video (Kontext),
+   - `windows`: die Grafik-Fenster `{ i, start, end, before, now, words }`; `now` ist, was in diesem Fenster gesagt wird,
+     `words` sind `[Wort, Sekunde ab Fensterbeginn]`,
+   - `plan_file`: genau dorthin schreibst du.
+3. Für jedes Fenster eine Szene wählen (Regeln unten) und die Datei **`plan_file`** als JSON schreiben. Erst in eine
+   Hilfsdatei schreiben und dann umbenennen ist nicht nötig: der Worker liest nur gültiges JSON und wartet sonst weiter.
+4. Fertig. Der Worker liest den Plan innerhalb von 2 s und rendert weiter; auf der Seite läuft der Ring weiter.
+
+## Format (pro Fenster eine Zeile)
+
+```json
+{ "scenes": [
+  { "i": 0, "comp": "lcounter", "title": "Letzte 30 Tage", "items": [], "center": "", "stamp": "", "value": 50000, "suffix": "€", "winner": 0, "phrase": "" },
+  { "i": 1, "comp": "lstamp", "title": "", "items": ["Nur zum Flexen"], "center": "", "stamp": "NEIN", "value": 0, "suffix": "", "winner": 0, "phrase": "" },
+  { "i": 2, "comp": "jkinetic", "title": "", "items": [], "center": "", "stamp": "", "value": 0, "suffix": "", "winner": 0, "phrase": "eine Minute für deine Zukunft" },
+  { "i": 3, "comp": "none", "title": "", "items": [], "center": "", "stamp": "", "value": 0, "suffix": "", "winner": 0, "phrase": "" }
+] }
+```
+
+`i` ist die Nummer des Fensters aus dem Dump. Alle Felder angeben (leer bzw. 0, wo nichts passt).
+
+| comp | wann | Felder |
+| --- | --- | --- |
+| `lstamp` | er räumt mit Annahmen/Fehlern auf („das bringt nichts“, „nicht X“) | `items` 1-3 falsche Annahmen (je 2-5 Wörter), `stamp` Urteil in 1 Wort (FALSCH, NEIN, 0 €), `title` optional |
+| `lcounter` | er nennt eine konkrete Zahl/Summe | `value`, `suffix` (€, Kunden, %), `title` = worum es geht |
+| `lcurve` | Wachstum über Zeit | `value` (Endwert), `suffix`, `items` 2-3 Meilensteine („Monat 1“, „Monat 6“), `title` |
+| `lbars` | Vergleich vorher/nachher, A gegen B mit Zahlen | `items` genau 2 Labels, `winner` = erster Wert, `value` = zweiter Wert, `suffix` |
+| `lgears` | Ablauf/System aus 2-3 Schritten | `items` = Schritte (1-2 Wörter), `title` |
+| `lorbit` | 3-5 Kanäle/Dinge um eine Mitte | `center` (1 Wort), `items` 3-5 |
+| `jkinetic` | starke Aussage ohne Bildidee | `phrase`: 3-7 Wörter **wörtlich** aus `now` |
+| `none` | nichts Sinnvolles zu zeigen | – |
+
+## Regeln (vom Kunden abgenommen, docs/FORMATE.md „Just Cut“)
+
+- Nur was gesagt wird: Labels kurz, korrektes Deutsch, nichts erfinden, **keine Zahlen erfinden**. Eine Zahl nur, wenn
+  sie im Fenster gesagt wird.
+- Variation: jede Szene höchstens 2× pro Video, `jkinetic` höchstens 3×, nie zwei gleiche direkt nacheinander. Lieber
+  `none` als eine Wiederholung oder ein sinnloses Bild.
+- Fenster 0 liegt in den ersten 3 Sekunden: dort immer eine Grafik (nie `none`), am besten die stärkste Zahl oder Aussage.
+- Immer „High-Ticket Sales“, nie nur „Sales“. Zielgruppe arbeitende Leute, nie Schule/Studium.
+- Nichts Scammiges: keine „Beleg“-Grafik, lieber „Kontostand“/„Dashboard“.
+- Die Grafik erscheint auf dem gesprochenen Wort: der Worker setzt die Zeiten selbst, du wählst nur Szene und Texte.
+
+## Freies Format (nur wenn nötig)
+
+Statt `i` darf eine Szene eigene Zeiten und Variablen tragen, wie im abgenommenen Plan
+`examples/justcut-approved-graphic-plan.json`: `{ "start": 18.5, "end": 22.4, "comp": "produkt", "land": 1.4, "vars": { ... } }`.
+Dann gelten Start/Ende in Sekunden des Videos (aus `all` im Dump) und die Variablen der Szene in
+`nls-studio/mograph/compositions/<comp>.html`. Im Zweifel das Fenster-Format oben nehmen.
+
+## Prüfen
+
+- Gültiges JSON mit `scenes` als Liste? Jede `i` aus dem Dump höchstens einmal?
+- Die Seite zeigt unter Einstellungen → Status den Auftrag nicht mehr als wartend, sobald der Worker den Plan gelesen hat.

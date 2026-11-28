@@ -1,0 +1,144 @@
+<template>
+  <style>
+    #kommentar {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: radial-gradient(1100px 1100px at 50% 55%, #1b1712 0%, #0b0a09 70%);
+      font-family: "Inter", sans-serif;
+    }
+    #kommentar .stage { position: absolute; inset: 0; perspective: 1600px; perspective-origin: 50% 50%; }
+    #kommentar .cam { position: absolute; left: 50%; top: 52%; width: 0; height: 0; transform-style: preserve-3d; }
+    #kommentar .abs { position: absolute; transform-style: preserve-3d; }
+    #km-phone { width: 620px; height: 1220px; left: -310px; top: -610px; border-radius: 80px; background: #0f1114; border: 3px solid #2d3138;
+      box-shadow: 0 60px 90px rgba(0,0,0,.55), 0 20px 30px rgba(0,0,0,.35); }
+    #km-phone .screen { position: absolute; inset: 22px; border-radius: 60px; overflow: hidden; background: #1a1d22; }
+    #km-phone .vid { position: absolute; inset: 0; background: radial-gradient(500px 600px at 50% 30%, #4a3a2a, #1a1612 70%); }
+    #km-phone .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 700px; border-radius: 40px 40px 0 0; background: #f6f4ef; }
+    #km-phone .sh { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font: 700 26px "Inter"; color: #5d626a; }
+    #km-phone .cm { position: absolute; left: 34px; right: 34px; height: 96px; }
+    #km-phone .cm i { position: absolute; left: 0; top: 6px; width: 64px; height: 64px; border-radius: 50%; background: #d8d4cc; }
+    #km-phone .cm b { position: absolute; left: 84px; top: 10px; width: 150px; height: 14px; border-radius: 7px; background: #c9c5bd; }
+    #km-phone .cm u { position: absolute; left: 84px; top: 40px; height: 18px; border-radius: 9px; background: #dedad2; }
+    #km-new { position: absolute; left: 34px; right: 34px; top: 96px; height: 96px; }
+    #km-new i { position: absolute; left: 0; top: 6px; width: 64px; height: 64px; border-radius: 50%; background: var(--accent); }
+    #km-new .who { position: absolute; left: 84px; top: 4px; font: 700 24px "Inter"; color: #6b7078; }
+    #km-new .txt { position: absolute; left: 84px; top: 36px; font: 900 40px "Montserrat"; color: #111316; letter-spacing: .02em; }
+    #km-heart { position: absolute; right: 6px; top: 18px; width: 44px; height: 44px; }
+    #km-input { position: absolute; left: 24px; right: 24px; bottom: 30px; height: 104px; border-radius: 52px; background: #e7e3db; }
+    #km-type { position: absolute; left: 40px; top: 26px; font: 900 48px "Montserrat"; color: #111316; letter-spacing: .03em; white-space: nowrap; }
+    #km-type span { display: inline-block; }
+    #km-caret { display: inline-block; width: 5px; height: 50px; background: var(--accent); vertical-align: -6px; margin-left: 4px; }
+    #km-send { position: absolute; right: 12px; top: 12px; width: 80px; height: 80px; border-radius: 50%; background: var(--accent); }
+    #km-send svg { position: absolute; left: 20px; top: 20px; width: 40px; height: 40px; }
+    #km-hint { position: absolute; left: 40px; top: 32px; font: 600 36px "Inter"; color: #8e9198; }
+    #km-title { width: 1000px; left: -500px; top: -80px; text-align: center; font: 900 92px "Montserrat"; color: #f2ede4; letter-spacing: -.03em; line-height: 1.02; }
+    #km-title .g { color: var(--accent); font-size: 150px; display: block; }
+    #km-title span { display: inline-block; }
+    @media (orientation: landscape) { #kommentar .stage { transform: scale(var(--land-fit, .72)); transform-origin: 50% 50%; } }
+    #kommentar .zt { position: absolute; inset: 0; }
+    #kommentar .spec { position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; pointer-events: none; mix-blend-mode: screen;
+      background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 70%, transparent 100%); }
+    #kommentar .hud { position: absolute; inset: 4.5%; pointer-events: none; font: 600 22px "JetBrains Mono", monospace; letter-spacing: 0.12em; color: rgba(246, 241, 234, 0.55); }
+    #kommentar .hud .c { position: absolute; width: 46px; height: 46px; border-color: rgba(246, 241, 234, 0.55); border-style: solid; }
+    #kommentar .hud .tl { left: 0; top: 0; border-width: 3px 0 0 3px; } #kommentar .hud .tr { right: 0; top: 0; border-width: 3px 3px 0 0; }
+    #kommentar .hud .bl { left: 0; bottom: 0; border-width: 0 0 3px 3px; } #kommentar .hud .br { right: 0; bottom: 0; border-width: 0 3px 3px 0; }
+    #kommentar .hud .lab { position: absolute; left: 70px; bottom: 6px; } #kommentar .hud .lab b { color: var(--accent); }
+    #kommentar .hud .tc { position: absolute; right: 70px; top: 6px; font-variant-numeric: tabular-nums; }
+    #kommentar .spk { position: absolute; width: 10px; height: 10px; left: -5px; top: -5px; border-radius: 50%; background: #fff4e0; box-shadow: 0 0 12px 4px color-mix(in srgb, var(--accent) 80%, transparent); }
+  </style>
+  <div id="kommentar" data-composition-id="kommentar" data-width="1080" data-height="1920">
+    <div class="zt" id="kommentar-zt">
+    <div class="stage">
+      <div class="cam" id="km-cam">
+        <div class="abs" id="km-title"><span id="km-t">Kommentiere</span><span class="g" id="km-word">„SKILL“</span></div>
+        <div class="abs" id="km-phone">
+          <div class="screen"><div class="spec" id="km-spec"></div>
+            <div class="vid"></div>
+            <div class="sheet">
+              <div class="sh">Kommentare</div>
+              <div id="km-list">
+                <div class="cm" style="top: 96px"><i></i><b></b><u style="width: 300px"></u></div>
+                <div class="cm" style="top: 206px"><i></i><b></b><u style="width: 380px"></u></div>
+                <div class="cm" style="top: 316px"><i></i><b></b><u style="width: 240px"></u></div>
+                <div class="cm" style="top: 426px"><i></i><b></b><u style="width: 330px"></u></div>
+              </div>
+              <div id="km-new"><i></i><div class="who">du · jetzt</div><div class="txt" id="km-txt">SKILL</div>
+                <svg id="km-heart" viewBox="0 0 24 24"><path d="M12 21 C5 15 2 12 2 8 C2 5 4.5 3 7 3 C9 3 11 4.5 12 6 C13 4.5 15 3 17 3 C19.5 3 22 5 22 8 C22 12 19 15 12 21 Z" fill="#ff3b5c"/></svg>
+              </div>
+              <div id="km-input">
+                <div id="km-hint">Kommentar hinzufügen …</div>
+                <div id="km-type"><span>S</span><span>K</span><span>I</span><span>L</span><span>L</span><i id="km-caret"></i></div>
+                <div id="km-send"><svg viewBox="0 0 24 24"><path d="M3 12 L21 3 L14 21 L11 13 Z" fill="#fff"/></svg></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+      <div class="hud" id="km-hud"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+        <div class="lab"><b>05</b> · CALL TO ACTION</div><div class="tc" id="km-tc">00:00:00</div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      // one accent per video, taken from the footage (Iman Gadzhi: 60 % dark, 30 % light, 10 % accent); gold without one
+      const ACC = /^#[0-9a-f]{6}$/i.test(V.accent || "") ? V.accent : "#E0B062";
+      const lum = (h) => { const n = parseInt(h.slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+      const ACC_INK = lum(ACC) > 0.5 ? "#16120c" : "#fff8ec";
+      document.getElementById("kommentar").style.setProperty("--accent", ACC);
+      document.getElementById("kommentar").style.setProperty("--accent-ink", ACC_INK);
+      const LAND = window.innerWidth > window.innerHeight; // 16:9: title beside the phone, not above
+      const word = String(V.word ?? "SKILL").toUpperCase().slice(0, 14);
+      document.getElementById("km-word").textContent = "„" + word + "“";
+      document.getElementById("km-txt").textContent = word;
+      if (V.title) document.getElementById("km-t").textContent = V.title;
+      const ty = document.getElementById("km-type");
+      ty.innerHTML = [...word].map((ch) => "<span>" + (ch === " " ? "&nbsp;" : ch) + "</span>").join("") + '<i id="km-caret"></i>';
+      if (word.length > 7) document.getElementById("km-word").style.fontSize = Math.round(150 * 7 / word.length) + "px";
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#km-phone", { x: LAND ? 420 : 0, z: 0, rotationY: -8 }, 0);
+      tl.set("#km-title", { x: LAND ? -520 : 0, y: LAND ? -120 : -840, z: 260 }, 0);
+      // rack focus: the title in front is soft while we look at the input, sharp once we pull back
+      tl.fromTo("#km-title", { filter: "blur(16px)", opacity: 0.35 }, { filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 1.55);
+      // camera: tight on the input field, pulls back and up to frame title + phone
+      tl.fromTo("#km-cam", { z: 640, y: -380, x: LAND ? -400 : 20, rotationX: 14, rotationY: 10 },
+        { z: 610, y: -400, x: LAND ? -410 : 10, rotationX: 12, rotationY: 8, duration: 1.15, ease: "sine.inOut" }, 0);
+      tl.to("#km-cam", { z: 40, y: LAND ? 0 : 120, x: 0, rotationX: 4, rotationY: -6, duration: 0.9, ease: "power3.inOut" }, 1.15);
+      tl.to("#km-cam", { z: 0, rotationY: -9, duration: 0.95, ease: "sine.out" }, 2.05);
+      // typing: hint leaves, letters land one by one, the caret steps along (blinks are timeline sets, no loop)
+      tl.fromTo("#km-hint", { opacity: 1 }, { opacity: 0, duration: 0.1 }, 0.25);
+      tl.fromTo("#km-type span", { opacity: 0, y: 14, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.16, stagger: 0.11, ease: "back.out(2.2)" }, 0.3);
+      [0.95, 1.1].forEach((t, i) => tl.set("#km-caret", { opacity: i % 2 ? 1 : 0 }, t));
+      // send: press, the comment flies from the input to the top of the list, the rest slides down
+      tl.fromTo("#km-send", { scale: 1 }, { scale: 0.86, duration: 0.08, ease: "power2.in" }, 1.08);
+      tl.to("#km-send", { scale: 1, duration: 0.3, ease: "back.out(2.5)" }, 1.16);
+      tl.to("#km-type", { opacity: 0, duration: 0.1 }, 1.16);
+      tl.fromTo("#km-new", { y: 480, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, 1.2);
+      tl.fromTo("#km-list", { y: 0 }, { y: 110, duration: 0.45, ease: "power3.out" }, 1.22);
+      tl.fromTo("#km-heart", { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.35, ease: "back.out(3)" }, 1.75);
+      tl.fromTo("#km-title span", { y: 30 }, { y: 0, duration: 0.5, stagger: 0.08, ease: "expo.out" }, 1.55);
+      // zoom-through in and out (reference recipe 4): the graphic arrives from close and blurred, leaves the same way;
+      // the overlay fades its alpha over the video at both ends, so the cut reads as a move through the frame
+      const DUR = Math.max(2, Number(V.dur ?? 3));
+      tl.fromTo("#kommentar-zt", { scale: 1.2, filter: "blur(14px)" }, { scale: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, 0);
+      tl.to("#kommentar-zt", { scale: 1.25, filter: "blur(16px)", duration: 0.22, ease: "power3.in" }, DUR - 0.22);
+      tl.fromTo("#km-spec", { xPercent: -130 }, { xPercent: 260, duration: 0.7, ease: "power2.inOut" }, 1.6); // light sweep across the glass
+      // HUD, running timecode and sparks drifting through the depth (same world as the other scenes)
+      tl.fromTo("#km-hud", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.1);
+      const tcEl = document.getElementById("km-tc"); const clk = { f: 0 };
+      tl.fromTo(clk, { f: 0 }, { f: Math.round(DUR * 30), duration: DUR, ease: "none", immediateRender: false, onUpdate: () => { const f = Math.round(clk.f); tcEl.textContent = "00:" + String(Math.floor(f / 30)).padStart(2, "0") + ":" + String(f % 30).padStart(2, "0"); } }, 0);
+      let sd = 7;
+      const rr = () => { sd = (sd + 0x6d2b79f5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const zt = document.getElementById("kommentar-zt");
+      for (let i = 0; i < 0; i++) {
+        const d = document.createElement("div"); d.className = "spk"; zt.appendChild(d);
+        const x = rr() * window.innerWidth, y = rr() * window.innerHeight;
+        tl.fromTo(d, { x, y, opacity: 0, scale: 0.5 + rr() * 1.2 }, { y: y - 200 - rr() * 260, opacity: 0.9, duration: DUR, ease: "none" }, 0);
+        tl.to(d, { opacity: 0, duration: 0.5 }, DUR - 0.5 - rr() * 0.5);
+      }
+      window.__timelines["kommentar"] = tl;
+    })();
+  </script>
+</template>

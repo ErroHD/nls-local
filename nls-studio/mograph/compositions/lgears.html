@@ -1,0 +1,451 @@
+<template>
+  <style>
+    #lgears { position: absolute; inset: 0; overflow: hidden; background: var(--bg, #000); color: var(--ink, #f6f6f6); font-family: "Inter", sans-serif; }
+    #lgears .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 65% at var(--lx, 50%) var(--ly, 50%), var(--bg2, #0d0d0d) 0%, color-mix(in srgb, var(--bg2, #0d0d0d) 40%, var(--bg, #000)) 55%, var(--bg, #000) 100%); }
+    #lgears .kw { display: inline-block; }
+    #lgears .dith { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-size: 256px 256px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+    #lgears .bp, #lgears .pun { position: absolute; inset: 0; }
+    #lgears .dust, #lgears .fg { position: absolute; inset: 0; pointer-events: none; }
+    #lgears .dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--ink); }
+    #lgears .bill { position: absolute; left: 0; top: 0; width: 7vmin; height: 3.6vmin; border: 0.3vmin solid color-mix(in srgb, var(--ink) 85%, transparent); border-radius: 0.6vmin; filter: blur(0.55vmin); }
+    #lgears .bill::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1.6vmin; height: 1.6vmin; margin: -0.8vmin; border: 0.25vmin solid color-mix(in srgb, var(--ink) 85%, transparent); border-radius: 50%; }
+    #lgears .wire { position: absolute; left: 0; top: 0; overflow: visible; }
+    #lgears .gw { position: absolute; left: 0; top: 0; will-change: transform, filter, opacity; }
+    #lgears .gw svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 0 0.45vmin color-mix(in srgb, var(--ink) 28%, transparent)); }
+    #lgears .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; }
+    #lgears .lbl .ix { font-family: "Inter", sans-serif; font-weight: 600; font-size: 2.2vmin; letter-spacing: 0.32em; color: var(--dim); margin-bottom: 0.7vmin; font-variant-numeric: tabular-nums; }
+    #lgears .lbl .w { font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 3.6vmin; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); line-height: 1; }
+    #lgears .head { position: absolute; left: 0; right: 0; top: 6.2vh; text-align: center; }
+    #lgears .head .lab { font-family: "Inter", sans-serif; font-weight: 600; font-size: 2.4vmin; letter-spacing: 0.42em; text-transform: uppercase; color: var(--dim); padding-left: 0.42em; }
+    #lgears .head .tit { font-family: "Playfair Display", serif; font-style: italic; font-weight: 500; font-size: 8vmin; line-height: 1.05; color: var(--ink); margin-top: 0.6vmin; }
+    @media (orientation: portrait) {
+      #lgears .head { top: 15.5vh; left: 7vw; right: 7vw; }
+      #lgears .head .tit { font-size: 9.4vmin; }
+      #lgears .lbl .w { font-size: 4.2vmin; }
+      #lgears .lbl .ix { font-size: 2.4vmin; }
+    }
+  </style>
+  <div id="lgears" data-composition-id="lgears" data-width="1920" data-height="1080">
+    <div class="vig"></div>
+    <div class="bp" id="lgears-bp">
+      <div class="dust" id="lg-dust"></div>
+      <div class="pun" id="lg-pun">
+        <svg class="wire" id="lg-wire">
+          <defs>
+            <filter id="lg-soft" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="9" /></filter>
+          </defs>
+          <g id="lg-leads"></g>
+          <path id="lg-rail" fill="none" stroke-opacity="0.32" stroke-linecap="round" stroke-linejoin="round" />
+          <g id="lg-ticks"></g>
+          <path id="lg-trail" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          <circle id="lg-halo" r="20" filter="url(#lg-soft)" />
+          <circle id="lg-head" r="7" />
+        </svg>
+        <div id="lg-gears"></div>
+        <div id="lg-labels"></div>
+      </div>
+      <div class="head" id="lg-headtxt"><div class="lab" id="lg-lab"></div><div class="tit" id="lg-tit"></div></div>
+      <div class="fg" id="lg-fg"></div>
+    </div>
+    <div class="dith"></div>
+  </div>
+  <script>
+    (function () {
+      // S11 meshed gears (refs 2026-11-17, [32] G6): line-art gears that mesh tooth for tooth, drawn on, each with its
+      // label; a gold light runs the rail to the last label; the camera pushes and punches when the last gear engages.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.6, Number(V.dur ?? 3.5));
+      const root = document.getElementById("lgears-bp").parentNode; // the host div shares the id
+      const W = root.clientWidth || window.innerWidth, H = root.clientHeight || window.innerHeight;
+      const S = Math.min(W, H), LAND = W >= H, F = 1 / 30;
+      // ---- palette from the footage (user 2026-11-17: "ein bisschen zu scammy"): all optional, black + gold is the fallback
+      const hx = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : null);
+      const mix = (a, b, p) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return "#" + [16, 8, 0].map((s) => Math.round(((A >> s) & 255) * p + ((B >> s) & 255) * (1 - p)).toString(16).padStart(2, "0")).join(""); };
+      const BG = hx(V.bg) || "#000000", BG2 = hx(V.bg2) || "#0d0d0d", INK = hx(V.ink) || "#f6f6f6";
+      const DIM = hx(V.dim) || mix(INK, BG, 0.56), ACC = hx(V.accent) || "#D9B26A", ACC2 = hx(V.accent2) || "#C0525F";
+      const INK60 = mix(INK, BG, 0.6), INK25 = mix(INK, BG, 0.25), INK10 = mix(INK, BG, 0.1);
+      Object.entries({ bg: BG, bg2: BG2, ink: INK, dim: DIM, acc: ACC, acc2: ACC2, ink60: INK60, ink25: INK25, ink10: INK10 }).forEach(([k, v]) => root.style.setProperty("--" + k, v));
+      const NS = "http://www.w3.org/2000/svg";
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      let seed = 20261117;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+      // ---- variables
+      const defItems = [["Kunden", 0.15], ["Anruf", 0.5], ["Abschluss", 0.85]];
+      let raw = Array.isArray(V.items) && V.items.length ? V.items : defItems;
+      raw = raw.slice(0, 3).map((it, i) => Array.isArray(it) ? it : [it, defItems[i] ? defItems[i][1] : 0.15 + i * 0.35]);
+      if (raw.length < 2) raw.push(defItems[1]);
+      const N = raw.length;
+      const tMax = Math.max(0.3, DUR - 1.4);
+      const items = raw.map((it, i) => ({ label: String(it[0] ?? "").replace(/[.,!?;:]+$/, ""), t: Math.min(tMax, Math.max(0.05 + i * 0.2, Number(it[1] ?? 0.15 + i * 0.35))) }));
+      for (let i = 1; i < N; i++) items[i].t = Math.max(items[i].t, items[i - 1].t + 0.2); // 6 f minimum stagger
+      document.getElementById("lg-lab").textContent = String(V.label ?? "Dein System");
+      document.getElementById("lg-tit").textContent = String(V.title ?? "greift ineinander");
+
+      // ---- icons (24 grid line icons), picked by the label
+      const ICONS = {
+        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+        users: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/><path d="M16 3.5a4 4 0 0 1 0 8.6M22 21v-1a5 5 0 0 0-3.5-4.8"/>',
+        phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        euro: '<path d="M4 10h12M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+        chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+        house: '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
+        calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+        megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+        heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+        video: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+        globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
+        star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2L7 14.2 2 9.3l6.9-1z"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+      };
+      const PICK = [
+        [/anfrage|nachricht|chat|\bdm\b|kommentar|frage/i, "message"], [/anruf|telefon|call|whatsapp/i, "phone"],
+        [/team|mitarbeiter|leute|gruppe/i, "users"], [/kund|mensch|person|^du$|^ich$|chef|inhaber|käufer|lead/i, "person"],
+        [/termin|kalender|woche|datum/i, "calendar"], [/abschluss|deal|vertrag|fertig|erledigt|zusage|check|^ja$/i, "check"],
+        [/€|euro|geld|umsatz|preis|gewinn|cash|bezahl|rechnung|honorar|einnahm/i, "euro"], [/wachs|reichweite|zahlen|statistik|skal|ergebnis|chart/i, "chart"],
+        [/haus|immobil|firma|betrieb|büro|laden|shop/i, "house"], [/werbung|anzeige|\bads\b|marketing|kampagne/i, "megaphone"],
+        [/social|insta|tiktok|like|follower|fans|community/i, "heart"], [/video|reel|content|film|youtube|clip/i, "video"],
+        [/website|web|online|google|seo|internet/i, "globe"], [/mail|newsletter/i, "mail"], [/bewertung|empfehlung|review|stern|qualität|marke/i, "star"],
+        [/zeit|stunde|schnell|minute/i, "clock"], [/ziel|fokus|strategie|plan/i, "target"], [/system|automat|prozess|ablauf/i, "gear"],
+      ];
+      const iconFor = (s) => { for (const [re, k] of PICK) if (re.test(s)) return ICONS[k]; return null; };
+
+      // ---- gear geometry: one module, pitch radius ~ teeth, so every pair meshes (speeds 103 / 150 / 183 deg/s)
+      const TEETH = [16, 11, 9];
+      const R1 = 0.165 * S, MOD = (2 * R1) / TEETH[0];
+      const rad = (d) => (d * Math.PI) / 180;
+      const pol = (r, a) => (r * Math.cos(a)).toFixed(2) + " " + (r * Math.sin(a)).toFixed(2);
+      function gearPath(n, r) {
+        const ro = r + 0.78 * MOD, ri = r - 1.02 * MOD, a = (2 * Math.PI) / n, fr = 0.25, ft = 0.13;
+        let d = "";
+        for (let i = 0; i < n; i++) {
+          const c = i * a;
+          d += (i ? "L" : "M") + pol(ri, c - fr * a) + "L" + pol(ro, c - ft * a) + "A" + ro.toFixed(2) + " " + ro.toFixed(2) + " 0 0 1 " + pol(ro, c + ft * a) +
+            "L" + pol(ri, c + fr * a) + "A" + ri.toFixed(2) + " " + ri.toFixed(2) + " 0 0 1 " + pol(ri, c + (1 - fr) * a);
+        }
+        return d + "Z";
+      }
+      // layouts: first centre + mesh directions (deg, y down)
+      const L = LAND
+        ? (N === 3 ? { c: [0.335 * W, 0.53 * H], dirs: [0, -50] } : { c: [0.41 * W, 0.55 * H], dirs: [0] })
+        : (N === 3 ? { c: [0.34 * W, 0.37 * H], dirs: [65, 115] } : { c: [0.37 * W, 0.40 * H], dirs: [65] });
+      const G = [];
+      for (let i = 0; i < N; i++) {
+        const n = TEETH[i], r = (MOD * n) / 2, a = 360 / n;
+        const g = { n, r, ro: r + 0.78 * MOD, a, sign: i % 2 ? -1 : 1 };
+        if (i === 0) { g.c = L.c.slice(); g.rot0 = 0; }
+        else {
+          const p = G[i - 1], phi = L.dirs[i - 1], d = p.r + r + 0.14 * MOD; // a little backlash
+          g.c = [p.c[0] + d * Math.cos(rad(phi)), p.c[1] + d * Math.sin(rad(phi))];
+          // where the previous gear sits at the contact (fraction of a pitch past a tooth centre); mirror it into a gap here
+          const u = ((((phi - p.rot0) / p.a) % 1) + 1) % 1;
+          g.rot0 = phi + 180 + u * a - 0.5 * a;
+        }
+        G.push(g);
+      }
+      // system angle of gear 0 with a short spin-in (from 85 % speed), every other gear follows by its tooth ratio
+      const W0 = 103, TAU = 7 * F;
+      const sysA = (t) => (t < TAU ? W0 * (0.85 * t + (0.15 * t * t) / (2 * TAU)) : W0 * (t - 0.075 * TAU));
+      const angle = (g, t) => g.rot0 + g.sign * sysA(t) * (TEETH[0] / g.n);
+
+      // ---- build gears (each an html wrapper so blur/scale entrances stay cheap)
+      const gearsEl = document.getElementById("lg-gears");
+      const SW = 0.003 * S, SWT = 0.0022 * S;
+      G.forEach((g, i) => {
+        const box = 2 * (g.ro + 0.04 * S);
+        const wrap = document.createElement("div");
+        wrap.className = "gw"; wrap.id = "lg-g" + i;
+        wrap.style.cssText = "width:" + box + "px;height:" + box + "px;left:" + (g.c[0] - box / 2) + "px;top:" + (g.c[1] - box / 2) + "px;opacity:0;";
+        const hubR = 0.42 * g.r, ic = iconFor(items[i].label), icS = hubR * 1.05;
+        let ticks = "";
+        for (let k = 0; k < 6; k++) { const an = (k * Math.PI) / 3; ticks += "M" + pol(0.6 * g.r, an) + "L" + pol(0.7 * g.r, an); }
+        wrap.innerHTML =
+          '<svg width="' + box + '" height="' + box + '" viewBox="' + -box / 2 + " " + -box / 2 + " " + box + " " + box + '">' +
+          '<g id="lg-r' + i + '"><path id="lg-t' + i + '" d="' + gearPath(g.n, g.r) + '" fill="' + BG + '" fill-opacity="0.82" stroke="' + INK + '" stroke-width="' + SW + '" stroke-linejoin="round"/>' +
+          '<circle id="lg-i' + i + '" r="' + (0.6 * g.r) + '" fill="none" stroke="' + INK + '" stroke-opacity="0.6" stroke-width="' + SWT + '"/>' +
+          '<path d="' + ticks + '" stroke="' + INK + '" stroke-opacity="0.3" stroke-width="' + SWT + '" stroke-linecap="round"/></g>' +
+          '<circle id="lg-h' + i + '" r="' + hubR + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="' + SW + '"/>' +
+          (ic
+            ? '<g id="lg-c' + i + '" transform="translate(' + -icS / 2 + " " + -icS / 2 + ") scale(" + icS / 24 + ')" fill="none" stroke="' + INK + '" stroke-width="' + (SW * 24) / icS + '" stroke-linecap="round" stroke-linejoin="round">' + ic + "</g>"
+            : '<text id="lg-c' + i + '" text-anchor="middle" dominant-baseline="central" fill="' + INK + '" style="font:900 ' + hubR * 0.9 + 'px Montserrat,sans-serif">' + esc(String(i + 1).padStart(2, "0")) + "</text>") +
+          '<circle id="lg-p' + i + '" r="' + hubR + '" fill="none" stroke="' + ACC + '" stroke-width="' + SW + '" opacity="0"/>' +
+          "</svg>";
+        gearsEl.appendChild(wrap);
+        g.wrap = wrap;
+        g.rotEl = wrap.querySelector("#lg-r" + i);
+      });
+
+      // ---- rail + labels (landscape: under the gears, the last of three on an elbow to the right; portrait: a rail at the right)
+      const gap = 0.034 * S;
+      const anchors = [], sides = [];
+      let pts;
+      if (LAND) {
+        const below = N === 3 ? [0, 1] : [0, 1];
+        const yb = Math.max(...below.map((i) => G[i].c[1] + G[i].ro)) + 0.045 * S;
+        below.forEach((i) => { anchors[i] = [G[i].c[0], yb]; sides[i] = "below"; });
+        pts = [[G[0].c[0] - 0.07 * S, yb], [G[0].c[0], yb], [G[1].c[0], yb]];
+        if (N === 3) {
+          const xe = G[2].c[0] + G[2].ro + gap;
+          anchors[2] = [xe, G[2].c[1]]; sides[2] = "right";
+          pts.push([xe, yb], [xe, G[2].c[1]]);
+        }
+      } else {
+        const xr = Math.max(...G.map((g) => g.c[0] + g.ro)) + 0.045 * S;
+        G.forEach((g, i) => { anchors[i] = [xr, g.c[1]]; sides[i] = "right"; });
+        pts = [[xr, G[0].c[1] - 0.07 * S], ...G.map((g) => [xr, g.c[1]])];
+      }
+      // path lengths along the polyline
+      const cum = [0];
+      for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+      const LEN = cum[cum.length - 1];
+      const at = (s) => {
+        s = Math.max(0, Math.min(LEN, s));
+        let k = 1;
+        while (k < pts.length - 1 && cum[k] < s) k++;
+        const seg = cum[k] - cum[k - 1] || 1, f = (s - cum[k - 1]) / seg;
+        return [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * f, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * f];
+      };
+      const sOf = (p) => { let best = 0, bd = 1e9; for (let s = 0; s <= LEN; s += 2) { const q = at(s), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = s; } } return best; };
+      const wire = document.getElementById("lg-wire");
+      wire.setAttribute("width", W); wire.setAttribute("height", H); wire.setAttribute("viewBox", "0 0 " + W + " " + H);
+      const rail = document.getElementById("lg-rail");
+      rail.setAttribute("d", "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L"));
+      rail.setAttribute("stroke-width", 0.0022 * S); rail.setAttribute("stroke", INK);
+      const trail = document.getElementById("lg-trail");
+      trail.setAttribute("d", rail.getAttribute("d"));
+      trail.setAttribute("stroke", ACC); trail.setAttribute("stroke-width", 0.0042 * S);
+      const head = document.getElementById("lg-head"), halo = document.getElementById("lg-halo");
+      head.setAttribute("r", 0.008 * S); head.setAttribute("fill", mix(INK, ACC, 0.9));
+      halo.setAttribute("r", 0.024 * S); halo.setAttribute("fill", ACC);
+      document.querySelector("#lg-soft feGaussianBlur").setAttribute("stdDeviation", 0.009 * S);
+      const leadsEl = document.getElementById("lg-leads"), ticksEl = document.getElementById("lg-ticks"), labelsEl = document.getElementById("lg-labels");
+      const tickS = [];
+      G.forEach((g, i) => {
+        const A = anchors[i], dx = A[0] - g.c[0], dy = A[1] - g.c[1], dl = Math.hypot(dx, dy) || 1;
+        const E = [g.c[0] + (dx / dl) * (g.ro + 0.012 * S), g.c[1] + (dy / dl) * (g.ro + 0.012 * S)];
+        // leader: dotted hairline from the gear edge to the rail
+        const ld = document.createElementNS(NS, "path");
+        ld.setAttribute("id", "lg-ld" + i);
+        ld.setAttribute("d", "M" + E[0].toFixed(1) + " " + E[1].toFixed(1) + "L" + A[0].toFixed(1) + " " + A[1].toFixed(1));
+        ld.setAttribute("stroke", INK); ld.setAttribute("stroke-opacity", "0.38"); ld.setAttribute("stroke-width", 0.0022 * S);
+        ld.setAttribute("stroke-linecap", "round"); ld.setAttribute("fill", "none");
+        leadsEl.appendChild(ld);
+        const tk = document.createElementNS(NS, "circle");
+        tk.setAttribute("id", "lg-k" + i); tk.setAttribute("cx", A[0]); tk.setAttribute("cy", A[1]); tk.setAttribute("r", 0.0055 * S);
+        tk.setAttribute("fill", BG); tk.setAttribute("stroke", INK); tk.setAttribute("stroke-width", 0.0022 * S);
+        ticksEl.appendChild(tk);
+        tickS.push(sOf(A));
+        const lb = document.createElement("div");
+        lb.className = "lbl"; lb.id = "lg-l" + i;
+        lb.innerHTML = '<div class="ix">' + String(i + 1).padStart(2, "0") + '</div><div class="w" id="lg-w' + i + '">' + esc(items[i].label) + "</div>";
+        if (sides[i] === "below") { lb.style.left = A[0] + "px"; lb.style.top = A[1] + 0.022 * S + "px"; lb.style.textAlign = "center"; lb.dataset.tx = "-50%"; lb.dataset.ty = "0%"; }
+        else { lb.style.left = A[0] + 0.022 * S + "px"; lb.style.top = A[1] + "px"; lb.dataset.tx = "0%"; lb.dataset.ty = "-50%"; }
+        labelsEl.appendChild(lb);
+      });
+      // labels inside 10-90 % of the width with the real font metrics (owner 2026-11-28: "KUNDEN GEWI..." was cut):
+      // wrap at the space, then shrink the word until its widest line fits; again once the web fonts are in
+      const SAFE_L = 0.1 * W, SAFE_R = 0.9 * W;
+      const fitLabels = () => labelsEl.querySelectorAll(".lbl").forEach((lb) => {
+        const left = parseFloat(lb.style.left) || 0, centred = lb.dataset.tx === "-50%";
+        const avail = Math.max(0.12 * W, centred ? 2 * Math.min(left - SAFE_L, SAFE_R - left) : SAFE_R - left);
+        const w = lb.querySelector(".w");
+        lb.style.whiteSpace = "normal"; lb.style.width = "max-content"; lb.style.maxWidth = avail + "px";
+        w.style.fontSize = "";
+        let fs = parseFloat(getComputedStyle(w).fontSize) || 0.042 * S;
+        const min = fs * 0.5;
+        for (let k = 0; k < 16 && fs > min && (w.scrollWidth > avail + 0.5 || lb.offsetWidth > avail + 0.5); k++) { fs *= 0.93; w.style.fontSize = fs.toFixed(1) + "px"; }
+      });
+      fitLabels();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLabels);
+      // camera pivot = centre of the gear group
+      const gx = G.reduce((s, g) => s + g.c[0], 0) / N, gy = G.reduce((s, g) => s + g.c[1], 0) / N;
+      root.style.setProperty("--lx", ((gx / W) * 100).toFixed(1) + "%");
+      root.style.setProperty("--ly", ((gy / H) * 100).toFixed(1) + "%");
+      document.getElementById("lg-pun").style.transformOrigin = G[N - 1].c[0] + "px " + G[N - 1].c[1] + "px";
+
+      // ---- ambient: dust behind (parallax drift), out-of-focus bills in front
+      const dust = document.getElementById("lg-dust"), DOTS = [];
+      for (let k = 0; k < 54; k++) {
+        const d = document.createElement("div");
+        d.className = "dot"; d.id = "lg-d" + k;
+        const sz = (0.002 + rnd() * 0.0024) * S;
+        d.style.width = d.style.height = sz + "px";
+        d.style.opacity = (0.1 + rnd() * 0.17).toFixed(2);
+        dust.appendChild(d);
+        DOTS.push({ el: d, x: rnd() * W * 1.1 - 0.05 * W, y: rnd() * H, vx: (0.004 + rnd() * 0.01) * S * (rnd() < 0.5 ? -1 : 1), vy: -(0.003 + rnd() * 0.009) * S, ph: rnd() * 6.28, am: (0.002 + rnd() * 0.004) * S });
+      }
+      const fg = document.getElementById("lg-fg"), BILLS = [];
+      const billSpots = LAND ? [[0.86, 0.3, -1], [0.92, 0.72, -1], [0.1, 0.82, 1]] : [[0.86, 0.26, -1], [0.12, 0.74, 1], [0.9, 0.7, -1]];
+      billSpots.forEach((b, k) => {
+        const el = document.createElement("div");
+        el.className = "bill"; el.id = "lg-b" + k;
+        el.style.opacity = (0.16 + 0.08 * k).toFixed(2);
+        fg.appendChild(el);
+        BILLS.push({ el, x: b[0] * W, y: b[1] * H, dir: b[2], sp: 140 + 60 * rnd(), ph: rnd() * 360, sc: 1.1 + 0.4 * rnd() });
+      });
+
+      // ---- runner on the rail: passes after the last gear engages
+      const tLast = items[N - 1].t;
+      const R0 = tLast + 0.2, PASS = 0.72, PER = 1.0, TRL = 0.09 * S;
+      const ease2 = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+      trail.setAttribute("stroke-dasharray", TRL + " " + (LEN + TRL * 2));
+      const tickEls = G.map((g, i) => document.getElementById("lg-k" + i));
+
+      function render(t) {
+        G.forEach((g) => g.rotEl.setAttribute("transform", "rotate(" + angle(g, t).toFixed(3) + ")"));
+        DOTS.forEach((d) => {
+          const x = d.x + d.vx * t + Math.sin(d.ph + t * 1.3) * d.am, y = d.y + d.vy * t + Math.cos(d.ph + t) * d.am;
+          d.el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+        });
+        BILLS.forEach((b) => {
+          const a = b.ph + b.sp * t;
+          b.el.style.transform = "translate(" + (b.x + b.dir * 0.02 * S * t).toFixed(1) + "px," + (b.y + 0.012 * S * t).toFixed(1) + "px) rotate(" + (a * 0.35).toFixed(1) + "deg) scale(" + (b.sc * Math.cos(rad(a))).toFixed(3) + "," + b.sc.toFixed(3) + ")";
+        });
+        // runner
+        let vis = 0, pos = 0;
+        if (t >= R0) {
+          const k = Math.floor((t - R0) / PER), lt = t - R0 - k * PER;
+          if (lt <= PASS) {
+            const u = lt / PASS;
+            pos = ease2(u) * LEN;
+            vis = Math.min(1, u / 0.12, (1 - u) / 0.12 + 0.35);
+          } else { pos = LEN; vis = Math.max(0, 0.35 - (lt - PASS) / 0.12); }
+        }
+        const p = at(pos);
+        head.setAttribute("cx", p[0]); head.setAttribute("cy", p[1]); head.setAttribute("opacity", vis.toFixed(3));
+        halo.setAttribute("cx", p[0]); halo.setAttribute("cy", p[1]); halo.setAttribute("opacity", (0.55 * vis).toFixed(3));
+        trail.setAttribute("stroke-dashoffset", (TRL - pos).toFixed(1));
+        trail.setAttribute("opacity", vis.toFixed(3));
+        tickEls.forEach((el, i) => {
+          const near = vis > 0 ? Math.max(0, 1 - Math.abs(pos - tickS[i]) / (0.07 * S)) : 0;
+          el.setAttribute("r", (0.0055 * S * (1 + 0.9 * near)).toFixed(2));
+          el.setAttribute("stroke", near > 0.05 ? ACC : INK);
+        });
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      render(0);
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", immediateRender: false, onUpdate: () => render(clock.t) }, 0);
+      // ---- kinetic type (2026-11-17, "mehr Kinetic Type"): words fly in one by one, the hero lands with a scale punch
+      const kU = Math.min(window.innerWidth, window.innerHeight) / 100;
+      const kwIn = (sel, at) => {
+        const el = document.querySelector(sel);
+        if (!el || !el.textContent.trim()) return [];
+        el.innerHTML = el.textContent.split(/(\s+)/).map((w) => (!w ? "" : /^\s+$/.test(w) ? w : '<span class="kw">' + esc(w) + "</span>")).join("");
+        const s = [...el.querySelectorAll(".kw")];
+        gsap.set(s, { transformPerspective: 60 * kU, transformOrigin: "50% 100%" });
+        tl.fromTo(s, { opacity: 0, yPercent: 60, rotationX: 70, filter: "blur(" + (0.75 * kU).toFixed(1) + "px)" }, { opacity: 1, yPercent: 0, rotationX: 0, filter: "blur(0px)", duration: 7 * F, ease: "power3.out", stagger: 2.5 * F }, at);
+        return s;
+      };
+      const punch = (sel, at) => tl.fromTo(sel, { scale: 1.12 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, at);
+      // ---- camera rig (2026-11-17, "mehr Kamerabewegungen"): a keyframed 3D path on the camera layer, all derived from t.
+      // angled start -> expo.out to frontal -> power3.inOut zoom in on the key element -> hold -> expo.out back out ->
+      // sine.inOut drift to a second angle. `cam` 0-3 picks the path, `mir` mirrors it so each scene flies its own way.
+      const camRig = (o) => {
+        const bp = o.bp, cW = o.W, cH = o.H, D = o.DUR, m = o.mir ? -1 : 1, PULL = o.pull ?? 0.4;
+        let ZM = o.zoom ?? 1.38;
+        root.style.perspective = (1.1 * Math.max(cW, cH)).toFixed(0) + "px";
+        root.style.perspectiveOrigin = "50% 50%";
+        bp.style.transformOrigin = "50% 50%";
+        const k = V.cam != null && V.cam !== "" && isFinite(Number(V.cam)) ? Math.abs(Math.round(Number(V.cam))) % 4 : o.def;
+        const [A, B] = [
+          [{ ry: -16, rx: 8, rz: 0, s: 1.16, x: 0.035, y: 0.01 }, { ry: 8, rx: -3, rz: 0, s: 1.05, x: -0.012, y: 0 }],
+          [{ ry: 14, rx: -7, rz: 1.5, s: 1.14, x: -0.03, y: -0.015 }, { ry: -7, rx: 4, rz: 0, s: 1.06, x: 0.01, y: 0.006 }],
+          [{ ry: -9, rx: 10, rz: -2, s: 1.2, x: 0.015, y: 0.04 }, { ry: 9, rx: -2, rz: 0.8, s: 1.05, x: -0.01, y: -0.006 }],
+          [{ ry: -18, rx: 6, rz: 2.5, s: 1.13, x: 0.045, y: -0.012 }, { ry: 10, rx: 3, rz: -1, s: 1.06, x: -0.016, y: 0.008 }],
+        ][k];
+        const xo = gsap.parseEase("expo.out"), p3 = gsap.parseEase("power3.inOut"), si = gsap.parseEase("sine.inOut");
+        const c01 = (v) => Math.max(0, Math.min(1, v)), mx = (a, b, p) => a + (b - a) * p;
+        const TI = Math.max(0.4, Math.min(0.65, o.key - 0.45)); // fly to frontal
+        const key = Math.max(TI + 0.3, Math.min(D - 0.75, o.key));
+        const z0 = Math.max(TI, key - 0.3), z1 = z0 + 0.45, h1 = z1 + 0.22; // zoom in 0.45 s, hold 0.22 s, out 0.6 s
+        const d0 = ZM > 1 ? h1 : key;
+        const fx = o.fx - cW / 2, fy = o.fy - cH / 2;
+        // the close-up never cuts the key element: zoom only as far as its box (`keep`) stays inside the frame / `lim`
+        if (o.keep && ZM > 1) {
+          const [x0, y0, x1, y1] = o.keep, lim = o.lim || [0.035 * cW, 0.035 * cH, 0.965 * cW, 0.965 * cH], ps = 1 + 0.008 * key;
+          const T = (v, f, c, z) => c + ps * (z * (v - c) + f * (1 - z - PULL));
+          const ok = (z) => T(x0, fx, cW / 2, z) >= lim[0] && T(x1, fx, cW / 2, z) <= lim[2] && T(y0, fy, cH / 2, z) >= lim[1] && T(y1, fy, cH / 2, z) <= lim[3];
+          while (ZM > 1.06 && !ok(ZM)) ZM -= 0.02;
+          if (!ok(ZM)) ZM = 1;
+        }
+        const apply = (t) => {
+          const pi = xo(c01(t / TI)), pd = si(c01((t - d0) / Math.max(0.3, D - d0))), q = {};
+          for (const n in A) q[n] = mx(mx(A[n], n === "s" ? 1 : 0, pi), B[n], pd);
+          q.s *= 1 + 0.008 * t;
+          // zoom about the key element, which also slides PULL of the way to the frame centre
+          const a = ZM > 1 && t > z0 ? (t < z1 ? p3((t - z0) / 0.45) : t < h1 ? 1 : 1 - xo(c01((t - h1) / 0.6))) : 0;
+          const sz = 1 + (ZM - 1) * a, tx = fx * (1 - sz - a * PULL), ty = fy * (1 - sz - a * PULL);
+          bp.style.transform = "translate3d(" + (m * q.x * cW).toFixed(1) + "px," + (q.y * cH).toFixed(1) + "px,0) rotateX(" + q.rx.toFixed(3) + "deg) rotateY(" + (m * q.ry).toFixed(3) + "deg) rotateZ(" + (m * q.rz).toFixed(3) + "deg) scale(" + q.s.toFixed(4) + ") translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + sz.toFixed(4) + ")";
+        };
+        apply(0);
+        const cs = { t: 0 };
+        tl.fromTo(cs, { t: 0 }, { t: D, duration: D, ease: "none", immediateRender: false, onUpdate: () => apply(cs.t) }, 0);
+        return { key, z0, z1, h1 };
+      };
+      // camera: 3D path with the zoom on the last gear engaging; punch on the last gear; dim before the cut
+      // keep box: the last gear plus every label as laid out (measured, 6 % margin for the web fonts): the close-up never
+      // pushes a label past 10 / 90 % of the width
+      const gL = G[N - 1], aL = anchors[N - 1], fsL = (LAND ? 0.036 : 0.042) * S;
+      const lbls = [...labelsEl.querySelectorAll(".lbl")].map((lb) => { const l = parseFloat(lb.style.left), w = lb.offsetWidth * 1.06, h = lb.offsetHeight; return lb.dataset.tx === "-50%" ? [l - w / 2, parseFloat(lb.style.top), l + w / 2, parseFloat(lb.style.top) + h] : [l, parseFloat(lb.style.top) - h / 2, l + w, parseFloat(lb.style.top) + h / 2]; });
+      const lbB = lbls[N - 1] ?? [aL[0], aL[1] - fsL, aL[0] + fsL, aL[1] + fsL];
+      camRig({ bp: document.getElementById("lgears-bp"), W, H, DUR, key: items[N - 1].t + 8 * F, fx: (gL.c[0] + lbB[2]) / 2, fy: gL.c[1], def: 2, zoom: 1.36, pull: 0.45,
+        lim: [SAFE_L, 0.035 * H, SAFE_R, 0.965 * H],
+        keep: [Math.min(gL.c[0] - gL.ro, ...lbls.map((b) => b[0])), Math.min(gL.c[1] - gL.ro, lbB[1]), Math.max(gL.c[0] + gL.ro, ...lbls.map((b) => b[2])), Math.max(gL.c[1] + gL.ro, lbB[3])] });
+      const blurPx = (k) => "blur(" + (k * S).toFixed(1) + "px)";
+      // rail draws on first (12 f), then each gear: outline draws (12 f) while it pops out of a point with blur
+      tl.fromTo(rail, { strokeDasharray: LEN + " " + LEN, strokeDashoffset: LEN }, { strokeDashoffset: LEN - tickS[0], duration: 10 * F, ease: "power2.out" }, 0.03);
+      for (let i = 1; i < N; i++) tl.to(rail, { strokeDashoffset: LEN - tickS[i], duration: 10 * F, ease: "power2.inOut" }, items[i].t - 2 * F);
+      G.forEach((g, i) => {
+        const t0 = items[i].t, path = g.wrap.querySelector("#lg-t" + i), len = path.getTotalLength();
+        tl.fromTo(g.wrap, { opacity: 0, scale: i ? 0.2 : 0.6, filter: blurPx(0.017) }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 6 * F, ease: "back.out(1.7)" }, t0);
+        tl.fromTo(path, { strokeDasharray: len + " " + len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 12 * F, ease: "power2.out" }, t0);
+        const inner = g.wrap.querySelector("#lg-i" + i), il = 2 * Math.PI * 0.6 * g.r;
+        tl.fromTo(inner, { strokeDasharray: il + " " + il, strokeDashoffset: il }, { strokeDashoffset: 0, duration: 6 * F, ease: "power2.out" }, t0 + 3 * F);
+        tl.fromTo(g.wrap.querySelector("#lg-c" + i), { opacity: 0 }, { opacity: 1, duration: 4 * F, ease: "power2.out" }, t0 + 5 * F);
+        const ld = document.getElementById("lg-ld" + i), ll = ld.getTotalLength();
+        tl.fromTo(ld, { strokeDasharray: ll + " " + ll, strokeDashoffset: ll }, { strokeDashoffset: 0, duration: 6 * F, ease: "power2.out" }, t0 + 4 * F);
+        tl.fromTo("#lg-k" + i, { opacity: 0 }, { opacity: 1, duration: 3 * F }, t0 + 8 * F);
+        const lb = document.getElementById("lg-l" + i);
+        gsap.set(lb, { xPercent: parseFloat(lb.dataset.tx), yPercent: parseFloat(lb.dataset.ty) });
+        if (i < N - 1) {
+          // soft entrance (A1)
+          tl.fromTo(lb, { opacity: 0, scale: 1.12, filter: blurPx(0.012) }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 4 * F, ease: "power2.out" }, t0 + 6 * F);
+        } else {
+          // the last one slams (A2) on the engage beat, no overshoot, with the camera punch
+          const ts = t0 + 5 * F;
+          tl.fromTo(lb, { scale: 1.6, filter: blurPx(0.012) }, { scale: 1, filter: "blur(0px)", duration: 4 * F, ease: "power3.in" }, ts);
+          tl.fromTo(lb, { opacity: 0 }, { opacity: 1, duration: 2 * F, ease: "none" }, ts);
+          tl.fromTo("#lg-pun", { scale: 1 }, { scale: 1.032, duration: F, ease: "none", immediateRender: false }, ts + 3 * F);
+          tl.to("#lg-pun", { scale: 1, duration: 5 * F, ease: "expo.out" }, ts + 4 * F);
+        }
+      });
+      // title stack: label soft, italic with horizontal motion blur
+      const labW = kwIn("#lg-lab", 0.02);
+      kwIn("#lg-tit", Math.min(0.02 + Math.max(2, labW.length) * 2.5 * F, 0.4));
+      // the light reaches the last label: it turns gold, the last hub rings gold and pulses
+      const arrive = R0 + PASS;
+      tl.to("#lg-w" + (N - 1), { color: ACC, duration: 3 * F, ease: "none" }, arrive - F);
+      punch("#lg-w" + (N - 1), arrive);
+      tl.fromTo("#lg-p" + (N - 1), { opacity: 0, scale: 1, svgOrigin: "0 0" }, { opacity: 1, duration: 2 * F, ease: "none" }, arrive - F);
+      tl.to("#lg-p" + (N - 1), { scale: 2.1, opacity: 0, duration: 16 * F, ease: "expo.out", svgOrigin: "0 0" }, arrive + F);
+      tl.to("#lg-h" + (N - 1), { attr: { stroke: ACC }, duration: 3 * F, ease: "none" }, arrive - F);
+      tl.to("#lg-c" + (N - 1), { attr: iconFor(items[N - 1].label) ? { stroke: ACC } : { fill: ACC }, duration: 3 * F, ease: "none" }, arrive - F);
+      // later passes keep it alive: a small pulse on every arrival
+      for (let k = 1; R0 + k * PER + PASS < DUR - 0.25; k++) {
+        const ta = R0 + k * PER + PASS;
+        tl.fromTo("#lg-p" + (N - 1), { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 1.7, duration: 12 * F, ease: "expo.out", svgOrigin: "0 0", immediateRender: false }, ta);
+      }
+      // exit: dim to 35 % over the last 8 frames, then the cut
+      tl.to("#lgears-bp", { opacity: 0.35, duration: 8 * F, ease: "none" }, DUR - 8 * F);
+      window.__timelines["lgears"] = tl;
+    })();
+  </script>
+</template>

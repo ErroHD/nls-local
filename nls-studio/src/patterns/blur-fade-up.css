@@ -1,0 +1,69 @@
+/* ===========================================================================
+   Blur fade up — the staggered entrance
+   ---------------------------------------------------------------------------
+   Usage:
+     <h1 class="blur-fade-up" style="--delay: 400ms">…</h1>
+
+   Stagger budget: 100ms between siblings, 900ms total for a hero. Past ~1s the
+   last element arrives after the user has already started reading, which reads
+   as a slow page rather than a considered one.
+
+   Cost warning: animating `filter: blur()` forces a repaint of the layer every
+   frame and is the single most expensive property in this system. Keep it to
+   the entrance only — never on hover, never on scroll, never looping — and
+   keep the count per view in single digits. For a long list, animate the
+   container once instead of every row.
+   =========================================================================== */
+
+@layer components {
+  @keyframes blur-fade-up {
+    from {
+      opacity: 0;
+      filter: blur(20px);
+      transform: translate3d(0, 40px, 0);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .blur-fade-up {
+    opacity: 0; /* pre-paint state, so there is no flash before the delay elapses */
+    animation: blur-fade-up var(--duration-entrance, 1000ms) var(--ease-out-quick)
+      var(--delay, 0ms) forwards;
+    /* Promote once, then release — a permanent will-change keeps the layer
+       alive for the life of the page and costs memory for nothing. */
+    will-change: opacity, filter, transform;
+  }
+
+  .blur-fade-up:where(:not(:hover)) {
+    /* After the animation ends the properties are static; drop the hint. */
+    animation-fill-mode: forwards;
+  }
+
+  /* -------------------------------------------------------------------------
+     Reduced motion
+
+     A 20px blur combined with a 40px translate is exactly the combination that
+     provokes vestibular discomfort. Collapse to a plain opacity fade — the
+     stagger still communicates order, without motion or defocus.
+     ------------------------------------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes blur-fade-up {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .blur-fade-up {
+      animation-duration: 200ms;
+      animation-timing-function: linear;
+      will-change: auto;
+    }
+  }
+}

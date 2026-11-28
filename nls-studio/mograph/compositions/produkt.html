@@ -1,0 +1,99 @@
+<template>
+  <style>
+    #produkt {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: radial-gradient(1000px 1100px at 50% 45%, color-mix(in srgb, var(--accent) 8%, #15130f) 0%, #0b0a09 70%);
+      font-family: "Montserrat", sans-serif;
+    }
+    #produkt .stage { position: absolute; inset: 0; perspective: 1200px; perspective-origin: 50% 45%; }
+    #produkt .cam { position: absolute; left: 50%; top: 45%; width: 0; height: 0; transform-style: preserve-3d; }
+    #produkt .abs { position: absolute; transform-style: preserve-3d; }
+    #pd-floor, #pd-ceil {
+      width: 2400px; height: 5200px; left: -1200px; top: -2600px;
+      background-image:
+        linear-gradient(rgba(255,255,255,.08) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255,255,255,.08) 2px, transparent 2px);
+      background-size: 150px 150px;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+    }
+    #produkt .w { white-space: nowrap; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #f2ede4; }
+    #pd-w1 { font-size: 190px; width: 600px; left: -300px; top: -95px; text-align: center; }
+    #pd-w2 { font-size: 170px; width: 900px; left: -450px; top: -85px; text-align: center; color: #9aa0a8; }
+    #pd-w3 { font-size: 180px; width: 1200px; left: -600px; top: -100px; text-align: center; color: var(--accent); font-style: italic; }
+    #pd-strike { width: 820px; height: 22px; left: -410px; top: -8px; background: #f2ede4; border-radius: 11px; transform-origin: 0% 50%; }
+    #pd-tag { opacity: 0; width: 900px; left: -450px; top: 190px; text-align: center; font: 700 44px "Inter", sans-serif; color: #c9ccd1; letter-spacing: .01em; }
+    #pd-tag b { color: var(--accent); }
+    #produkt .spark { width: 18px; height: 18px; left: -9px; top: -9px; border-radius: 50%; background: #f2ede4; }
+    @media (orientation: landscape) { #produkt .stage { transform: scale(var(--land-fit, .8)); transform-origin: 50% 50%; } }
+    #produkt .zt { position: absolute; inset: 0; }
+    #produkt .spec { position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; pointer-events: none; mix-blend-mode: screen;
+      background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 70%, transparent 100%); }
+  </style>
+  <div id="produkt" data-composition-id="produkt" data-width="1080" data-height="1920">
+    <div class="zt" id="produkt-zt">
+    <div class="stage">
+      <div class="cam" id="pd-cam">
+        <div class="abs" id="pd-floor"></div>
+        <div class="abs" id="pd-ceil"></div>
+        <div class="abs spark" id="pd-s1"></div>
+        <div class="abs spark" id="pd-s2"></div>
+        <div class="abs spark" id="pd-s3"></div>
+        <div class="abs spark" id="pd-s4"></div>
+        <div class="abs w" id="pd-w1">KEIN</div>
+        <div class="abs w" id="pd-w2">EIGENES</div>
+        <div class="abs w" id="pd-w3">PRODUKT</div>
+        <div class="abs" id="pd-strike"></div>
+        <div class="abs" id="pd-tag"></div>
+      </div>
+    </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      // one accent per video, taken from the footage (Iman Gadzhi: 60 % dark, 30 % light, 10 % accent); gold without one
+      const ACC = /^#[0-9a-f]{6}$/i.test(V.accent || "") ? V.accent : "#E0B062";
+      const lum = (h) => { const n = parseInt(h.slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+      const ACC_INK = lum(ACC) > 0.5 ? "#16120c" : "#fff8ec";
+      document.getElementById("produkt").style.setProperty("--accent", ACC);
+      document.getElementById("produkt").style.setProperty("--accent-ink", ACC_INK);
+      for (const k of ["w1", "w2", "w3"]) if (V[k]) document.getElementById("pd-" + k).textContent = String(V[k]).toUpperCase();
+      if (V.tag) document.getElementById("pd-tag").textContent = V.tag;
+      const tl = gsap.timeline({ paused: true });
+      // a corridor: floor and ceiling planes, three words standing at 0 / -900 / -1800 in depth
+      tl.set("#pd-floor", { rotationX: 90, y: 620, z: -1200 }, 0);
+      tl.set("#pd-ceil", { rotationX: -90, y: -760, z: -1200 }, 0);
+      tl.set("#pd-w1", { x: -170, y: -260, z: 0 }, 0);
+      tl.set("#pd-w2", { x: 120, y: 20, z: -900 }, 0);
+      tl.set("#pd-w3", { x: 0, y: 260, z: -1800 }, 0);
+      tl.set("#pd-strike", { x: 0, y: 260, z: -1790, scaleX: 0 }, 0);
+      tl.set("#pd-tag", { x: 0, y: 260, z: -1800, opacity: 0 }, 0);
+      [["#pd-s1", -380, -420, -500], ["#pd-s2", 420, 300, -1300], ["#pd-s3", -460, 380, -1500], ["#pd-s4", 360, -520, -2300]].forEach(
+        ([id, x, y, z]) => tl.set(id, { x, y, z, opacity: 0.55 }, 0));
+      // depth of field: what is far is soft until the camera reaches it
+      tl.fromTo("#pd-w1", { filter: "blur(0px)", opacity: 1 }, { filter: "blur(18px)", opacity: 0, duration: 0.32, ease: "power2.in", immediateRender: false }, 0.5);
+      tl.fromTo("#pd-w2", { filter: "blur(9px)" }, { filter: "blur(0px)", duration: 0.45, ease: "power2.out" }, 0.45);
+      tl.to("#pd-w2", { filter: "blur(18px)", opacity: 0, duration: 0.24, ease: "power2.in" }, 1.08);
+      tl.fromTo("#pd-w3", { filter: "blur(14px)", opacity: 0 }, { filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 1.28);
+      // camera: hold on KEIN, dolly through it to EIGENES, through that to PRODUKT; a small roll on each push
+      tl.fromTo("#pd-cam", { z: -120, rotationZ: -3, x: 30 }, { z: 0, rotationZ: 0, x: 0, duration: 0.4, ease: "power2.out" }, 0);
+      tl.to("#pd-cam", { z: 900, rotationZ: 2.5, x: -40, duration: 0.6, ease: "power3.inOut" }, 0.38);
+      tl.to("#pd-cam", { z: 1800, y: -260, rotationZ: 0, x: 0, duration: 0.65, ease: "power3.inOut" }, 1.05);
+      tl.to("#pd-cam", { z: 1640, rotationY: -1.5, duration: 1.3, ease: "sine.out" }, 1.7);
+      // payoff: PRODUKT lands, a strike draws through it, the real point appears under it
+      tl.fromTo("#pd-w3", { scale: 0.92 }, { scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 1.62);
+      tl.to("#pd-strike", { scaleX: 1, duration: 0.32, ease: "power3.inOut" }, 2.0);
+      tl.to("#pd-w3", { color: "#6d7178", duration: 0.25, ease: "power1.out" }, 2.05);
+      tl.fromTo("#pd-tag", { opacity: 0, y: 300, filter: "blur(8px)" }, { opacity: 1, y: 260, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 2.2);
+      // zoom-through in and out (reference recipe 4): the graphic arrives from close and blurred, leaves the same way;
+      // the overlay fades its alpha over the video at both ends, so the cut reads as a move through the frame
+      const DUR = Math.max(2, Number(V.dur ?? 3));
+      tl.fromTo("#produkt-zt", { scale: 1.2, filter: "blur(14px)" }, { scale: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, 0);
+      tl.to("#produkt-zt", { scale: 1.25, filter: "blur(16px)", duration: 0.22, ease: "power3.in" }, DUR - 0.22);
+      window.__timelines["produkt"] = tl;
+    })();
+  </script>
+</template>

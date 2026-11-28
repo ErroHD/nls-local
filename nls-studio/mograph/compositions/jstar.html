@@ -1,0 +1,117 @@
+<template>
+  <style>
+    #jstar { position: absolute; inset: 0; overflow: hidden; background: #E7E3D8; font-family: "Inter", sans-serif; color: #FFFFFF; }
+    #jstar .bp { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    #jstar .paper { position: absolute; inset: -4%; background: radial-gradient(120% 100% at 50% 45%, #ECE8DE 0%, #E7E3D8 55%, #DAD5C9 100%); }
+    #jstar .grain { position: absolute; inset: -4%; opacity: 0.4; mix-blend-mode: multiply; background-size: 260px 260px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.24 0'/></filter><rect width='260' height='260' filter='url(%23n)'/></svg>"); }
+    /* the star: clip-path polygons (edge + fill) whose points scale about the star centre; grid stays in screen space */
+    #jstar .sw { position: absolute; inset: 0; }
+    #jstar .edge { position: absolute; inset: 0; background: #6CC6E6; }
+    #jstar .fill { position: absolute; inset: 0; overflow: hidden; background: #006091; }
+    #jstar .grad { position: absolute; left: 0; top: 0; border-radius: 50%;
+      background: radial-gradient(closest-side, #6AD6EC 0%, #5ECEE6 5%, #3DB2DC 11%, #2DA4D2 17%, #1A88C2 30%, #0D74AE 52%, #066A9F 74%, #006091 100%); }
+    #jstar .grid { position: absolute; inset: -4%; opacity: 0.7; background-image: linear-gradient(rgba(150, 215, 245, 0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(150, 215, 245, 0.55) 1px, transparent 1px); background-size: 3.1vw 3.1vw; background-position: center center; }
+    #jstar .bloom { position: absolute; left: 50%; top: 50%; width: 80vw; height: 40vh; margin: -20vh 0 0 -40vw; border-radius: 50%; background: radial-gradient(closest-side, rgba(120, 225, 250, 0.55) 0%, rgba(94, 206, 230, 0.25) 50%, rgba(94, 206, 230, 0) 100%); }
+    #jstar .shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 120% at 50% 50%, rgba(0, 30, 60, 0) 55%, rgba(0, 30, 60, 0.14) 100%); }
+    /* title */
+    #jstar .ttl { position: absolute; left: 0; right: 0; top: 47%; transform: translateY(-50%); text-align: center; white-space: nowrap; font-weight: 900; font-size: 21vh; line-height: 1; letter-spacing: -0.04em;
+      filter: drop-shadow(0 0 0.5vh rgba(170, 240, 255, 0.95)) drop-shadow(0 0 2.6vh rgba(70, 205, 250, 0.75)); }
+    #jstar .m { display: inline-block; clip-path: inset(-60% -12% 0 -12%); padding: 0 0.02em; }
+    #jstar .m span { display: inline-block; background: linear-gradient(180deg, #FFFFFF 0%, #F2FDFF 34%, #C4F1FF 62%, rgba(150, 228, 255, 0.62) 82%, rgba(140, 225, 255, 0.32) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    #jstar .sub { position: absolute; left: 5vw; right: 5vw; top: 54.8%; text-align: center; font-family: "Montserrat", sans-serif; font-weight: 300; font-size: 5.6vh; line-height: 1.15; letter-spacing: -0.03em; color: #F4FDFF;
+      filter: drop-shadow(0 0 0.35vh rgba(190, 245, 255, 0.95)) drop-shadow(0 0 1.6vh rgba(70, 205, 250, 0.7)); }
+    #jstar .sub span { display: inline-block; white-space: pre; }
+    @media (orientation: portrait) {
+      #jstar .ttl { font-size: 13.5vw; top: 46%; }
+      #jstar .sub { font-size: 4.6vw; top: 52%; left: 8vw; right: 8vw; }
+      #jstar .grid { background-size: 3.1vh 3.1vh; }
+      #jstar .bloom { width: 100vw; height: 24vh; margin: -12vh 0 0 -50vw; top: 48%; }
+    }
+  </style>
+  <div id="jstar" data-composition-id="jstar" data-width="1920" data-height="1080">
+    <div class="bp" id="jstar-bp">
+      <div class="paper"></div>
+      <div class="grain"></div>
+      <div class="sw" id="js-sw">
+        <div class="edge" id="js-edge"></div>
+        <div class="fill" id="js-fill">
+          <div class="grad" id="js-grad"></div>
+          <div class="grid"></div>
+          <div class="bloom" id="js-bloom"></div>
+        </div>
+      </div>
+      <div class="ttl" id="js-ttl"><span class="m"><span id="js-w"></span></span> <span class="m"><span id="js-n"></span></span></div>
+      <div class="sub" id="js-sub"></div>
+    </div>
+    <div class="shade"></div>
+  </div>
+  <script>
+    (function () {
+      // Joseph star chapter card (SPEC 5.3 / V1 56.0-58.2 s): cream paper, 4-point cyan star with a screen-space grid,
+      // starts small and blurred, covers the frame in 3 frames (expo.out) and keeps growing slowly; "CHAPTER" rises
+      // out of a mask line (9 f), the number follows at +12 f, the subtitle comes word by word (4 f apart, 6 f each).
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.2, Number(V.dur ?? 2.2));
+      const F = 1 / 30;
+      const root = document.getElementById("jstar-bp").parentNode; // the host div shares the id
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      const word = String(V.word ?? "CHAPTER").trim().toUpperCase() || "CHAPTER";
+      const n = String(V.n ?? 1).trim();
+      const sub = String(V.sub ?? "").trim();
+      document.getElementById("js-w").textContent = word;
+      document.getElementById("js-n").textContent = n;
+      if (!n) document.getElementById("js-n").parentNode.style.display = "none";
+      document.getElementById("js-sub").innerHTML = sub ? sub.split(/\s+/).map((w, i, a) => "<span>" + esc(w) + (i < a.length - 1 ? " " : "") + "</span>").join("") : "";
+      const W = window.innerWidth, H = window.innerHeight, LAND = W > H;
+      // long words get smaller so the title keeps its width
+      const chars = word.length + (n ? n.length + 1 : 0);
+      if (chars > 9) document.getElementById("js-ttl").style.fontSize = (LAND ? 21 : 13.5) * 9 / chars + (LAND ? "vh" : "vw");
+
+      // star geometry: tips at L*R from the centre, inner corners at 0.25*L*R on both axes (measured from his frames)
+      const R = Math.max(W, H);
+      const cx = W / 2, cy = H * (LAND ? 0.54 : 0.5);
+      const P = [[0, -1], [0.25, -0.25], [1, 0], [0.25, 0.25], [0, 1], [-0.25, 0.25], [-1, 0], [-0.25, -0.25]];
+      const poly = (L, grow) => "polygon(" + P.map(([x, y]) => {
+        const g = grow * (x === 0 || y === 0 ? 1.6 : 1); // tips need a bigger offset for an even-looking edge
+        return (cx + x * (L * R + g)).toFixed(1) + "px " + (cy + y * (L * R + g)).toFixed(1) + "px";
+      }).join(", ") + ")";
+      const EDGE = Math.max(2, H * 0.0035);
+      const grad = document.getElementById("js-grad");
+      gsap.set(grad, { width: 2 * R, height: 2 * R, x: cx - R, y: cy - R, transformOrigin: "50% 50%" });
+      gsap.set("#js-bloom", { top: (cy / H) * 100 - (LAND ? 7 : 4) + "%" });
+
+      const tl = gsap.timeline({ paused: true });
+      const L0 = 0.175, L1 = 0.4, L2 = LAND ? 0.92 : 0.86;
+      const pop = 3 * F, grow = Math.max(0.6, DUR - pop);
+      // 1) pop: small and blurred -> covering the frame in 3 frames (expo.out); 2) then it keeps expanding,
+      // decelerating (power1.out). One proxy tween drives both phases so every seek lands on the same picture.
+      const fill = document.getElementById("js-fill"), edge = document.getElementById("js-edge"), sw = document.getElementById("js-sw");
+      const expoOut = (p) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
+      const p1Out = (p) => 1 - (1 - p) * (1 - p);
+      const drawStar = (t) => {
+        const L = t < pop ? L0 + (L1 - L0) * expoOut(t / pop) : L1 + (L2 - L1) * p1Out(Math.min(1, (t - pop) / grow));
+        fill.style.clipPath = poly(L, 0);
+        edge.style.clipPath = poly(L, EDGE);
+        gsap.set(grad, { scale: L });
+        const bl = 9 * (1 - Math.min(1, t / (pop + F)));
+        sw.style.filter = bl > 0.05 ? "blur(" + (bl * bl / 9).toFixed(2) + "px)" : "none";
+      };
+      drawStar(0);
+      const S = { t: 0 };
+      tl.fromTo(S, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: () => drawStar(S.t) }, 0);
+      tl.fromTo("#jstar-bp", { scale: 1 }, { scale: 1.06, duration: Math.min(2, DUR), ease: "sine.out" }, 0);
+
+      // 3) title: letters rise out of the mask line, the number 12 frames later
+      const tw = 0.2;
+      tl.fromTo("#js-w", { yPercent: 70, opacity: 0, filter: "blur(8px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 9 * F, ease: "power2.out" }, tw);
+      tl.fromTo("#js-n", { yPercent: 70, opacity: 0, filter: "blur(8px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 9 * F, ease: "power2.out" }, tw + 12 * F);
+      tl.fromTo("#js-bloom", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 12 * F, ease: "power2.out" }, tw);
+      // 4) subtitle word by word: 4 frames apart, 6 frames each
+      document.querySelectorAll("#js-sub span").forEach((s, i) => {
+        tl.fromTo(s, { opacity: 0, y: "0.3em", filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 6 * F, ease: "power2.out" }, tw + 12 * F + i * 4 * F);
+      });
+      window.__timelines["jstar"] = tl;
+    })();
+  </script>
+</template>

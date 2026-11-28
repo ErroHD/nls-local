@@ -1,0 +1,33 @@
+<template>
+  <style>
+    @font-face { font-family: "NLS Inter"; src: url("assets/fonts/Inter-SemiBold.woff2") format("woff2"); font-weight: 600; }
+    @font-face { font-family: "NLS Instrument Serif"; src: url("assets/fonts/InstrumentSerif-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #serif-footage { position: absolute; inset: -4%;
+      background: radial-gradient(ellipse at 60% 40%, oklch(30% 0.04 230) 0%, oklch(14% 0.02 250) 70%); }
+    #serif-group { position: absolute; left: 120px; top: 700px; }
+    #serif-f { display: block; }
+    #serif-w { display: block; }
+  </style>
+  <div id="root" data-composition-id="s-serif" data-width="1080" data-height="1920">
+    <div id="serif-cam" class="cam">
+      <div id="serif-footage"></div>
+      <div id="serif-group">
+        <span id="serif-f" class="t-filler">die echte</span>
+        <span id="serif-w" class="t-serif">Freiheit</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const M = window.NLSMotion;
+      const D = M.dims(document.body);
+      const tl = gsap.timeline({ paused: true });
+      M.hide("#serif-f, #serif-w");
+      M.cam(tl, "#serif-cam", 0, 1.0);
+      M.settle(tl, "#serif-f", 0, { dy: -0.04 * D.short });
+      M.blurIn(tl, "#serif-w", 0.25);
+      window.__timelines["s-serif"] = tl;
+    })();
+  </script>
+</template>

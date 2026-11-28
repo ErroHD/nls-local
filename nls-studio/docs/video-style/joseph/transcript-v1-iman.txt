@@ -1,0 +1,171 @@
+0:00 AI can now create stunning Immanaji videos just like this one.
+0:07 That entire edit was created only using AI. No After Effects, no animating frame by frame and no editing software needed.
+0:14 And in this video, I'm going to give you the complete breakdown of how you can create Imani videos using AI from scratch. And if you've never edited
+0:21 anything with AI or you're new to video editing, [music] don't worry. This is a complete a toz walkthrough of everything you need to know. First, we're going to
+0:28 break down the Iman Gajaji editing style down to each principle [music] in it.
+0:32 The planning, the design, and the animations. Then, I'll walk you through how we trained Claude to think like an Iman Gachi professional editor. And finally, I'm going to show you how we
+0:40 created the designs and animations [music] for each scene in this imani video. All of this so that by the end of this video, you'll be able to take your
+0:47 client's footage or your own video and turn it into an Iman Gajji premium video only using AI. So, without further ado, let's dive right in.
+0:58 But first, before we start creating amazing Imani designs and stunning animations, let me take the next few minutes to break down the three principles that make up the Iman Gajachi
+1:06 editing style. Starting with principle number one, planning. When it comes to planning what to show in the video, Iman's team go above and beyond. And to
+1:13 reverse engineer exactly how, we studied 10 Iman Gaji videos. Five of his best performing ones and five of his latest ones. We extracted every transcript,
+1:22 screenshotted every animation, and aligned each one to exactly what was being said and when it appeared. And after doing this, you start to see a pattern. And this pattern is the secret
+1:30 behind why Iman's videos are so good to watch. The intro and the body are planned completely differently. The intro has two to five times the
+1:38 animations on average four to 10 visuals every minute, while the body sits around two animations per minute. And these animations are never placed randomly. In
+1:45 the intro, there are five types of statements that always get animated.
+1:49 Claims and concepts. numbers, chapter transitions, promises and open loops, and autobiographical proof. In the body, it just comes down to four new
+1:57 information, numbers, right after long, dry explanations to restimulate the viewer, and proof. And one constant that never changes is every time a chapter is
+2:05 mentioned, the same chapter animation gets reused to help the viewer transition through the story line. Now, later in the video, you're going to see exactly how we taught Claude this entire
+2:13 planning psychology and used it to create the full plan for our Iman Gaji edit. So, make sure to stick around till then. But knowing where to place animations is half the battle. The real
+2:22 question is how do we come up with the design for each scene? When it comes to designing scenes for the Immanaji video, first we have to understand the most important principle which is color. Iman
+2:30 chooses the accent color for the video based on his recording. Whatever accent color is in the recording, that's the color theme for the animations. Now, out of that color, he extracts a darker
+2:39 variant and a lighter variant. So, if our color theme was red, that's a deep dark red gray and a light warm white.
+2:44 Now, the way that these colors are spread out is the scene is made up of 60% of the darker variant and 30% of the lighter variant and 10% of the accent
+2:53 vibrant color. This color combination stays consistent throughout all the designs and it's what makes every scene feel like part of the same video. Now, with the color broken down, there are
+3:01 four main types of Imani designs that we see consistently in his videos. And understanding these four will help you recreate any Imangaji video that you
+3:08 want. The first type is oncreen animations. These are fillers between two major chapters that maintain the viewer's retention until Iman transitions. Here you're going to find
+3:17 bottom of screen text and icon animations, sidebyside object animations, UI elements like graphs with text at the bottom of the screen, graphics taking up one side while Ian
+3:26 takes the other, and lower thirds UI and text designs. The second type is UI animations where the full screen becomes an animation incorporating UI and text.
+3:33 Here you're going to find text focus scenes with one word highlighted or underlined. Two object scenes which are great for comparison. one object plus text scenes revolving around a singular
+3:42 element and every now and then complex design scenes with advanced shape geometry. The third type is illustrated scenes, typically used when telling some
+3:49 kind of story or experience. Here you're going to find single character scenes, environmental scenes where the character is doing something and characters in environments with text describing what
+3:57 they're doing and more rarely mysterious scenes with complex illustrations describing a concept. And finally, the last type of scene which is the weirdest
+4:04 one is the 3D animation scenes. These are designs composed around three-dimensional elements. These come very rarely and only when Iman really needs the viewer's attention to focus.
+4:13 So to wrap things up, the four types of Imani designs are on-screen animations, UI animated scenes, illustrated cinematic art, and 3D animations. Now,
+4:21 training Claude later on how to recreate each of these types of animations is exactly why our final edit turned out so good. So stay tuned for that. And real
+4:29 quick, if you enjoy in-depth breakdowns of viral editing styles like these, where you get to learn the back-end psychology of how these amazing videos are created, then you're going to love
+4:37 Ultimate Editors. Ultimate Editors is the step-by-step program to take you from a complete beginner to a viral editor making $2,000 per month with
+4:44 video editing in just 90 days. Inside, we'll give you step-by-step courses on Premiere Pro and After Effects, and in-depth breakdowns of the viral editing
+4:51 styles of 2026, the cinematic style, the minimal animation style, the SAS motion design style, and the 30 plus viral animation breakdowns. We're not just
+4:59 teaching you how to create an editing style. We'll break down the branding fundamentals, the psychology of the style, and give you systems to recreate it. On top of all of this, we'll even
+5:07 give you the $2,000 per month editor blueprint, the step-by-step guide to making $2,000 a month as a video editor in 2026. [music] And the best part is, by the time you're
+5:16 watching this, we're going to have released the AI editing fundamentals master class, where we teach you how to create viral edits like this one using
+5:23 AI in 2026. If you want to go from beginner editor to a viral professional editor, creating stunning [music] edits and making $2,000 per month, Ultimate Editors is exactly where you need to be.
+5:33 The link is going to be down below.
+5:34 Editors are joining Ultimate Editors as beginner editors, and they go on to edit viral, stunning content and make thousands of dollars every month. So, if
+5:42 you'd like to do the same, the link is going to be down below. But now, with the first two pillars broken down, this brings us to pillar number three. How the Iman Gaji animations are created. It all comes down to four animation rules.
+5:52 And first is the text animations. Almost all of Iman's text use a wordbyword pop-up blur fade in. Each word pops up, fades in, and blurs in. And they all
+6:01 happen sequentially to reveal. And this is exactly how we're going to be writing our prompts later to get the picture perfect results with AI. Second is the
+6:08 icon animations. icons get a simple pop-up fade in that's quick and smooth.
+6:12 Third is the UI animations. UI have a simple pop-up fade in that starts fast and ends slow and smooth. And elements always animate in sequentially. Certain
+6:20 elements always start first and the rest follow after. And fourth is the camera movement, especially on the illustrated scenes. The character is always interacting with the environment. And
+6:28 most importantly, the camera always has some kind of slow zoom in or pan animation that keeps the scene active.
+6:33 So now ladies and gentlemen, that wraps up all the principles to the imani editing style. the planning, the design, and the animations. So, now it's time to teach all of it to AI and train Claude
+6:42 to think exactly how an Iman Gajji editor thinks.
+6:46 To better understand how we're going to edit videos in the Iman Gajji style using AI, you need to understand this.
+6:52 Claude is a brain. It's able to study things and turn them into learned skills and then use these skills to execute tasks based on what it studies, which is exactly what we're going to be doing.
+7:00 We're going to be exposing Claude to the training that we put together on how Iman's videos are made so that we can train it to edit like Iman Gaji. And it all starts with training Claude on how
+7:09 Iman plans his videos. In order to do this, first I grabbed a few assets. The 10 videos that we studied, all their transcriptions, and all the animations which were planned for them. Then I
+7:17 uploaded them over to Claude and told it to study exactly when every animation was planned, why, and what it included.
+7:24 Then use this analysis to conclude the planning system that Iman Gaji editors use. Now, by clicking enter, Claude studied all 10 scripts and every
+7:31 animation. And because of the sheer size of this analysis, it concluded the exact patterns behind how Iman's team thinks when planning animations. So, to test
+7:39 it, I uploaded a script of an Iman Gajaji video and asked it to plan out the animations. And in the meantime, I did the same thing myself using my 8 years of editing experience. To my
+7:47 surprise, both plans were essentially identical. Claude was officially planning videos like an imanaji production team.
+7:57 Now, if you don't know, I can sit here and spend hours and hours training Claude on a task, but you won't have to do that because if you download this
+8:04 skill file, your Claude will know everything that I trained my claude on.
+8:08 Which is why I spent almost a week turning this entire imani style into skills. An editor brain that plans out animations just like Imani, an Iman
+8:16 style designer to design scenes and an Ian Gajji animator to create the animations. If you want access to these skills, I'll be including them in my AI
+8:23 editing fundamentals course in Ultimate Editors. Meaning, not only will you be able to learn everything about AI video editing, but you're also going to get premium skills like these that do the
+8:32 editing for you. The link to check out Ultimate Editors is going to be down below. Check it out. But now that Claude was trained to plan just like Iman Gaji, it was time to train it on highquality
+8:40 Imani [music] designs. So, how exactly did we do that? What I did was I first collected a huge pile of every animation that Imani made and put them all in a
+8:48 Figma board. Then under each section, I added a breakdown of how each type of animation is created and the different kinds of layouts for each design.
+8:55 [music] So we had a column that broke down the design fundamentals behind the on-screen animations. One for the UI animations, one for the illustrated scenes, and one for the 3D animations.
+9:04 Then I took these four PDFs and uploaded them to Claude and I explained that this is the design fundamentals behind highquality design scenes. Study it and
+9:13 analyze every kind of design and associate it with when they were used in the previous scripts. [music] Then Claude studied these PDFs and created the Iman Gajajji design brain, a skill
+9:22 that knows the four types of Imangaji designs and exactly how and when to create them from the colors to the glows to the layouts, fonts, [music] and
+9:30 everything. And to test it later in the video, I use this exact skill to design all the amazing scenes for our imani edit, which is coming up in just a
+9:37 second. Again, if you want to download the full skill that was trained on the four types of Imani designs, it's all going to go live with the editing fundamentals course in Ultimate Editors.
+9:45 But by this point, Claude was essentially trained on how to plan videos like Iman Gajaji and how to design each type of scene just like Iman would. Which meant that there was one
+9:53 last thing to teach Claude, how to animate just like Iman. And this is how we did it. In order to teach Claude how to animate like Iman Gaji, I had to do something special. You see, Claude can't
+10:02 actually watch videos or study animations. So, I had to tell Claude manually what was happening and when it was happening so that it could learn it.
+10:09 So, what I did was I uploaded screenshots of the designs of animations that Iman and Gaji made. Then I broke each one down for Claude. First, I uploaded an on-screen animation. I
+10:17 explained to Claude how the wordbyword pop-up blur fade in animation worked, how the icons pop-up fade in smoothly, and how the onscreen animations are
+10:25 animated. Then I uploaded a UI animation and explained how the icons pop-up fade in smoothly, how the UI has a cinematic pop-up fade in animation as well, and
+10:33 how the camera follows a cinematic zoomin animation. Then I uploaded an illustrated scene and explained how the characters live out the environment, how the text pops up, and how most
+10:41 importantly the camera has a pan animation that starts quick and zooms out. After lots of prompting, I was finally able to explain to Claude how
+10:49 these scenes get [music] animated and what makes them the premium Imani style.
+10:52 Then of course, I asked it to turn this into a skill called the imanaji animator brain, which again you can get access to in my AI editing fundamentals course in
+11:00 Ultimate Editors. The link's going to be down below. But now that Claude can plan out videos like Immagi, design scenes like Immagi, and create smooth animations like Imagi, there was [music]
+11:08 one last thing left to do. It was time to put all of this to the test and plug a raw video into Claude and see if it truly is able to create a full Iani
+11:17 style edit from scratch using everything.
+11:21 This right here is my raw video. It's a segment from an Imanaji video that he recorded a while back and it's all completely raw. I wanted to see just how
+11:29 good AI can edit this in the Iman Gajji style. So, let's find out. The first thing we need to do is plan out the edit just like Iani. So, I pull up Claude and
+11:36 tell it to load up the Imanaji editor brain script. Then, I uploaded the script of the video and prompted this.
+11:42 Using the Imani editor brain, I want you to think like an Imani editor and plan out the edit for this script. For each line, extract the main subject of the
+11:49 scene, choose whether the scene needs an animation or not, and choose what the animation should be about. And after clicking enter and giving it some time to load, it absolutely blew my mind. It
+11:57 analyzed the script exactly like an Imanajji editor would and it planned animations for every segment that needed animating. In total, it planned out 10
+12:05 total animations, a chapter reveal, four chapter references, three AI illustrations, and two dynamic scene designs. And the best part is it planned
+12:12 them perfectly. They hooked the viewer in. They highlighted new concepts and showcased everything just how Iman would. With the full plan created, it was time to start turning each scene
+12:21 into an Iman style design. So, let's go ahead and start building that. I then prompted Claude to load up our Eman Gajaji design brain skill because we were about to start creating some
+12:29 designs. But before we create the scenes, there's a tiny problem. You see, Claude on its own is a brain. It can't actually generate images or video. So,
+12:36 we connect it to a tool that can, which is Hicksfield. This means that Claude does the thinking and the decision-making, and Hicksfield executes on it and creates the images and
+12:44 animations. And we just keep working inside of Claude as if nothing happened.
+12:47 At the beginning of the video, Iman starts with this clip here. So, I've got a couple things written down and honestly, I'm just going to spitball these 17 lessons. This clip introduces
+12:56 the subject of the video as 17 life lessons. So, Claude planned to reveal a notebook as the chapter element with every chapter written inside it. I told
+13:04 Claude the accent color was going to be red since we could see a hint of red in the background where Iman was recording.
+13:08 And I prompted it to create the design for this scene in the Immani style.
+13:12 Claude thought a little and gave Higsfield this prompt. In a black and red illustrated theme, create a top- down shot of a notebook on a table in a dark room with elements on the edges for
+13:20 depth. And this is the design it generated. It perfectly fit the brand.
+13:23 Then using the notebook as a reference, Claude prompted Hicksfield to create an image of this notebook but open. The paper has an off-wh textured color and
+13:30 inside the title says 17 life lessons and a list of 17 ideas all scribbled.
+13:35 And this is the scene that I created which looked perfect. Now these two scenes form the first animation. So, I asked Claude to load up the Imanachi animator brain and bring them to life.
+13:44 Claude referenced both the notebook shots in Cance 2.0 and prompted, \"The notebook starts closed on the desk, then quickly opens as the wind makes the
+13:51 papers jitter, revealing the 17 life lessons as a slow camera zoomin is constantly happening. There's no music, just [music] sound effects, and this is
+13:58 the animation it generated. This is the perfect chapter element reveal for the beginning of the video.\" By the way, if you're finding any of this complex, and if you've never edited anything with AI
+14:06 before, don't worry. This is exactly why I built the AI editing fundamentals course. I'm going to be breaking down everything you need to create stunning AI edits like these from A to Z. And
+14:15 you're also going to get access to all the Iman Gaji skills used in this video.
+14:18 The link is going to be down in the description. But this chapter reveal was only the beginning. The next clip was Iman revealing the first chapter.
+14:24 Lesson number one is you need to extend your timeline. To list out each chapter, we unscramble the text and write out the chapter title exactly how Iman does it.
+14:33 So I prompted Claw to create the chapter animation for chapter 1. Extend your timeline. First, Claude prompted Hicksfield to reference the open notebook and generate a close-up macro
+14:41 shot of lesson number one still scribbled. Then to unscramble the text into the title extend your timeline.
+14:46 Then using these two images as reference with Cance 2.0, it prompted a close-up macro shot of the scribble text in number one, unscrambling and turning
+14:53 into the words extend your timeline as a cinematic camera constantly tilts 3D around the image. And this is what Hicksfield created, a perfect animation
+15:01 revealing our first chapter. And for the three other chapters, Claude repeated the same workflow, unscrambling a different number into each chapter title, giving us all four chapter
+15:09 animations for the video. And this was just the beginning. Next up were the three illustrated sequences, which follow a very similar workflow. In the next clip, Iman says this. He's telling
+15:17 a personal story. So Claude planned to emphasize the emotion with a cinematic illustrated shot of every scenario.
+15:23 Scenario one was the hangout with the friends. Claude prompted Hicksfield in the red and black illustrated style generated a group of friends hanging out, having fun on a couch, and this is
+15:30 what it generated. It fit the branding and looked like something straight out of an Imangaji video. But then to animate it, Claude prompted Hicksfield to use it as a reference as the camera
+15:38 slowly zooms in on this group of teenagers having fun. There's no music, there's just sound effects. And this is our first cinematic scene. Scenario two was about grabbing a beer. Same
+15:46 workflow. Claude references the first scene and creates a group toasting a beer at the bar. Then it animates it with a cinematic slow zoom in as they toast and beer spills everywhere. And
+15:55 scenario three was about watching a football game. Claw generated the group of fans jumping hyped in a football stadium and animated a cinematic zoom in
+16:02 as they enthusiastically jump and scream. Now, by combining all three of these, this is what our cinematic illustration looked like. Now, real quick, this happens two more times
+16:11 throughout the raw video. On our second section, Iman says this. I would walk down the street. You could tell I was on a mission. Claude generates a shot of a
+16:18 character walking down the crowded street and a close-up of the eyebrows.
+16:21 And then it turns both into a simple illustrated animation. And on our third scenario, Iman says this. If you pick up a girl, if you drop a girl home after a
+16:29 date, if you pay for the bill, Claw generates a man opening the door for a woman, the man is taking her home, and a top- down shot of him paying the bill.
+16:36 This time with a clean white text on the edge of each scene, which looked super high quality. Then, Claude turned all of these into highquality animated illustrations using the exact same
+16:44 workflow. Now, by this point, most of the edit had animations, and it was time to create the final kind, the two dynamic designs. For our first clip, Iman says this,
+16:52 \"And I think that was really just a sign of having a clear direction, a vision for what I could become.\" So Claude planned to show a vision in the center
+17:00 of the scene with a man staring into it and distraction icons floating around the edges. Hickfield processed a little, and this is what it came up with. It fit the branding enough, but definitely
+17:08 could have been better, but I still roll with it. Then Claude prompted Hickfield to use this as a reference and start the scene with a black background, reveal the vision in the middle with particles
+17:15 and VFX, then pop up and fade in the character, and finally reveal the distracted icons. Now, this animation actually came out really solid. And for our second section, Iman mentions this.
+17:25 Focus on learning skills that are practical. Focus on starting businesses or careers that are practical. So, Claude planned a brain receiving
+17:32 information in the same style. It prompted a design in the middle with circular patterns emerging and two hands reaching in from the edges with information. Then, it used it as a
+17:41 reference to create this beautiful animation, which by this point with the chapter animations done, the illustrated scenes and the dynamic designs, every animation in the video was officially
+17:49 complete. and after adding them into the video, I just couldn't believe how good this turned out. Check it out. So, I've got a couple things written down and honestly, I'm just going to spitball
+17:57 these 17 lessons. Lesson number one is you need to extend your timeline. I can tell you that I have missed out on so
+18:04 many. Hang out with the friends, grab a beer with the friends, watch the football game. It is so easy to see the final product and think that you need to
+18:13 rush when quite frankly, you don't. The next life lesson is walk with purpose.
+18:17 So I remember even from the age of 15 or 16, I would walk down the street. You could tell I was on a mission. And I think that was really just a sign of
+18:25 having a clear direction, a vision for what I could become. Now the next thing is to focus on practicality and not
+18:32 purpose. Focus on learning skills that are practical. Focus on starting businesses or careers that are practical. Focus on becoming a
+18:40 gentleman. Do not listen to all of these guys that have never lived in the real world telling you, \"Oh, you're a s. If you pick up a girl, if you drop a girl
+18:48 home after a date, if you pay [music] for the bill, I don't know who raised some of these kids because quite clearly they're not actual men. The way that I was raised is as a man, you pay for the
+18:56 bill. And if you cannot pay for the bill, if you cannot afford to, and when I was younger, I was in that position.
+19:01 Well, then guess [music] what? Get to work. Ladies and gentlemen, this brings us to the end of the video. And this makes us realize something very shocking. I think it's very evident that
+19:08 video editing is slowly going from mastering the editing programs and the viral editing styles into learning how you can utilize AI to do the technical
+19:16 work so that you as a video editor can focus on coming up with the creative [music] scenes. This by no means claims that video editing is dead because of
+19:24 AI. As a matter of fact, I think it's more alive than ever. Now AI can do all of the heavy work like the animating and the designs while you can focus on doing
+19:31 the things that matter like analyzing the video for where the best animations need to be and using AI to create that video for you. But with all this being said, thank you guys so much for
+19:39 watching all the way to the end of the video and I'm very very interested to know what do you guys think of AI video editing? When you hear AI video editing, do you instantly get defensive? Do you
+19:47 feel angry about it? Or are you open to discovering AI and learning new tools that can make your workflow easier? Let us know in the comments down below. But in the meantime, stay tuned for our next
+19:56 video and feel free to check out one of these two tutorials which are just as valuable as the one that you just watched."
+
+(captured at origin https://youtube.com)
+
+
+Tab Context:
+- Executed on tabId: tab-2
+- Available tabs:
+  • tabId tab-2: "(2856) I Trained Claude to Edit Like Iman Gadzhi! (Complete Guide) - YouTube" ("https://www.youtube.com/watch?v=UH4l4QjHDOQ")
+- Viewport: emulating 1280x800 (you set this; reset it with preset "desktop

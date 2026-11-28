@@ -1,0 +1,79 @@
+# secrets
+.env
+.env.local
+**/.env
+!**/.env.example
+!nls-studio/.env.mock
+*.pem
+*.key
+
+# dependencies, builds, caches
+node_modules/
+dist/
+__pycache__/
+.venv/
+*.pyc
+
+# renders and big media (never in git)
+slideshow-lab/out/*
+!slideshow-lab/out/.gitkeep
+slideshow-lab/cache/history.json
+slideshow-lab/fotos/
+nls-studio/worker/tmp/
+tiktok-videos/output/
+tiktok-videos/media/
+tiktok-videos/erik-editor/clips-nls/
+tiktok-videos/erik-editor/clips-mezz/
+tiktok-videos/erik-editor/projects/*
+storytelling-pipeline/material/
+storytelling-pipeline/out/
+storytelling-pipeline/work/
+storytelling-pipeline/node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+.idea/
+
+# viral-videos phase 0: reference videos stay local (foreign content), only measurements/sheets in git
+nls-studio/docs/video-style/viral-2026-11/library/**/video.mp4
+nls-studio/docs/video-style/viral-2026-11/library/**/video.image
+nls-studio/docs/video-style/viral-2026-11/library/**/*.webp
+nls-studio/docs/video-style/viral-2026-11/lists/*.err
+nls-studio/docs/video-style/viral-2026-11/library/**/video.info.json
+nls-studio/docs/video-style/viral-2026-11/library/**/speech.json
+nls-studio/docs/video-style/viral-2026-11/library/**/sheet.jpg
+nls-studio/docs/video-style/viral-2026-11/library/**/hook.jpg
+nls-studio/docs/video-style/viral-2026-11/lists/*.log
+nls-studio/docs/video-style/viral-2026-11/demos/**/*.mp4
+nls-studio/docs/video-style/viral-2026-11/ref-erik/**/*.jpg
+nls-studio/docs/video-style/viral-2026-11/ref-erik/**/*.mp3
+nls-studio/docs/video-style/viral-2026-11/demos/**/*.jpg
+nls-studio/docs/video-style/viral-2026-11/photo-posts/**/*.jpg
+nls-studio/docs/video-style/viral-2026-11/photo-posts/**/*.mp3
+nls-studio/docs/video-style/viral-2026-11/lists/photo_part_*
+nls-studio/docs/video-style/viral-2026-11/photo-posts/**/sound.*
+nls-studio/docs/video-style/viral-2026-11/ref-erik-video/*.mp4
+nls-studio/docs/video-style/viral-2026-11/ref-erik-video/*.info.json
+nls-studio/docs/video-style/viral-2026-11/photo-posts/**/sound_analysis.json
+
+# Eriks Drive-Fotos (Quellmaterial, 359 MB, privat) - nur lokal
+slideshow-lab/drive-fotos/
+
+# --- NLS Local (Kunden-Vorlage) ---
+# Material, Videos und Einstellungen liegen im NLS-Ordner (~/NLS), nie im Git.
+.nls/
+.download/
+*.nlspart
+eingang/
+fertig/
+# Starter, die der Installer anlegt
+NLS Studio.cmd
+nls-studio.sh
+# Schlüssel bleiben lokal
+.env
+.env.*
+!.env.example
+!**/.env.example
+!nls-studio/.env.mock

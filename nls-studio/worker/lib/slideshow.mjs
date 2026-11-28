@@ -1,0 +1,70 @@
+// Slideshows without paid AI: text from the team's text bank (viral only since 2026-11-18), photos only from the
+// Slideshow Drive folder, rendered as 1080x1440 (3:4) PNGs + caption in a zip. The look is shared/slideLayout.js,
+// the same code the Slideshows page draws its preview with.
+import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
+import { zipSync } from 'fflate'
+import { createRequire } from 'node:module'
+import { drawViralSlide, SLIDE_SIZES } from '../../shared/slideLayout.js'
+import { rng } from './broll.mjs'
+import { othersOf } from './unique.mjs'
+
+const require = createRequire(import.meta.url)
+let fontReady = false
+/** TikTok Sans SemiBold (OFL) for the text and Noto Color Emoji (OFL) for 🚨 ❌ ✅ 🏆, the names the shared font stack asks for. */
+export function registerSlideFonts() {
+  if (fontReady) return
+  for (const sub of ['latin', 'latin-ext']) GlobalFonts.registerFromPath(require.resolve(`@fontsource/tiktok-sans/files/tiktok-sans-${sub}-600-normal.woff2`), 'TikTok Sans')
+  GlobalFonts.registerFromPath(require.resolve('@fontsource/noto-color-emoji/files/noto-color-emoji-emoji-400-normal.woff2'), 'Noto Color Emoji')
+  fontReady = true
+}
+
+const score = (counts, id) => othersOf(counts, id) * 1e6 + (counts.mine.get(id) ?? 0) * 1000 + (counts.all.get(id) ?? 0)
+
+/** Nothing another person got first (lib/unique.mjs), then least used by this customer, then least used overall,
+ *  random tie-break by seed. */
+function ranked(items, counts, seed) {
+  const rand = rng(seed)
+  return items.map((it) => ({ it, k: score(counts, it.id) + rand() * 0.99 })).sort((a, b) => a.k - b.k).map((x) => x.it)
+}
+
+/** Viral texts only (Benya 2026-11-18: "Die deepen Slideshows funktionieren nicht mehr"): the bank's deep and
+ *  normal rows stay stored but are never used again. Least used by this customer first. */
+export function pickSlideText(texts, counts, seed, skip = 0) {
+  const viral = texts.filter((t) => t.kind === 'viral')
+  return viral.length ? ranked(viral, counts, seed)[Math.min(skip, viral.length - 1)] : null
+}
+
+export function pickPhotos(library, count, counts, seed) {
+  return ranked(library.filter((i) => i.kind === 'image'), counts, seed).slice(0, count).map((i) => i.id)
+}
+
+/**
+ * One PNG per slide in the viral look. photoBuffers are cycled when there are fewer photos than slides; an
+ * unreadable photo is skipped, never a black slide. opts.faces[i] are the face boxes of photoBuffers[i]
+ * (normalised, worker/tools/face_boxes.py) so the text block sits off the face; opts.ratio '3:4' (default) or '9:16';
+ * opts.size the font size / width (default the shared look's 0.047).
+ */
+export async function renderSlides(slides, photoBuffers, opts = {}) {
+  registerSlideFonts()
+  const { w: W, h: H } = SLIDE_SIZES[opts.ratio] ?? SLIDE_SIZES['3:4']
+  const photos = []
+  for (const [i, b] of photoBuffers.entries()) {
+    const img = await loadImage(b).catch(() => null)
+    if (img) photos.push({ img, faces: opts.faces?.[i] ?? [] })
+  }
+  return slides.map((text, i) => {
+    const c = createCanvas(W, H)
+    const p = photos.length ? photos[i % photos.length] : null
+    drawViralSlide(c.getContext('2d'), text, p?.img ?? null, { W, H, faces: p?.faces, size: opts.size })
+    return c.toBuffer('image/png')
+  })
+}
+
+/** extra: more text files for the zip, e.g. { 'sound.txt': '…' } (the doubter slideshow's viral sound). */
+export function zipSlides(pngs, caption, extra = {}) {
+  const files = {}
+  pngs.forEach((p, i) => (files[`${String(i + 1).padStart(2, '0')}.png`] = new Uint8Array(p)))
+  files['caption.txt'] = new TextEncoder().encode(caption || '')
+  for (const [name, text] of Object.entries(extra)) if (text) files[name] = new TextEncoder().encode(text)
+  return Buffer.from(zipSync(files, { level: 0 }))
+}

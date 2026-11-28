@@ -1,0 +1,12 @@
+node_modules/
+dist/
+# Data folders live at the repo root only; anchored so studio/server/media/ etc. stay tracked.
+/media/
+/cache/
+/models/
+/output/
+/data/
+/musik/
+*.part
+/nls-assets/
+/fonts/

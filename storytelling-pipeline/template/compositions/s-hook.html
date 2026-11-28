@@ -1,0 +1,42 @@
+<template>
+  <style>
+    @font-face { font-family: "NLS Inter Display"; src: url("assets/fonts/InterDisplay-Bold.woff2") format("woff2"); font-weight: 700; }
+    @font-face { font-family: "NLS Inter"; src: url("assets/fonts/Inter-SemiBold.woff2") format("woff2"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    /* Platzhalter für Footage: im echten Video ein <video class="clip" muted> in .cam */
+    #hook-footage { position: absolute; inset: -4%;
+      background: radial-gradient(ellipse at 30% 70%, oklch(34% 0.03 60) 0%, oklch(16% 0.02 250) 70%); }
+    #hook-group { position: absolute; left: 120px; top: 640px; }
+    #hook-f1 { display: block; }
+    #hook-k1 { display: block; margin-top: -8px; }
+    #hook-f2 { display: block; margin-left: 260px; margin-top: 10px; }
+    #hook-k2 { position: absolute; left: 120px; top: 760px; }
+  </style>
+  <div id="root" data-composition-id="s-hook" data-width="1080" data-height="1920">
+    <div id="hook-cam" class="cam">
+      <div id="hook-footage"></div>
+      <div id="hook-group">
+        <span id="hook-f1" class="t-filler">das ist</span>
+        <span id="hook-k1" class="t-key"><span class="w"><span class="txt">der Moment</span><span class="blk"></span></span></span>
+        <span id="hook-f2" class="t-filler"><span class="w"><span class="txt">in dem alles</span><span class="blk"></span></span></span>
+      </div>
+      <span id="hook-k2" class="t-key">kippt.</span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const M = window.NLSMotion;
+      const D = M.dims(document.body);
+      const tl = gsap.timeline({ paused: true });
+      M.hide("#hook-f1, #hook-k1, #hook-f2, #hook-k2");
+      M.cam(tl, "#hook-cam", 0, 2.6);
+      M.settle(tl, "#hook-f1", 0.2, { dy: -0.04 * D.short });
+      M.pop(tl, "#hook-k1", 0.55);
+      M.settle(tl, "#hook-f2", 0.95, { dy: 0.04 * D.short });
+      M.blockOut(tl, ["#hook-k1 .w", "#hook-f2 .w"], 1.9);
+      M.cut(tl, "#hook-f1", 1.9 + M.T.blockOut);
+      M.rise(tl, "#hook-k2", 2.0, { short: D.short });
+      window.__timelines["s-hook"] = tl;
+    })();
+  </script>
+</template>

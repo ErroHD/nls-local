@@ -1,0 +1,68 @@
+{
+ "seed": 714,
+ "id": "doubter:pause-vorbei+woche-jahr+anleitung",
+ "who": "Kollege",
+ "roles": [
+  "quote",
+  "flex",
+  "proof",
+  "cta"
+ ],
+ "slides": [
+  "🗣️: „Bro komm, die Pause ist vorbei,\nwir müssen weiterarbeiten.“",
+  "Nein Bro, ich verdiene in der Woche,\nwas ihr im Jahr verdient.",
+  "•••",
+  "Schreib „START“ für meine\nkostenlose Anleitung."
+ ],
+ "caption": "Danke fürs Zweifeln. #fyp #mindset #arbeit",
+ "photos": [
+  {
+   "id": "1kChNnljLNmxTcuDaXZWLIzXlEbO2HTMF",
+   "tags": [
+    "business",
+    "laptop",
+    "dubai",
+    "pool",
+    "lifestyle"
+   ],
+   "catchy": 20
+  },
+  {
+   "id": "1xJ359nbYSLn2Ak8p0k-7RKiTpW24O4fZ",
+   "tags": [
+    "selfie",
+    "hotel"
+   ],
+   "catchy": 4.4
+  },
+  {
+   "id": "1BpVQl8AUuDPoMSCuluynKZgN16uc3rPo",
+   "tags": [
+    "geld",
+    "dashboard",
+    "app",
+    "handy",
+    "pool",
+    "night"
+   ],
+   "catchy": 1.3,
+   "money": true
+  },
+  {
+   "id": "1arJg1dozzWVoGeQhMgbdIAlsNEmm3hxk",
+   "tags": [
+    "lifestyle",
+    "hotel",
+    "phone",
+    "business"
+   ],
+   "catchy": 7.5
+  }
+ ],
+ "sound": {
+  "id": "7683489190524226849",
+  "name": "original sound",
+  "artist": "⌖",
+  "start": 3.723
+ }
+}

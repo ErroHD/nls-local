@@ -1,0 +1,56 @@
+<template>
+  <style>
+    /* Joseph V2 14.4-17 s ("Faster · Cheaper · Better"): a centred row of dark pills with a blue hairline in the lower third.
+       The whole row is laid out first, each pill pops in place when its word is spoken; the newest one stands 1.15x. */
+    #jpills { position: absolute; inset: 0; overflow: hidden; background: transparent; font-family: "Inter", sans-serif; color: #f3f3f3; }
+    #jpills .bp { position: absolute; left: 50%; top: 83%; transform: translate(-50%, -50%); }
+    #jpills .fit { display: flex; align-items: center; gap: 3.4vw; font-size: 5.6vh; transform-origin: 50% 50%; }
+    #jpills .pill { position: relative; display: inline-flex; align-items: center; gap: 0.26em; height: 1.34em; padding: 0 0.42em 0 0.34em; border-radius: 999px;
+      background: rgba(11, 26, 42, 0.8); border: max(2px, 0.19vh) solid #3a8fe8; white-space: nowrap; opacity: 0;
+      box-shadow: 0 0 0.9vh rgba(58, 143, 232, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3), 0 1.2vh 2.6vh -0.8vh rgba(0, 0, 0, 0.55); will-change: transform, opacity, filter; }
+    #jpills .dot { flex: none; width: 0.27em; height: 0.27em; border-radius: 50%; background: #2f9bf5; box-shadow: 0 0 0.6vh rgba(47, 155, 245, 0.7); }
+    #jpills .lab { font-weight: 600; line-height: 1; letter-spacing: -0.005em; padding-bottom: 0.04em; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+    @media (orientation: portrait) {
+      #jpills .bp { top: 72%; }
+      #jpills .fit { font-size: 4.2vw; gap: 2.6vw; }
+    }
+  </style>
+  <div id="jpills" data-composition-id="jpills" data-width="1920" data-height="1080">
+    <div class="bp" id="jpills-bp"><div class="fit" id="pl-row"></div></div>
+  </div>
+  <script>
+    (function () {
+      // vars: items [[label, tSeconds], ...] (up to 4, t relative to the scene start), dur (s)
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const root = document.getElementById("jpills-bp").parentNode;
+      const host = root.parentElement && root.parentElement.closest("[data-duration]");
+      const DUR = Math.max(1.2, Number(V.dur ?? (host && host.getAttribute("data-duration")) ?? 2.6));
+      const F = 1 / 30;
+      const esc = (s) => String(s ?? "").replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"));
+      const raw = Array.isArray(V.items) && V.items.length ? V.items : [["Schneller", 0.15], ["Günstiger", 0.7], ["Besser", 1.25]];
+      const items = raw.slice(0, 4).map((it, i) => (Array.isArray(it) ? [String(it[0] ?? ""), Number(it[1])] : [String(it), NaN]))
+        .map(([l, t], i) => [l, Number.isFinite(t) ? t : 0.15 + i * 0.55]);
+      // never before frame 2, never out of order, never inside the exit
+      let prev = -1;
+      items.forEach((it) => { it[1] = Math.min(DUR - 0.45, Math.max(2 * F, it[1], prev + 4 * F)); prev = it[1]; });
+      const row = document.getElementById("pl-row");
+      row.innerHTML = items.map((it, i) => '<div class="pill" id="pl-p' + i + '"><i class="dot"></i><span class="lab">' + esc(it[0]) + "</span></div>").join("");
+      // the row must fit 90 % of the frame width with the active pill at 1.15
+      const fit = () => {
+        const w = row.scrollWidth * 1.08, max = window.innerWidth * 0.9;
+        row.style.transform = w > max ? "scale(" + (max / w).toFixed(4) + ")" : "";
+      };
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      const tl = gsap.timeline({ paused: true });
+      items.forEach((it, i) => {
+        const t = it[1];
+        tl.fromTo("#pl-p" + i, { opacity: 0, scale: 1.25, filter: "blur(8px)" }, { opacity: 1, scale: 1.15, filter: "blur(0px)", duration: 6 * F, ease: "power3.out" }, t);
+        if (i > 0) tl.to("#pl-p" + (i - 1), { scale: 1, opacity: 0.7, duration: 6 * F, ease: "power3.out" }, t);
+      });
+      tl.to("#jpills-bp", { opacity: 0, filter: "blur(8px)", duration: 4 * F, ease: "power2.in" }, DUR - 4 * F);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["jpills"] = tl;
+    })();
+  </script>
+</template>

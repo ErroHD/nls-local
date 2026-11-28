@@ -1,0 +1,104 @@
+<template>
+  <style>
+    #number { position: absolute; inset: 0; overflow: hidden; background: #f4f4f4; font-family: "Inter", sans-serif; color: #0b0b0b; }
+    #number .bp { position: absolute; inset: 0; }
+    #number .vig { position: absolute; inset: 0; box-shadow: inset 0 0 18vh rgba(0, 0, 0, 0.1); pointer-events: none; }
+    #number .cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    #number .lab { position: absolute; left: 0; right: 0; top: 27vh; text-align: center; font-size: 2.6vh; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #6b6b6b; }
+    #number .num { position: absolute; left: 0; right: 0; top: 33vh; text-align: center; font-size: 26vh; font-weight: 900; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #number .num em { font-style: normal; font-size: 0.42em; font-weight: 800; color: #8a8a8a; margin-left: 0.12em; letter-spacing: -0.02em; }
+    #number .clock { position: absolute; left: 50%; top: 50%; width: 92vh; height: 92vh; margin: -46vh 0 0 -46vh; opacity: 0.14; display: none; overflow: visible; }
+    #number .rule { position: absolute; left: 30vw; right: 30vw; top: 64vh; height: 2px; background: #0b0b0b; transform-origin: 0 50%; }
+    #number .pill { position: absolute; left: 50%; top: 68vh; transform: translateX(-50%); }
+    #number .pill b { display: inline-block; padding: 1.1vh 2.4vh; border: 2px solid #0b0b0b; border-radius: 999px; font-size: 3vh; font-weight: 600; white-space: nowrap; }
+    @media (orientation: portrait) {
+      #number .num { font-size: 13vh; top: 38vh; } #number .lab { top: 34vh; font-size: 1.6vh; }
+      #number .rule { left: 15vw; right: 15vw; top: 54vh; } #number .pill { top: 57vh; } #number .pill b { font-size: 1.9vh; }
+    }
+  </style>
+  <div id="number" data-composition-id="number" data-width="1920" data-height="1080">
+    <div class="bp" id="number-bp">
+      <div class="cam" id="nb-cam">
+        <svg class="clock" id="nb-clock" viewBox="-100 -100 200 200"><circle r="96" fill="none" stroke="#0b0b0b" stroke-width="1.2"/><g id="nb-ticks"></g><line id="nb-hm" x1="0" y1="0" x2="0" y2="-80" stroke="#0b0b0b" stroke-width="2.4" stroke-linecap="round"/><line id="nb-hh" x1="0" y1="0" x2="0" y2="-52" stroke="#0b0b0b" stroke-width="3.8" stroke-linecap="round"/><circle r="4" fill="#0b0b0b"/></svg>
+        <div class="lab" id="nb-lab">UMSATZ</div>
+        <div class="num" id="nb-num"><span id="nb-val">0</span><em id="nb-suf">€</em></div>
+        <div class="rule" id="nb-rule"></div>
+        <div class="pill" id="nb-pill"><b id="nb-pilltxt">in 30 Tagen</b></div>
+      </div>
+      <div class="vig"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // references 15.59.05 (black number on a light page) and 15.58.51 (value pill, letter-spaced caps labels)
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.2, Number(V.dur ?? 2.8));
+      const target = Number(V.value ?? 50000);
+      const land = Math.min(DUR - 0.6, Math.max(0.5, Number(V.land ?? 1.0)));
+      document.getElementById("nb-suf").textContent = String(V.suffix ?? "€");
+      document.getElementById("nb-lab").textContent = String(V.label ?? "Umsatz").toUpperCase();
+      const pill = String(V.pill ?? "");
+      if (pill) document.getElementById("nb-pilltxt").textContent = pill;
+      else document.getElementById("nb-pill").style.display = "none";
+      const fmt = (v) => Math.round(v).toLocaleString("de-DE");
+      const val = document.getElementById("nb-val");
+      val.textContent = fmt(0);
+      const tl = gsap.timeline({ paused: true });
+      // time spans: a hairline clock turns behind the number the whole time (user 2026-11-15)
+      if (V.clock) {
+        document.getElementById("nb-clock").style.display = "block";
+        const tk = document.getElementById("nb-ticks");
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2, r0 = i % 5 ? 91 : 86;
+          tk.insertAdjacentHTML("beforeend", '<line x1="' + Math.cos(a) * r0 + '" y1="' + Math.sin(a) * r0 + '" x2="' + Math.cos(a) * 95 + '" y2="' + Math.sin(a) * 95 + '" stroke="#0b0b0b" stroke-width="' + (i % 5 ? 0.6 : 1.4) + '"/>');
+        }
+        tl.fromTo("#nb-hm", { rotation: 0, svgOrigin: "0 0" }, { rotation: 360 * DUR * 0.9, duration: DUR, ease: "none" }, 0);
+        tl.fromTo("#nb-hh", { rotation: -40, svgOrigin: "0 0" }, { rotation: -40 + 60 * DUR, duration: DUR, ease: "none" }, 0);
+        tl.fromTo("#nb-clock", { scale: 0.9, rotation: -8 }, { scale: 1.06, rotation: 6, duration: DUR, ease: "sine.inOut" }, 0);
+      }
+      // the count lands on the said number; small steps at the end like a counter, no bounce
+      const c = { v: 0 };
+      tl.fromTo(c, { v: 0 }, { v: target, duration: land - 0.12, ease: "expo.out", immediateRender: false, onUpdate: () => (val.textContent = fmt(c.v)) }, 0.12);
+      tl.fromTo("#nb-lab", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 3 / 30, ease: "power2.out" }, 0.1);
+      tl.fromTo("#nb-rule", { scaleX: 0 }, { scaleX: 1, duration: 6 / 30, ease: "power2.inOut" }, land);
+      if (pill) tl.fromTo("#nb-pill b", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 2 / 30, ease: "power2.out" }, land + 0.15);
+      // slow push the whole time (the camera never stands still)
+      tl.fromTo("#nb-cam", { scale: 1 }, { scale: 1.05, duration: DUR, ease: "sine.inOut" }, 0);
+      // camera (user 2026-11-15: "Kamerabewegungen ... wie bei den Videos davor", keyframes, ease in / out, parallax):
+      // the scene is a plane in 3D space. The camera flies in on a curve with a speed ramp (expo.out), keeps drifting
+      // through the hold (sine.inOut), and leaves through the frame (power3.in). Behind it, three layers of fine
+      // marks scroll at different speeds (parallax scrolling). No glow.
+      (function () {
+        const bp = document.getElementById("number-bp"), root = bp.parentNode;
+        root.style.perspective = "1500px";
+        const k = Math.abs(Number(V.cam ?? 0)) % 6;
+        const IN = [{ z: -1100, rotationY: 32, rotationX: -8, x: "18vw" }, { z: -900, rotationY: -28, rotationX: 10, x: "-16vw" }, { z: -1300, rotationX: 38, y: "22vh", rotationZ: -4 }, { z: 700, rotationZ: 8, rotationY: 14 }, { scale: 1.267 }, { yPercent: -100, filter: "blur(14px)" }][k];
+        const HOLD = [{ rotationY: -10, rotationX: 4, z: 120 }, { rotationY: 10, rotationX: -4, z: 120 }, { rotationX: -6, rotationY: 8, z: 140 }, { rotationY: -8, rotationZ: -2, z: 110 }, { rotationZ: -4, z: 60 }, { z: 300, rotationX: 2 }][k];
+        tl.fromTo(bp, { x: 0, y: 0, rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, yPercent: 0, opacity: 0, filter: "blur(10px)", ...IN, transformOrigin: "50% 50%" },
+          { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, 0);
+        // two keyframes through the hold: the camera swings one way, then back past the middle while pushing in
+        const H = Math.max(0.3, DUR - 0.48);
+        tl.to(bp, { ...HOLD, duration: H / 2, ease: k === 5 ? "expo.inOut" : "power2.out" }, 0.32);
+        tl.to(bp, { rotationY: -(HOLD.rotationY || 0) * 0.7, rotationX: -(HOLD.rotationX || 0), z: (HOLD.z || 0) + 70, duration: H / 2, ease: "power2.inOut" }, 0.32 + H / 2);
+        tl.to(bp, { z: 520, rotationY: (HOLD.rotationY || 0) * 3, opacity: 0, filter: "blur(12px)", duration: 0.16, ease: "power3.in" }, DUR - 0.16);
+        const ink = false ? "rgba(255,255,255," : "rgba(0,0,0,";
+        [[0.03, 0.1, 14], [0.07, 0.07, 10], [0.13, 0.05, 6]].forEach(([speed, alpha, n], li) => {
+          const L = document.createElement("div");
+          L.style.cssText = "position:absolute;inset:-10%;pointer-events:none";
+          let sd = 11 + li * 97 + k * 13;
+          const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+          for (let i = 0; i < n; i++) {
+            const m = document.createElement("div");
+            const sz = 10 + r() * 26;
+            const pos = "position:absolute;left:" + r() * 100 + "%;top:" + r() * 100 + "%;";
+            m.style.cssText = pos + (i % 3 === 0 ? "width:" + sz * 4 + "px;height:1.5px;background:" + ink + alpha + ")" : i % 3 === 1 ? "width:" + sz + "px;height:" + sz + "px;border:1.5px solid " + ink + alpha + ");border-radius:50%" : "width:6px;height:6px;border-radius:50%;background:" + ink + alpha * 1.6 + ")");
+            L.appendChild(m);
+          }
+          root.insertBefore(L, bp);
+          tl.fromTo(L, { x: speed * window.innerWidth, y: speed * 0.3 * window.innerHeight }, { x: -speed * window.innerWidth, y: -speed * 0.3 * window.innerHeight, duration: DUR, ease: "none" }, 0);
+        });
+      })();
+      window.__timelines["number"] = tl;
+    })();
+  </script>
+</template>

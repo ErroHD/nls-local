@@ -1,0 +1,305 @@
+<template>
+  <style>
+    #lstamp { --u: 1vh; --tone: #C0525F; position: absolute; inset: 0; overflow: hidden; color: var(--ink, #f8f8f7); font-family: "Inter", sans-serif;
+      background: radial-gradient(ellipse 75% 80% at var(--lx, 50%) var(--ly, 52%), var(--bg2, #0d0d0d) 0%, color-mix(in srgb, var(--bg2, #0d0d0d) 40%, var(--bg, #000)) 55%, var(--bg, #000) 100%); }
+    #lstamp .bp { position: absolute; inset: 0; transform-origin: 60% 52%; }
+    #lstamp .cam { position: absolute; inset: 0; transform-origin: 74% 58%; }
+    #lstamp .layer { position: absolute; inset: 0; pointer-events: none; }
+    #lstamp .speck { position: absolute; border-radius: 50%; background: var(--ink); }
+    #lstamp .kw { display: inline-block; }
+    #lstamp .dith { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-size: 256px 256px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+    #lstamp .head { position: absolute; left: 11vw; top: 13vh; }
+    #lstamp .lab { font: 600 calc(var(--u) * 2.6) "Inter", sans-serif; letter-spacing: 0.4em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+    #lstamp .word { margin-top: calc(var(--u) * 0.6); font: italic 500 calc(var(--u) * 9.4) "Playfair Display", serif; line-height: 1.02; color: var(--ink); white-space: nowrap; padding-right: 0.15em; }
+    #lstamp .rule { margin-top: calc(var(--u) * 1.8); width: calc(var(--u) * 14); height: calc(var(--u) * 0.3); background: color-mix(in srgb, var(--ink) 38%, var(--bg)); transform-origin: 0 50%; }
+    #lstamp .list { position: absolute; left: 11vw; top: 43vh; }
+    #lstamp .row { position: relative; display: flex; align-items: center; height: calc(var(--u) * 12.5); transform-origin: 0 50%; }
+    #lstamp .ico { flex: none; width: calc(var(--u) * 5.8); height: calc(var(--u) * 5.8); margin-right: calc(var(--u) * 3); overflow: visible; }
+    #lstamp .ico * { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, var(--bg)); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    #lstamp .txt { position: relative; font: 600 calc(var(--u) * 5.6) "Inter", sans-serif; letter-spacing: -0.01em; white-space: nowrap; line-height: 1.1; }
+    #lstamp .strike { position: absolute; left: -0.25em; right: -0.25em; top: 54%; height: calc(var(--u) * 0.5); margin-top: calc(var(--u) * -0.25); border-radius: calc(var(--u) * 0.25);
+      background: var(--tone); transform-origin: 0 50%; transform: rotate(-1.2deg) scaleX(0); box-shadow: 0 0 calc(var(--u) * 1) color-mix(in srgb, var(--tone) 45%, transparent); }
+    #lstamp .stampwrap { position: absolute; left: 74vw; top: 58vh; width: 0; height: 0; }
+    #lstamp .stamp { position: absolute; left: 0; top: 0; }
+    #lstamp .sbox { position: relative; box-sizing: border-box; text-align: center; white-space: nowrap; color: var(--tone);
+      font: 900 var(--sf, calc(var(--u) * 9)) "Montserrat", sans-serif; letter-spacing: 0.04em; line-height: 1; padding: 0.3em 0.42em 0.22em 0.46em;
+      border: calc(var(--u) * 0.55) solid var(--tone); border-radius: calc(var(--u) * 1.8);
+      filter: drop-shadow(0 0 calc(var(--u) * 1.6) color-mix(in srgb, var(--tone) 50%, transparent)); }
+    #lstamp .sbox::after { content: ""; position: absolute; inset: calc(var(--u) * 0.9); border: calc(var(--u) * 0.22) solid var(--tone); border-radius: calc(var(--u) * 1.1); opacity: 0.55; }
+    #lstamp .glow { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -40); width: calc(var(--u) * 80); height: calc(var(--u) * 80); border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--tone) 55%, transparent) 0%, color-mix(in srgb, var(--tone) 12%, transparent) 38%, transparent 68%); opacity: 0; mix-blend-mode: screen; }
+    #lstamp .ring { position: absolute; left: 0; top: 0; overflow: visible; }
+    #lstamp .note { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 calc(var(--u) * 2.4) "Inter", sans-serif; letter-spacing: 0.38em; text-transform: uppercase; color: var(--dim); }
+    @media (orientation: portrait) {
+      #lstamp { --u: 1vw; }
+      #lstamp .bp { transform-origin: 50% 50%; }
+      #lstamp .cam { transform-origin: 50% 70%; }
+      #lstamp .head { left: 12vw; top: 13vh; }
+      #lstamp .list { left: 12vw; top: 32vh; }
+      #lstamp .row { height: calc(var(--u) * 13); }
+      #lstamp .txt { font-size: calc(var(--u) * 5.4); }
+      #lstamp .ico { width: calc(var(--u) * 6); height: calc(var(--u) * 6); }
+      #lstamp .stampwrap { left: 50vw; top: 70vh; }
+    }
+  </style>
+  <div id="lstamp" data-composition-id="lstamp" data-width="1920" data-height="1080">
+    <div class="bp" id="lstamp-bp">
+      <div class="layer" id="ls-dust"></div>
+      <div class="head" id="ls-head">
+        <div class="lab" id="ls-lab"></div>
+        <div class="word" id="ls-word"></div>
+        <div class="rule" id="ls-rule"></div>
+      </div>
+      <div class="cam" id="ls-cam">
+        <div class="list" id="ls-list"></div>
+        <div class="stampwrap" id="ls-sw">
+          <div class="glow" id="ls-glow"></div>
+          <svg class="ring" id="ls-ring"></svg>
+          <div class="stamp" id="ls-stamp"><div class="sbox" id="ls-sbox"></div></div>
+          <div class="note" id="ls-note"></div>
+        </div>
+      </div>
+      <div class="layer" id="ls-front"></div>
+    </div>
+    <div class="dith"></div>
+  </div>
+  <script>
+    (function () {
+      // verdict over a checklist (refs 2026-11-17, SPEC A2 slam + ring, A4 strike-through, A14 negation):
+      // items blur in with line icons drawing on, get struck through one by one (7 f each), then the stamp slams 1.6 -> 1
+      // in 3 f with a +3 % camera punch and a dashed ring draws round it in 9 f. Black stage, hairlines, one tone.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const F = 1 / 30;
+      const DUR = Math.max(2, Number(V.dur ?? 3.5));
+      const root = document.getElementById("lstamp-bp").parentNode;
+      const LAND = window.innerWidth > window.innerHeight;
+      const U = Math.min(window.innerWidth, window.innerHeight) / 100;
+      // ---- palette from the footage (user 2026-11-17: "ein bisschen zu scammy"): all optional, black + gold is the fallback
+      const hx = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : null);
+      const mix = (a, b, p) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return "#" + [16, 8, 0].map((s) => Math.round(((A >> s) & 255) * p + ((B >> s) & 255) * (1 - p)).toString(16).padStart(2, "0")).join(""); };
+      const BG = hx(V.bg) || "#000000", BG2 = hx(V.bg2) || "#0d0d0d", INK = hx(V.ink) || "#f6f6f6";
+      const DIM = hx(V.dim) || mix(INK, BG, 0.56), ACC = hx(V.accent) || "#D9B26A", ACC2 = hx(V.accent2) || "#C0525F";
+      const INK60 = mix(INK, BG, 0.6), INK25 = mix(INK, BG, 0.25), INK10 = mix(INK, BG, 0.1);
+      Object.entries({ bg: BG, bg2: BG2, ink: INK, dim: DIM, acc: ACC, acc2: ACC2, ink60: INK60, ink25: INK25, ink10: INK10 }).forEach(([k, v]) => root.style.setProperty("--" + k, v));
+      // the stamp / negation colour: accent2 from the footage, else the old `color`, else coral
+      const tone = V.tone === "accent" ? ACC : hx(V.accent2) || hx(V.color) || "#C0525F";
+      root.style.setProperty("--tone", tone);
+      root.style.setProperty("--lx", LAND ? "68%" : "50%");
+      root.style.setProperty("--ly", LAND ? "56%" : "64%");
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+      // --- content
+      const ICONS = {
+        post: '<path pathLength="1" d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+        preis: '<path pathLength="1" d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle pathLength="1" cx="7.8" cy="7.8" r="1.6"/>',
+        werbung: '<path pathLength="1" d="M3 10v4h4l8 5V5l-8 5z"/><path pathLength="1" d="M18.5 9a4 4 0 0 1 0 6"/>',
+        zeit: '<circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M12 7v5l3.5 2"/>',
+        geld: '<rect pathLength="1" x="2" y="6" width="20" height="12" rx="2"/><circle pathLength="1" cx="12" cy="12" r="2.6"/>',
+        person: '<circle pathLength="1" cx="12" cy="8" r="4"/><path pathLength="1" d="M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5"/>',
+        chart: '<path pathLength="1" d="M3 20h18"/><path pathLength="1" d="M5 16l5-5 4 3 6-7"/>',
+        check: '<rect pathLength="1" x="3" y="3" width="18" height="18" rx="3"/><path pathLength="1" d="M7.5 12.5l3 3 6-7"/>',
+      };
+      const CYCLE = ["post", "preis", "werbung", "zeit"];
+      const defItems = [["Mehr Posts = mehr Kunden", 0.15], ["Am billigsten gewinnt", 0.55], ["Werbung ist zu teuer", 0.95]];
+      let items = Array.isArray(V.items) && V.items.length ? V.items : defItems;
+      items = items.slice(0, 4).map((it, i) => {
+        const a = Array.isArray(it) ? it : [it];
+        return { text: String(a[0] ?? ""), t: Math.min(DUR - 1, Math.max(0.05, Number(a[1] ?? 0.15 + i * 0.4))), icon: ICONS[a[2]] ? a[2] : CYCLE[i % CYCLE.length] };
+      }).sort((a, b) => a.t - b.t);
+      const n = items.length;
+      const stampWord = String(V.stamp ?? "FALSCH").toUpperCase();
+      const title = String(V.title ?? "Was alle sagen");
+      const word = String(V.word ?? "Mythen");
+      const note = V.note !== undefined ? String(V.note) : n + " von " + n + " daneben";
+      document.getElementById("ls-lab").textContent = title;
+      document.getElementById("ls-word").textContent = word;
+      if (!word) document.getElementById("ls-word").style.display = "none";
+      const list = document.getElementById("ls-list");
+      const longest = Math.max(...items.map((x) => x.text.length));
+      const maxCh = LAND ? 22 : 24;
+      const rows = items.map((it, i) => {
+        const r = document.createElement("div");
+        r.className = "row";
+        r.id = "ls-row" + i;
+        r.innerHTML = '<svg class="ico" id="ls-ico' + i + '" viewBox="0 0 24 24">' + ICONS[it.icon] + '</svg><div class="txt" id="ls-txt' + i + '">' + esc(it.text) + '<div class="strike" id="ls-st' + i + '"></div></div>';
+        list.appendChild(r);
+        return r;
+      });
+      if (longest > maxCh) list.querySelectorAll(".txt").forEach((t) => (t.style.fontSize = "calc(var(--u) * " + ((LAND ? 5.6 : 5.4) * maxCh / longest).toFixed(2) + ")"));
+      // every row inside 10-90 % of the width with the real font metrics (owner 2026-11-28); again once the fonts are in
+      const SAFE_R = 0.9 * window.innerWidth;
+      const fitRows = () => rows.forEach((r) => {
+        const t = r.querySelector(".txt");
+        let fs = parseFloat(getComputedStyle(t).fontSize) || 5 * U;
+        const min = fs * 0.5;
+        for (let k = 0; k < 16 && fs > min && list.offsetLeft + r.scrollWidth > SAFE_R; k++) { fs *= 0.93; t.style.fontSize = fs.toFixed(1) + "px"; }
+      });
+      fitRows();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitRows);
+      // stamp box: sized from the character count (no text measuring, fonts may still be loading)
+      const sb = document.getElementById("ls-sbox");
+      sb.textContent = stampWord;
+      const nCh = Math.max(1, [...stampWord].length);
+      const sf = (LAND ? 10 : 11) * Math.min(nCh < 5 ? 1.25 : 1, (LAND ? 7 : 6) / nCh); // font size in u
+      sb.style.setProperty("--sf", "calc(var(--u) * " + sf.toFixed(2) + ")");
+      const sw = (nCh * 0.8 + 0.92) * sf + 1.1, sh = 1.52 * sf + 1.1; // box in u (estimate for the ring)
+      // dashed ring (ellipse round the stamp, tilted with it), revealed by a mask so the dashes draw on clockwise from 12
+      const rx = (sw / 2 + 4.2) * U, ry = (sh / 2 + 4.6) * U;
+      const ring = document.getElementById("ls-ring");
+      const ell = (cls, id, extra) => '<path id="' + id + '" class="' + cls + '" pathLength="1" d="M0 ' + -ry + " A" + rx + " " + ry + " 0 1 1 0 " + ry + " A" + rx + " " + ry + " 0 1 1 0 " + -ry + '" ' + extra + "/>";
+      let sparks = "";
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2 + 0.31;
+        const c = Math.cos(a), s = Math.sin(a);
+        sparks += '<path id="ls-sp' + k + '" pathLength="1" d="M' + (c * (rx + 1.6 * U)).toFixed(1) + " " + (s * (ry + 1.6 * U)).toFixed(1) + " L" + (c * (rx + 5.4 * U)).toFixed(1) + " " + (s * (ry + 5.4 * U)).toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (0.32 * U).toFixed(2) + '" stroke-linecap="round" fill="none" stroke-dasharray="1 1" stroke-dashoffset="1"/>';
+      }
+      ring.setAttribute("width", 1);
+      ring.setAttribute("height", 1);
+      ring.style.transform = "rotate(-5deg)";
+      ring.innerHTML = '<defs><mask id="ls-mask" maskUnits="userSpaceOnUse" x="' + -(rx + 9 * U) + '" y="' + -(ry + 9 * U) + '" width="' + 2 * (rx + 9 * U) + '" height="' + 2 * (ry + 9 * U) + '">' +
+        ell("", "ls-mk", 'fill="none" stroke="#fff" stroke-width="' + 3 * U + '" stroke-dasharray="1 1" stroke-dashoffset="1"') + "</mask></defs>" +
+        '<g mask="url(#ls-mask)" style="filter:drop-shadow(0 0 ' + (0.8 * U).toFixed(1) + 'px ' + tone + ')">' +
+        '<path id="ls-dash" d="M0 ' + -ry + " A" + rx + " " + ry + " 0 1 1 0 " + ry + " A" + rx + " " + ry + " 0 1 1 0 " + -ry + '" fill="none" stroke="' + tone + '" stroke-width="' + (0.4 * U).toFixed(2) + '" stroke-linecap="round" stroke-dasharray="' + (0.7 * U).toFixed(1) + " " + (1.0 * U).toFixed(1) + '"/></g>' + sparks;
+      const nt = document.getElementById("ls-note");
+      nt.textContent = note;
+      nt.style.top = (sh / 2 + 7.5) * U + "px";
+      if (!note) nt.style.display = "none";
+
+      // deterministic dust: far specks behind, a few soft out-of-focus ones in front
+      let seed = 0x5eed ^ (stampWord.length * 977 + n * 131);
+      const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      const mk = (host, cnt, big) => Array.from({ length: cnt }, () => {
+        const d = document.createElement("div");
+        d.className = "speck";
+        const sz = (big ? 0.9 + rnd() * 1.4 : 0.18 + rnd() * 0.24) * U;
+        d.style.cssText += "left:" + (rnd() * 100).toFixed(2) + "%;top:" + (rnd() * 100).toFixed(2) + "%;width:" + sz + "px;height:" + sz + "px;opacity:" + (big ? 0.07 + rnd() * 0.08 : 0.1 + rnd() * 0.18).toFixed(3) + ";" + (big ? "filter:blur(" + (0.5 * U).toFixed(1) + "px);" : "");
+        host.appendChild(d);
+        return { d, vx: (rnd() - 0.5) * 2, vy: -(0.5 + rnd()) * (big ? 3 : 1.4) };
+      });
+      const dust = mk(document.getElementById("ls-dust"), 54, false);
+      const front = mk(document.getElementById("ls-front"), 7, true);
+
+      // --- timing (strikes cascade 8 f apart, the last one ends 2 f before the stamp lands)
+      let stampAt = Math.min(DUR - 0.5, Math.max(0.6, Number(V.stampAt ?? 2.1)));
+      const st = [];
+      for (let j = 0; j < n; j++) {
+        let s = Math.max(items[j].t + 0.3, stampAt - 9 * F - (n - 1 - j) * 8 * F);
+        if (j) s = Math.max(s, st[j - 1] + 8 * F);
+        st.push(s);
+      }
+      const T = Math.max(stampAt, st[n - 1] + 9 * F); // slam start; lands at T + 3 f
+      const L = T + 3 * F;
+
+      gsap.set("#ls-stamp", { xPercent: -50, yPercent: -50 });
+      gsap.set("#ls-note", { xPercent: -50 });
+      const tl = gsap.timeline({ paused: true });
+      // ---- kinetic type (2026-11-17, "mehr Kinetic Type"): words fly in one by one, the hero lands with a scale punch
+      const kU = Math.min(window.innerWidth, window.innerHeight) / 100;
+      const kwIn = (sel, at) => {
+        const el = document.querySelector(sel);
+        if (!el || !el.textContent.trim()) return [];
+        el.innerHTML = el.textContent.split(/(\s+)/).map((w) => (!w ? "" : /^\s+$/.test(w) ? w : '<span class="kw">' + esc(w) + "</span>")).join("");
+        const s = [...el.querySelectorAll(".kw")];
+        gsap.set(s, { transformPerspective: 60 * kU, transformOrigin: "50% 100%" });
+        tl.fromTo(s, { opacity: 0, yPercent: 60, rotationX: 70, filter: "blur(" + (0.75 * kU).toFixed(1) + "px)" }, { opacity: 1, yPercent: 0, rotationX: 0, filter: "blur(0px)", duration: 7 * F, ease: "power3.out", stagger: 2.5 * F }, at);
+        return s;
+      };
+      const punch = (sel, at) => tl.fromTo(sel, { scale: 1.12 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, at);
+      // ---- camera rig (2026-11-17, "mehr Kamerabewegungen"): a keyframed 3D path on the camera layer, all derived from t.
+      // angled start -> expo.out to frontal -> power3.inOut zoom in on the key element -> hold -> expo.out back out ->
+      // sine.inOut drift to a second angle. `cam` 0-3 picks the path, `mir` mirrors it so each scene flies its own way.
+      const camRig = (o) => {
+        const bp = o.bp, cW = o.W, cH = o.H, D = o.DUR, m = o.mir ? -1 : 1, PULL = o.pull ?? 0.4;
+        let ZM = o.zoom ?? 1.38;
+        root.style.perspective = (1.1 * Math.max(cW, cH)).toFixed(0) + "px";
+        root.style.perspectiveOrigin = "50% 50%";
+        bp.style.transformOrigin = "50% 50%";
+        const k = V.cam != null && V.cam !== "" && isFinite(Number(V.cam)) ? Math.abs(Math.round(Number(V.cam))) % 4 : o.def;
+        const [A, B] = [
+          [{ ry: -16, rx: 8, rz: 0, s: 1.16, x: 0.035, y: 0.01 }, { ry: 8, rx: -3, rz: 0, s: 1.05, x: -0.012, y: 0 }],
+          [{ ry: 14, rx: -7, rz: 1.5, s: 1.14, x: -0.03, y: -0.015 }, { ry: -7, rx: 4, rz: 0, s: 1.06, x: 0.01, y: 0.006 }],
+          [{ ry: -9, rx: 10, rz: -2, s: 1.2, x: 0.015, y: 0.04 }, { ry: 9, rx: -2, rz: 0.8, s: 1.05, x: -0.01, y: -0.006 }],
+          [{ ry: -18, rx: 6, rz: 2.5, s: 1.13, x: 0.045, y: -0.012 }, { ry: 10, rx: 3, rz: -1, s: 1.06, x: -0.016, y: 0.008 }],
+        ][k];
+        const xo = gsap.parseEase("expo.out"), p3 = gsap.parseEase("power3.inOut"), si = gsap.parseEase("sine.inOut");
+        const c01 = (v) => Math.max(0, Math.min(1, v)), mx = (a, b, p) => a + (b - a) * p;
+        const TI = Math.max(0.4, Math.min(0.65, o.key - 0.45)); // fly to frontal
+        const key = Math.max(TI + 0.3, Math.min(D - 0.75, o.key));
+        const z0 = Math.max(TI, key - 0.3), z1 = z0 + 0.45, h1 = z1 + 0.22; // zoom in 0.45 s, hold 0.22 s, out 0.6 s
+        const d0 = ZM > 1 ? h1 : key;
+        const fx = o.fx - cW / 2, fy = o.fy - cH / 2;
+        // the close-up never cuts the key element: zoom only as far as its box (`keep`) stays inside the frame / `lim`
+        if (o.keep && ZM > 1) {
+          const [x0, y0, x1, y1] = o.keep, lim = o.lim || [0.035 * cW, 0.035 * cH, 0.965 * cW, 0.965 * cH], ps = 1 + 0.008 * key;
+          const T = (v, f, c, z) => c + ps * (z * (v - c) + f * (1 - z - PULL));
+          const ok = (z) => T(x0, fx, cW / 2, z) >= lim[0] && T(x1, fx, cW / 2, z) <= lim[2] && T(y0, fy, cH / 2, z) >= lim[1] && T(y1, fy, cH / 2, z) <= lim[3];
+          while (ZM > 1.06 && !ok(ZM)) ZM -= 0.02;
+          if (!ok(ZM)) ZM = 1;
+        }
+        const apply = (t) => {
+          const pi = xo(c01(t / TI)), pd = si(c01((t - d0) / Math.max(0.3, D - d0))), q = {};
+          for (const n in A) q[n] = mx(mx(A[n], n === "s" ? 1 : 0, pi), B[n], pd);
+          q.s *= 1 + 0.008 * t;
+          // zoom about the key element, which also slides PULL of the way to the frame centre
+          const a = ZM > 1 && t > z0 ? (t < z1 ? p3((t - z0) / 0.45) : t < h1 ? 1 : 1 - xo(c01((t - h1) / 0.6))) : 0;
+          const sz = 1 + (ZM - 1) * a, tx = fx * (1 - sz - a * PULL), ty = fy * (1 - sz - a * PULL);
+          bp.style.transform = "translate3d(" + (m * q.x * cW).toFixed(1) + "px," + (q.y * cH).toFixed(1) + "px,0) rotateX(" + q.rx.toFixed(3) + "deg) rotateY(" + (m * q.ry).toFixed(3) + "deg) rotateZ(" + (m * q.rz).toFixed(3) + "deg) scale(" + q.s.toFixed(4) + ") translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + sz.toFixed(4) + ")";
+        };
+        apply(0);
+        const cs = { t: 0 };
+        tl.fromTo(cs, { t: 0 }, { t: D, duration: D, ease: "none", immediateRender: false, onUpdate: () => apply(cs.t) }, 0);
+        return { key, z0, z1, h1 };
+      };
+      // camera: 3D path with the zoom on the stamp slam; soft entrance, punch on the landing, punch-through exit
+      const sX = (LAND ? 0.74 : 0.5) * window.innerWidth, sY = (LAND ? 0.58 : 0.7) * window.innerHeight;
+      // the close-up on the stamp keeps the list inside 10 % of the width too (it was pushed off the left edge)
+      const listL = list.offsetLeft, listR = list.offsetLeft + Math.max(...rows.map((r) => r.scrollWidth));
+      camRig({ bp: document.getElementById("lstamp-bp"), W: window.innerWidth, H: window.innerHeight, DUR, key: L, fx: sX, fy: sY, def: 0, zoom: 1.4, pull: 0.45,
+        lim: [0.1 * window.innerWidth, 0.035 * window.innerHeight, 0.9 * window.innerWidth, 0.965 * window.innerHeight],
+        keep: [Math.min(sX - rx - U, listL), sY - ry - U, Math.max(sX + rx + U, listR), sY + Math.max(ry + U, (sh / 2 + 10.5) * U)] });
+      tl.fromTo("#lstamp-bp", { opacity: 0, filter: "blur(" + 1.2 * U + "px)" }, { opacity: 1, filter: "blur(0px)", duration: 4 * F, ease: "power2.out" }, 0);
+      tl.fromTo("#ls-cam", { scale: 1.03 }, { scale: 1, duration: 0.37, ease: "expo.out", immediateRender: false }, L);
+      tl.fromTo("#ls-cam", { scale: 1 }, { scale: 1.14, duration: 0.18, ease: "power3.in", immediateRender: false }, DUR - 0.18);
+      tl.to("#lstamp-bp", { opacity: 0, filter: "blur(" + U + "px)", duration: 0.18, ease: "power3.in" }, DUR - 0.18);
+      // ambient
+      dust.forEach((p) => tl.fromTo(p.d, { x: 0, y: 0 }, { x: p.vx * U * DUR, y: p.vy * U * DUR, duration: DUR, ease: "none" }, 0));
+      front.forEach((p) => tl.fromTo(p.d, { x: 0, y: 0 }, { x: p.vx * 3 * U * DUR, y: p.vy * 2 * U * DUR, duration: DUR, ease: "none" }, 0));
+      // head: label and word fly in word by word, hairline draws
+      const labW = kwIn("#ls-lab", F);
+      tl.fromTo("#ls-rule", { scaleX: 0 }, { scaleX: 1, duration: 12 * F, ease: "power2.out" }, 3 * F);
+      kwIn("#ls-word", F + Math.max(2, labW.length) * 2.5 * F);
+      // items: blur-in, icon strokes draw on
+      items.forEach((it, i) => {
+        tl.fromTo("#ls-row" + i, { opacity: 0, scale: 1.12, filter: "blur(" + 1.2 * U + "px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 4 * F, ease: "power2.out" }, it.t);
+        tl.fromTo("#ls-ico" + i + " > *", { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 9 * F, stagger: 2 * F, ease: "power2.out" }, it.t + F);
+        // strike: left to right in 7 f, then the item dims (negation)
+        tl.fromTo("#ls-st" + i, { scaleX: 0, rotation: -1.2 }, { scaleX: 1, rotation: -1.2, duration: 7 * F, ease: "power2.inOut" }, st[i]);
+        tl.fromTo("#ls-row" + i, { x: 0 }, { x: 0.5 * U, duration: 2 * F, ease: "power2.out", immediateRender: false }, st[i] + 6 * F);
+        tl.to("#ls-row" + i, { x: 0, duration: 4 * F, ease: "power2.out" }, st[i] + 8 * F);
+        tl.to(["#ls-ico" + i], { opacity: 0.25, duration: 6 * F, ease: "power1.out" }, st[i] + 7 * F);
+        tl.to("#ls-txt" + i, { color: INK25, duration: 6 * F, ease: "power1.out" }, st[i] + 7 * F);
+      });
+      // the slam: 1.6 -> 1 in 3 f, power3.in, no overshoot; rotation then creeps on (never frozen)
+      tl.set("#ls-stamp", { opacity: 0 }, 0);
+      tl.fromTo("#ls-stamp", { opacity: 0.5, scale: 1.6, rotation: -9, filter: "blur(" + 1.2 * U + "px)" }, { opacity: 1, scale: 1, rotation: -5, filter: "blur(0px)", duration: 3 * F, ease: "power3.in", immediateRender: false }, T);
+      punch("#ls-sbox", L);
+      tl.fromTo("#ls-stamp", { rotation: -5 }, { rotation: -6.2, duration: Math.max(0.3, DUR - L), ease: "none", immediateRender: false }, L);
+      tl.fromTo("#ls-glow", { opacity: 0, scale: 0.6 }, { opacity: 0.7, scale: 1, duration: F, ease: "none", immediateRender: false }, L - F);
+      tl.to("#ls-glow", { opacity: 0.18, duration: 18 * F, ease: "expo.out" }, L);
+      // ring: dashes draw on clockwise from 12 o'clock in 9 f, then march slowly (perpetual)
+      tl.fromTo("#ls-mk", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 9 * F, ease: "power2.out", immediateRender: false }, L);
+      tl.fromTo("#ls-dash", { strokeDashoffset: 0 }, { strokeDashoffset: -6 * U * DUR, duration: DUR, ease: "none" }, 0);
+      tl.fromTo("#ls-ring", { rotation: -5 }, { rotation: -6.2, duration: Math.max(0.3, DUR - L), ease: "none", immediateRender: false }, L);
+      // impact sparks: short hairlines shoot out and are gone in 10 f
+      for (let k = 0; k < 10; k++) {
+        tl.fromTo("#ls-sp" + k, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 4 * F, ease: "power2.out", immediateRender: false }, L);
+        tl.to("#ls-sp" + k, { strokeDashoffset: -1, opacity: 0, duration: 6 * F, ease: "power2.in" }, L + 4 * F);
+      }
+      // note under the stamp, soft
+      tl.set("#ls-note", { opacity: 0 }, 0);
+      tl.fromTo("#ls-note", { opacity: 0, filter: "blur(" + U + "px)", y: 0.8 * U }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 4 * F, ease: "power2.out", immediateRender: false }, Math.min(DUR - 0.4, L + 0.42));
+      window.__timelines["lstamp"] = tl;
+    })();
+  </script>
+</template>

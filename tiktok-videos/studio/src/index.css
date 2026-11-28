@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* Core tokens: only what all reference clusters share. */
+@import "./tokens.css";
+
+/* Exactly one theme. */
+@import "./themes/h-instrument.css";
+
+/* Glass panels over the footage light. */
+@import "./patterns/smoked-glass.css";
+
+@layer base {
+  html {
+    /* Sticky top bar + jump nav above, sticky action bars below (two rows on a phone): keep focus out from under them. */
+    scroll-padding-top: 8rem;
+    scroll-padding-bottom: 9rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}

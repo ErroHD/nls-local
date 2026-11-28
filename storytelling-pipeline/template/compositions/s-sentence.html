@@ -1,0 +1,30 @@
+<template>
+  <style>
+    @font-face { font-family: "NLS Inter"; src: url("assets/fonts/Inter-SemiBold.woff2") format("woff2"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .sent-center { position: absolute; left: 54px; right: 130px; top: 0; bottom: 384px;
+      display: flex; align-items: center; justify-content: center; }
+  </style>
+  <div id="root" data-composition-id="s-sentence" data-width="1080" data-height="1920">
+    <section id="sent-card" class="card card--light">
+      <div class="sent-center">
+        <span id="sent" class="t-caps sentence"><span class="w" id="sent-w0">Wie</span> <span class="w" id="sent-w1">ist</span> <span class="w" id="sent-w2">das</span> <span class="w" id="sent-w3">überhaupt</span> <span class="w" id="sent-w4">möglich?</span></span>
+      </div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      const M = window.NLSMotion;
+      const tl = gsap.timeline({ paused: true });
+      const css = getComputedStyle(document.documentElement);
+      const words = ["#sent-w0", "#sent-w1", "#sent-w2", "#sent-w3", "#sent-w4"];
+      M.hide(words);
+      M.sentence(tl, words, [0, 0.22, 0.4, 0.58, 0.95], {
+        activeColor: css.getPropertyValue("--c-light-ink-strong").trim(),
+        baseColor: css.getPropertyValue("--c-light-ink").trim(),
+      });
+      M.cam(tl, "#sent-card", 0, 1.4);
+      window.__timelines["s-sentence"] = tl;
+    })();
+  </script>
+</template>

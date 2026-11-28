@@ -1,0 +1,294 @@
+<template>
+  <style>
+    #lcounter { --u: 1vh; --acc: #D9B26A; position: absolute; inset: 0; overflow: hidden; color: var(--ink, #f6f6f6); font-family: "Inter", sans-serif;
+      background: radial-gradient(ellipse 70% 80% at var(--lx, 50%) var(--ly, 58%), var(--bg2, #0d0d0d) 0%, color-mix(in srgb, var(--bg2, #0d0d0d) 40%, var(--bg, #000)) 55%, var(--bg, #000) 100%); }
+    #lcounter .bp { position: absolute; inset: 0; transform-origin: 50% 58%; }
+    #lcounter .cam { position: absolute; inset: 0; transform-origin: 50% 60%; }
+    #lcounter .layer { position: absolute; inset: 0; pointer-events: none; }
+    #lcounter .speck { position: absolute; border-radius: 50%; background: var(--ink); }
+    #lcounter .kw { display: inline-block; }
+    #lcounter .dith { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-size: 256px 256px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+    #lcounter .stack { position: absolute; left: 0; right: 0; top: 8vh; text-align: center; }
+    #lcounter .lab { font: 600 calc(var(--u) * 2.6) "Inter", sans-serif; letter-spacing: 0.42em; padding-left: 0.42em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+    #lcounter .word { display: inline-block; margin-top: calc(var(--u) * 0.2); font: italic 500 calc(var(--u) * 9.2) "Playfair Display", serif; line-height: 1.05; color: var(--ink); white-space: nowrap; padding: 0 0.12em; }
+    #lcounter .dial { position: absolute; left: 50vw; top: 63vh; width: 0; height: 0; }
+    #lcounter .dial svg { position: absolute; left: 0; top: 0; overflow: visible; }
+    #lcounter .num { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 var(--nf, calc(var(--u) * 10)) "Montserrat", sans-serif; letter-spacing: 0.01em; line-height: 1;
+      color: var(--ink); font-variant-numeric: tabular-nums; }
+    #lcounter .num i { font-style: normal; font-weight: 800; font-size: 0.62em; margin-left: 0.12em; color: color-mix(in srgb, var(--ink) 88%, var(--bg)); }
+    #lcounter .sub { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 calc(var(--u) * 2.3) "Inter", sans-serif; letter-spacing: 0.4em; padding-left: 0.4em; text-transform: uppercase; color: var(--dim); }
+    #lcounter .bill { position: absolute; left: 0; top: 0; width: calc(var(--u) * 7); height: calc(var(--u) * 3.64); margin: calc(var(--u) * -1.82) 0 0 calc(var(--u) * -3.5); }
+    #lcounter .bill svg { width: 100%; height: 100%; overflow: visible; }
+    @media (orientation: portrait) {
+      #lcounter { --u: 1vw; }
+      #lcounter .bp { transform-origin: 50% 47%; }
+      #lcounter .cam { transform-origin: 50% 48%; }
+      #lcounter .stack { top: 13vh; }
+      #lcounter .dial { top: 48vh; }
+    }
+  </style>
+  <div id="lcounter" data-composition-id="lcounter" data-width="1920" data-height="1080">
+    <div class="bp" id="lcounter-bp">
+      <div class="layer" id="lc-dust"></div>
+      <div class="stack" id="lc-stack">
+        <div class="lab" id="lc-lab"></div>
+        <div class="word" id="lc-word"></div>
+      </div>
+      <div class="cam" id="lc-cam">
+        <div class="dial" id="lc-dial">
+          <svg id="lc-svg" width="1" height="1"></svg>
+          <div class="layer" id="lc-bills"></div>
+          <div class="num" id="lc-num"><span id="lc-val"></span><i id="lc-suf"></i></div>
+          <div class="sub" id="lc-sub"></div>
+        </div>
+      </div>
+      <div class="layer" id="lc-front"></div>
+    </div>
+    <div class="dith"></div>
+  </div>
+  <script>
+    (function () {
+      // goal dial (refs 2026-11-17, SPEC S01 + A5 c1 + A9 bills): a 270 deg line-art gauge draws on (arc, ticks sweeping
+      // clockwise), the number counts with expo.out while the accent arc and the needle ride along, lands with a +3 %
+      // punch, a ray burst and line-art bills tumbling out radially (motion-blurred at launch), then badges snap on.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const F = 1 / 30;
+      const DUR = Math.max(2, Number(V.dur ?? 3.5));
+      const root = document.getElementById("lcounter-bp").parentNode;
+      const LAND = window.innerWidth > window.innerHeight;
+      const U = Math.min(window.innerWidth, window.innerHeight) / 100;
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      // ---- palette from the footage (user 2026-11-17: "ein bisschen zu scammy"): all optional, black + gold is the fallback
+      const hx = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : null);
+      const mix = (a, b, p) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return "#" + [16, 8, 0].map((s) => Math.round(((A >> s) & 255) * p + ((B >> s) & 255) * (1 - p)).toString(16).padStart(2, "0")).join(""); };
+      const BG = hx(V.bg) || "#000000", BG2 = hx(V.bg2) || "#0d0d0d", INK = hx(V.ink) || "#f6f6f6";
+      const DIM = hx(V.dim) || mix(INK, BG, 0.56), ACC = hx(V.accent) || "#D9B26A", ACC2 = hx(V.accent2) || "#C0525F";
+      const INK60 = mix(INK, BG, 0.6), INK25 = mix(INK, BG, 0.25), INK10 = mix(INK, BG, 0.1);
+      Object.entries({ bg: BG, bg2: BG2, ink: INK, dim: DIM, acc: ACC, acc2: ACC2, ink60: INK60, ink25: INK25, ink10: INK10 }).forEach(([k, v]) => root.style.setProperty("--" + k, v));
+      root.style.setProperty("--ly", LAND ? "63%" : "48%");
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 10000;
+      const suffix = String(V.suffix ?? "€");
+      const label = String(V.label ?? "Deine");
+      const word = String(V.word ?? "ersten");
+      const sub = String(V.sub ?? "");
+      const max = Number(V.max) > 0 ? Number(V.max) : value || 1;
+      const frac = Math.max(0, Math.min(1, value / max));
+      const land = Math.min(DUR - 0.6, Math.max(1.0, Number(V.landAt ?? 1.5)));
+      const nBills = Math.max(6, Math.min(10, Math.round(Number(V.bills ?? 8))));
+      const dec = Math.min(2, (String(V.value ?? "").split(".")[1] || "").length);
+      const fmt = (v) => {
+        const s = Math.abs(v).toFixed(dec).split(".");
+        return (v < 0 ? "-" : "") + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (s[1] ? "," + s[1] : "");
+      };
+      document.getElementById("lc-lab").textContent = label;
+      document.getElementById("lc-word").textContent = word;
+      if (!label) document.getElementById("lc-lab").style.display = "none";
+      if (!word) document.getElementById("lc-word").style.display = "none";
+      document.getElementById("lc-suf").textContent = suffix;
+      if (!suffix) document.getElementById("lc-suf").style.display = "none";
+      const val = document.getElementById("lc-val");
+      val.textContent = fmt(0);
+
+      // geometry (px). angles: degrees clockwise from 12 o'clock, the gauge runs -135 .. +135
+      const R = (LAND ? 27 : 31) * U;
+      const A0 = -135, SPAN = 270;
+      const pt = (deg, r) => { const a = (deg * Math.PI) / 180; return [r * Math.sin(a), -r * Math.cos(a)]; };
+      const arc = (r, a0, a1) => { const p = pt(a0, r), q = pt(a1, r); return "M" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + q[0].toFixed(1) + " " + q[1].toFixed(1); };
+      // number size from its length so it stays inside the needle's sweep
+      const chars = fmt(value).length + (suffix ? suffix.length * 0.62 + 0.2 : 0);
+      const nf = Math.min(LAND ? 11 : 12.5, ((1.6 * R) / U) / (chars * 0.66));
+      document.getElementById("lc-num").style.setProperty("--nf", "calc(var(--u) * " + nf.toFixed(2) + ")");
+
+      let s = "";
+      s += '<defs><filter id="lc-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="' + (0.7 * U).toFixed(1) + '" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+      // inner dashed ring (dim world layer, turns slowly)
+      s += '<g id="lc-inner"><circle id="lc-inr" r="' + (0.6 * R).toFixed(1) + '" fill="none" stroke="' + INK25 + '" stroke-width="' + (0.22 * U).toFixed(2) + '" stroke-dasharray="' + (0.4 * U).toFixed(1) + " " + (1.1 * U).toFixed(1) + '"/></g>';
+      // sunburst rays (hidden until the landing)
+      const NR = 40;
+      for (let k = 0; k < NR; k++) {
+        const a = (k / NR) * 360 + 4.5, p = pt(a, R + 6.5 * U), q = pt(a, R + (k % 2 ? 13 : 17) * U);
+        s += '<path class="lc-ray" pathLength="1" d="M' + p[0].toFixed(1) + " " + p[1].toFixed(1) + " L" + q[0].toFixed(1) + " " + q[1].toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (0.22 * U).toFixed(2) + '" stroke-linecap="round" fill="none" stroke-dasharray="1 1" stroke-dashoffset="1" opacity="0"/>';
+      }
+      // base arc + ticks
+      s += '<path id="lc-base" pathLength="1" d="' + arc(R, A0, A0 + SPAN) + '" fill="none" stroke="' + mix(INK, BG, 0.42) + '" stroke-width="' + (0.32 * U).toFixed(2) + '" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1"/>';
+      const NT = 55;
+      for (let k = 0; k < NT; k++) {
+        const a = A0 + (k / (NT - 1)) * SPAN, long = k % 9 === 0;
+        const p = pt(a, R + 1.6 * U), q = pt(a, R + (long ? 4.4 : 3.0) * U);
+        s += '<path class="lc-tick" data-long="' + (long ? 1 : 0) + '" pathLength="1" d="M' + p[0].toFixed(1) + " " + p[1].toFixed(1) + " L" + q[0].toFixed(1) + " " + q[1].toFixed(1) + '" stroke="' + INK + '" stroke-width="' + ((long ? 0.34 : 0.2) * U).toFixed(2) + '" stroke-linecap="round" fill="none" stroke-dasharray="1 1" stroke-dashoffset="1"/>';
+      }
+      // accent progress arc (the one glowing element)
+      s += '<path id="lc-prog" pathLength="1" d="' + arc(R, A0, A0 + SPAN) + '" fill="none" stroke="' + ACC + '" stroke-width="' + (0.62 * U).toFixed(2) + '" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1" filter="url(#lc-glow)"/>';
+      // badges that snap onto the ring after the landing
+      [-90, 0, 90].forEach((a, i) => {
+        const p = pt(a, R);
+        s += '<g transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')"><g id="lc-bd' + i + '"><circle r="' + (1.5 * U).toFixed(1) + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="' + (0.26 * U).toFixed(2) + '"/><circle r="' + (0.5 * U).toFixed(1) + '" fill="' + ACC + '"/></g></g>';
+      });
+      // needle: rim pointer through the arc, head dot riding the progress tip, a pulse ring for the landing
+      s += '<g id="lc-needle"><line x1="0" y1="' + (-0.8 * R).toFixed(1) + '" x2="0" y2="' + (-(R + 2.6 * U)).toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (0.34 * U).toFixed(2) + '" stroke-linecap="round"/>' +
+        '<circle cx="0" cy="' + -R + '" r="' + (2.4 * U).toFixed(1) + '" fill="' + ACC + '" opacity="0.28"/>' +
+        '<circle id="lc-pulse" cx="0" cy="' + -R + '" r="' + (1.4 * U).toFixed(1) + '" fill="none" stroke="' + ACC + '" stroke-width="' + (0.3 * U).toFixed(2) + '" opacity="0"/>' +
+        '<circle cx="0" cy="' + -R + '" r="' + (0.85 * U).toFixed(1) + '" fill="' + mix(INK, ACC, 0.9) + '"/></g>';
+      const svg = document.getElementById("lc-svg");
+      svg.innerHTML = s;
+
+      // bills: line-art notes (black fill so they occlude), tumbling in 3D
+      const BILL = '<svg viewBox="0 0 50 26"><rect x="1" y="1" width="48" height="24" rx="2.5" fill="' + BG + '" stroke="' + mix(INK, BG, 0.95) + '" stroke-width="1.6"/><rect x="4.5" y="4.5" width="41" height="17" rx="1.5" fill="none" stroke="' + DIM + '" stroke-width="0.9"/><ellipse cx="25" cy="13" rx="5.2" ry="6" fill="none" stroke="' + mix(INK, BG, 0.95) + '" stroke-width="1.4"/><circle cx="9" cy="13" r="1.4" fill="' + DIM + '"/><circle cx="41" cy="13" r="1.4" fill="' + DIM + '"/></svg>';
+      let seed = 0xbeef ^ Math.round(value * 7 + nBills * 131);
+      const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      const bills = Array.from({ length: nBills }, (_, i) => {
+        const d = document.createElement("div");
+        d.className = "bill";
+        d.id = "lc-b" + i;
+        d.innerHTML = BILL;
+        document.getElementById("lc-bills").appendChild(d);
+        return d;
+      });
+      const mk = (host, cnt, big) => Array.from({ length: cnt }, () => {
+        const d = document.createElement("div");
+        d.className = "speck";
+        const sz = (big ? 0.9 + rnd() * 1.4 : 0.18 + rnd() * 0.24) * U;
+        d.style.cssText += "left:" + (rnd() * 100).toFixed(2) + "%;top:" + (rnd() * 100).toFixed(2) + "%;width:" + sz + "px;height:" + sz + "px;opacity:" + (big ? 0.06 + rnd() * 0.07 : 0.1 + rnd() * 0.18).toFixed(3) + ";" + (big ? "filter:blur(" + (0.5 * U).toFixed(1) + "px);" : "");
+        host.appendChild(d);
+        return { d, vx: (rnd() - 0.5) * 2, vy: -(0.5 + rnd()) * (big ? 3 : 1.4) };
+      });
+      const dust = mk(document.getElementById("lc-dust"), 54, false);
+      const front = mk(document.getElementById("lc-front"), 6, true);
+
+      gsap.set("#lc-num", { xPercent: -50, yPercent: -46 });
+      gsap.set("#lc-sub", { xPercent: -50, y: nf * 0.62 * U + 1.4 * U });
+      gsap.set("#lc-bd0, #lc-bd1, #lc-bd2", { scale: 0, transformOrigin: "50% 50%" });
+      const tl = gsap.timeline({ paused: true });
+      const COUNT = 26 * F; // c1: expo.out, the remaining distance halves every ~2 f
+      const c0 = Math.max(0.45, land - COUNT);
+      // ---- kinetic type (2026-11-17, "mehr Kinetic Type"): words fly in one by one, the hero lands with a scale punch
+      const kU = Math.min(window.innerWidth, window.innerHeight) / 100;
+      const kwIn = (sel, at) => {
+        const el = document.querySelector(sel);
+        if (!el || !el.textContent.trim()) return [];
+        el.innerHTML = el.textContent.split(/(\s+)/).map((w) => (!w ? "" : /^\s+$/.test(w) ? w : '<span class="kw">' + esc(w) + "</span>")).join("");
+        const s = [...el.querySelectorAll(".kw")];
+        gsap.set(s, { transformPerspective: 60 * kU, transformOrigin: "50% 100%" });
+        tl.fromTo(s, { opacity: 0, yPercent: 60, rotationX: 70, filter: "blur(" + (0.75 * kU).toFixed(1) + "px)" }, { opacity: 1, yPercent: 0, rotationX: 0, filter: "blur(0px)", duration: 7 * F, ease: "power3.out", stagger: 2.5 * F }, at);
+        return s;
+      };
+      const punch = (sel, at) => tl.fromTo(sel, { scale: 1.12 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, at);
+      // ---- camera rig (2026-11-17, "mehr Kamerabewegungen"): a keyframed 3D path on the camera layer, all derived from t.
+      // angled start -> expo.out to frontal -> power3.inOut zoom in on the key element -> hold -> expo.out back out ->
+      // sine.inOut drift to a second angle. `cam` 0-3 picks the path, `mir` mirrors it so each scene flies its own way.
+      const camRig = (o) => {
+        const bp = o.bp, cW = o.W, cH = o.H, D = o.DUR, m = o.mir ? -1 : 1, PULL = o.pull ?? 0.4;
+        let ZM = o.zoom ?? 1.38;
+        root.style.perspective = (1.1 * Math.max(cW, cH)).toFixed(0) + "px";
+        root.style.perspectiveOrigin = "50% 50%";
+        bp.style.transformOrigin = "50% 50%";
+        const k = V.cam != null && V.cam !== "" && isFinite(Number(V.cam)) ? Math.abs(Math.round(Number(V.cam))) % 4 : o.def;
+        const [A, B] = [
+          [{ ry: -16, rx: 8, rz: 0, s: 1.16, x: 0.035, y: 0.01 }, { ry: 8, rx: -3, rz: 0, s: 1.05, x: -0.012, y: 0 }],
+          [{ ry: 14, rx: -7, rz: 1.5, s: 1.14, x: -0.03, y: -0.015 }, { ry: -7, rx: 4, rz: 0, s: 1.06, x: 0.01, y: 0.006 }],
+          [{ ry: -9, rx: 10, rz: -2, s: 1.2, x: 0.015, y: 0.04 }, { ry: 9, rx: -2, rz: 0.8, s: 1.05, x: -0.01, y: -0.006 }],
+          [{ ry: -18, rx: 6, rz: 2.5, s: 1.13, x: 0.045, y: -0.012 }, { ry: 10, rx: 3, rz: -1, s: 1.06, x: -0.016, y: 0.008 }],
+        ][k];
+        const xo = gsap.parseEase("expo.out"), p3 = gsap.parseEase("power3.inOut"), si = gsap.parseEase("sine.inOut");
+        const c01 = (v) => Math.max(0, Math.min(1, v)), mx = (a, b, p) => a + (b - a) * p;
+        const TI = Math.max(0.4, Math.min(0.65, o.key - 0.45)); // fly to frontal
+        const key = Math.max(TI + 0.3, Math.min(D - 0.75, o.key));
+        const z0 = Math.max(TI, key - 0.3), z1 = z0 + 0.45, h1 = z1 + 0.22; // zoom in 0.45 s, hold 0.22 s, out 0.6 s
+        const d0 = ZM > 1 ? h1 : key;
+        const fx = o.fx - cW / 2, fy = o.fy - cH / 2;
+        // the close-up never cuts the key element: zoom only as far as its box (`keep`) stays inside the frame / `lim`
+        if (o.keep && ZM > 1) {
+          const [x0, y0, x1, y1] = o.keep, lim = o.lim || [0.035 * cW, 0.035 * cH, 0.965 * cW, 0.965 * cH], ps = 1 + 0.008 * key;
+          const T = (v, f, c, z) => c + ps * (z * (v - c) + f * (1 - z - PULL));
+          const ok = (z) => T(x0, fx, cW / 2, z) >= lim[0] && T(x1, fx, cW / 2, z) <= lim[2] && T(y0, fy, cH / 2, z) >= lim[1] && T(y1, fy, cH / 2, z) <= lim[3];
+          while (ZM > 1.06 && !ok(ZM)) ZM -= 0.02;
+        }
+        const apply = (t) => {
+          const pi = xo(c01(t / TI)), pd = si(c01((t - d0) / Math.max(0.3, D - d0))), q = {};
+          for (const n in A) q[n] = mx(mx(A[n], n === "s" ? 1 : 0, pi), B[n], pd);
+          q.s *= 1 + 0.008 * t;
+          // zoom about the key element, which also slides PULL of the way to the frame centre
+          const a = ZM > 1 && t > z0 ? (t < z1 ? p3((t - z0) / 0.45) : t < h1 ? 1 : 1 - xo(c01((t - h1) / 0.6))) : 0;
+          const sz = 1 + (ZM - 1) * a, tx = fx * (1 - sz - a * PULL), ty = fy * (1 - sz - a * PULL);
+          bp.style.transform = "translate3d(" + (m * q.x * cW).toFixed(1) + "px," + (q.y * cH).toFixed(1) + "px,0) rotateX(" + q.rx.toFixed(3) + "deg) rotateY(" + (m * q.ry).toFixed(3) + "deg) rotateZ(" + (m * q.rz).toFixed(3) + "deg) scale(" + q.s.toFixed(4) + ") translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + sz.toFixed(4) + ")";
+        };
+        apply(0);
+        const cs = { t: 0 };
+        tl.fromTo(cs, { t: 0 }, { t: D, duration: D, ease: "none", immediateRender: false, onUpdate: () => apply(cs.t) }, 0);
+        return { key, z0, z1, h1 };
+      };
+      // camera: 3D path with the zoom on the landing; punch on the landing, punch-through exit
+      const dialY = (LAND ? 0.63 : 0.48) * window.innerHeight;
+      const dX = 0.5 * window.innerWidth, dR = R + 4.6 * U;
+      camRig({ bp: document.getElementById("lcounter-bp"), W: window.innerWidth, H: window.innerHeight, DUR, key: land, fx: dX, fy: dialY, def: 1, zoom: 1.32, pull: 0.5,
+        keep: [dX - dR, dialY - dR, dX + dR, dialY + 0.75 * dR + (sub ? 5 * U : 0)] });
+      tl.fromTo("#lcounter-bp", { opacity: 0, filter: "blur(" + 1.2 * U + "px)" }, { opacity: 1, filter: "blur(0px)", duration: 4 * F, ease: "power2.out" }, 0);
+      tl.fromTo("#lc-cam", { scale: 1.032 }, { scale: 1, duration: 0.37, ease: "expo.out", immediateRender: false }, land);
+      tl.fromTo("#lc-cam", { scale: 1 }, { scale: 1.14, duration: 0.18, ease: "power3.in", immediateRender: false }, DUR - 0.18);
+      tl.to("#lcounter-bp", { opacity: 0, filter: "blur(" + U + "px)", duration: 0.18, ease: "power3.in" }, DUR - 0.18);
+      // ambient
+      dust.forEach((p) => tl.fromTo(p.d, { x: 0, y: 0 }, { x: p.vx * U * DUR, y: p.vy * U * DUR, duration: DUR, ease: "none" }, 0));
+      front.forEach((p) => tl.fromTo(p.d, { x: 0, y: 0 }, { x: p.vx * 3 * U * DUR, y: p.vy * 2 * U * DUR, duration: DUR, ease: "none" }, 0));
+      tl.fromTo("#lc-inner", { rotation: 0, svgOrigin: "0 0" }, { rotation: 14 * DUR, svgOrigin: "0 0", duration: DUR, ease: "none" }, 0);
+      // type stack: label and word fly in word by word
+      const labW = kwIn("#lc-lab", F);
+      kwIn("#lc-word", F + Math.max(2, labW.length) * 2.5 * F);
+      // dial draws on: base arc, ticks sweeping clockwise, inner ring
+      tl.fromTo("#lc-base", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 14 * F, ease: "power2.out" }, 2 * F);
+      const ticks = gsap.utils.toArray("#lc-svg .lc-tick");
+      tl.fromTo(ticks, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 3 * F, stagger: (14 * F) / ticks.length, ease: "power2.out" }, 4 * F);
+      tl.fromTo("#lc-inr", { opacity: 0 }, { opacity: 1, duration: 8 * F, ease: "power1.out" }, 8 * F);
+      // tick shimmer (perpetual, deterministic)
+      ticks.forEach((t) => {
+        const lo = t.dataset.long === "1" ? 0.7 : 0.45;
+        const per = (0.12 + rnd() * 0.2);
+        const start = 0.75 + rnd() * 0.3;
+        const reps = Math.max(1, Math.floor((DUR - start) / per) - 1);
+        tl.fromTo(t, { opacity: 1 }, { opacity: lo, duration: per, repeat: reps, yoyo: true, ease: "sine.inOut", immediateRender: false }, start);
+      });
+      // needle arrives at the start of the scale, number blurs in, then the count (expo.out) drives arc + needle + digits
+      tl.set("#lc-needle", { rotation: A0, svgOrigin: "0 0" }, 0);
+      tl.fromTo("#lc-needle", { opacity: 0 }, { opacity: 1, duration: 4 * F, ease: "power2.out" }, Math.max(10 * F, c0 - 6 * F));
+      tl.fromTo("#lc-num", { opacity: 0, scale: 1.12, filter: "blur(" + 1.2 * U + "px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 3 * F, ease: "power2.out" }, c0 - 3 * F);
+      const c = { v: 0 };
+      tl.fromTo(c, { v: 0 }, { v: value, duration: land - c0, ease: "expo.out", immediateRender: false, onUpdate: () => (val.textContent = fmt(c.v)) }, c0);
+      tl.fromTo("#lc-val", { filter: "blur(" + 0.45 * U + "px)" }, { filter: "blur(0px)", duration: land - c0, ease: "expo.out", immediateRender: false }, c0);
+      tl.fromTo("#lc-prog", { strokeDashoffset: 1 }, { strokeDashoffset: 1 - frac, duration: land - c0, ease: "expo.out", immediateRender: false }, c0);
+      tl.fromTo("#lc-needle", { rotation: A0 }, { rotation: A0 + SPAN * frac, svgOrigin: "0 0", duration: land - c0, ease: "expo.out", immediateRender: false }, c0);
+      // landing: number bump, pulse ring at the tip, ray burst, bills
+      punch("#lc-num", land);
+      tl.fromTo("#lc-pulse", { opacity: 1, scale: 1, svgOrigin: "0 " + -R }, { opacity: 0, scale: 3.4, svgOrigin: "0 " + -R, duration: 14 * F, ease: "expo.out", immediateRender: false }, land);
+      const rays = gsap.utils.toArray("#lc-svg .lc-ray");
+      tl.fromTo(rays, { strokeDashoffset: 1, opacity: 0.85 }, { strokeDashoffset: 0, opacity: 0.85, duration: 5 * F, ease: "power2.out", immediateRender: false }, land);
+      tl.to(rays, { strokeDashoffset: -1, opacity: 0, duration: 10 * F, ease: "power2.in" }, land + 5 * F);
+      // bills: wave 1 bursts from behind the number on the landing, wave 2 sheds off the progress tip a moment later
+      const tip = pt(A0 + SPAN * frac, R);
+      bills.forEach((b, i) => {
+        const w2 = i >= Math.ceil(nBills * 0.62);
+        const t0 = w2 ? Math.min(DUR - 0.5, land + 0.95 + (i % 3) * 2 * F) : land + (i % 3) * F;
+        const ox = w2 ? tip[0] : 0, oy = w2 ? tip[1] : 0;
+        const a = w2 ? -Math.PI / 2 + (rnd() - 0.5) * 2.2 : (i / Math.ceil(nBills * 0.62)) * Math.PI * 2 + (rnd() - 0.5) * 0.7;
+        const d = (w2 ? 0.45 + rnd() * 0.4 : LAND ? 1.15 + rnd() * 0.65 : 0.8 + rnd() * 0.4) * R;
+        const fg = i % 3 === 1; // a third in front, bigger and out of focus
+        const sc = fg ? 1.35 + rnd() * 0.3 : 0.8 + rnd() * 0.35;
+        const tx = ox + Math.cos(a) * d * (LAND ? 1.45 : 1), ty = oy + Math.sin(a) * d * (LAND ? 1 : 1.5);
+        const rest = Math.max(0.2, DUR - t0 - 0.5);
+        gsap.set(b, { transformPerspective: 40 * U, opacity: 0 });
+        tl.fromTo(b, { x: ox, y: oy, scale: 0.35, opacity: 0 }, { x: tx, y: ty, scale: sc, opacity: fg ? 0.75 : 1, duration: 0.5, ease: "power2.out", immediateRender: false }, t0);
+        tl.fromTo(b, { filter: "blur(" + 0.9 * U + "px)" }, { filter: "blur(" + (fg ? 0.45 * U : 0) + "px)", duration: 0.42, ease: "power2.out", immediateRender: false }, t0);
+        tl.to(b, { x: tx + (rnd() - 0.5) * 6 * U, y: ty + 6 * U * rest + 2 * U, duration: rest, ease: "none" }, t0 + 0.5);
+        const spin = 1 + rnd();
+        tl.fromTo(b, { rotationX: rnd() * 90, rotationY: 0, rotation: (rnd() - 0.5) * 60 }, { rotationX: "+=" + Math.round(420 * spin * (DUR - t0)), rotationY: Math.round(220 * (DUR - t0)) * (i % 2 ? 1 : -1), rotation: (rnd() - 0.5) * 160, duration: DUR - t0, ease: "power1.out", immediateRender: false }, t0);
+      });
+      // badges snap onto the ring, 6 f apart (pop register)
+      [0, 1, 2].forEach((i) => tl.fromTo("#lc-bd" + i, { scale: 0 }, { scale: 1, duration: 6 * F, ease: "back.out(1.7)", immediateRender: false }, Math.min(DUR - 0.4, land + 0.32 + i * 6 * F)));
+      if (sub) {
+        document.getElementById("lc-sub").textContent = sub;
+        tl.set("#lc-sub", { opacity: 0 }, 0);
+        tl.fromTo("#lc-sub", { opacity: 0, filter: "blur(" + U + "px)" }, { opacity: 1, filter: "blur(0px)", duration: 4 * F, ease: "power2.out", immediateRender: false }, Math.min(DUR - 0.4, land + 0.18));
+      }
+      window.__timelines["lcounter"] = tl;
+    })();
+  </script>
+</template>

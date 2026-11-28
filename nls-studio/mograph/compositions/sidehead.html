@@ -1,0 +1,79 @@
+<template>
+  <style>
+    #sidehead { position: absolute; inset: 0; overflow: hidden; background: transparent; font-family: "Inter", sans-serif; color: #f3f3f3; }
+    #sidehead .shade { position: absolute; top: 0; bottom: 0; left: 0; width: 56%; background: linear-gradient(90deg, #000 0%, #000 55%, rgba(0, 0, 0, 0) 100%); }
+    #sidehead.right .shade { left: auto; right: 0; background: linear-gradient(270deg, #000 0%, #000 55%, rgba(0, 0, 0, 0) 100%); }
+    #sidehead .bp { position: absolute; left: 4%; width: 44%; top: 36%; text-align: center; }
+    #sidehead.right .bp { left: auto; right: 4%; }
+    #sidehead .head { font-size: 8.8vh; font-weight: 600; line-height: 1.04; letter-spacing: -0.02em; }
+    #sidehead .head span { display: inline-block; margin: 0 0.12em; }
+    #sidehead .head .acc { font-family: "Playfair Display", serif; font-style: italic; font-weight: 500; color: var(--acc, #35b5fd); text-shadow: 0 0 14px rgba(53, 181, 253, 0.45); font-size: 1.08em; }
+    #sidehead .tiles { display: flex; justify-content: center; gap: 4vw; margin-top: 5vh; }
+    #sidehead .tile { display: flex; flex-direction: column; align-items: center; gap: 1.4vh; }
+    #sidehead .sq { width: 14vh; height: 14vh; border-radius: 22%; background: #ffffff; display: flex; align-items: center; justify-content: center; color: var(--ico, #2e9bf0);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 14px 30px -10px rgba(0, 0, 0, 0.6); }
+    #sidehead .sq svg { width: 8vh; height: 8vh; }
+    #sidehead .sq svg * { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+    #sidehead .lab { font-size: 2.3vh; font-weight: 500; color: #d8d8d8; }
+    @media (orientation: portrait) {
+      #sidehead .shade, #sidehead.right .shade { left: 0; right: 0; width: auto; top: auto; height: 52%; bottom: 0; background: linear-gradient(0deg, #000 0%, #000 50%, rgba(0, 0, 0, 0) 100%); }
+      #sidehead .bp, #sidehead.right .bp { left: 6%; right: 6%; width: auto; top: 62%; }
+      #sidehead .head { font-size: 4.6vh; }
+      #sidehead .sq { width: 8vh; height: 8vh; } #sidehead .sq svg { width: 4.6vh; height: 4.6vh; } #sidehead .lab { font-size: 1.4vh; }
+    }
+  </style>
+  <div id="sidehead" data-composition-id="sidehead" data-width="1920" data-height="1080">
+    <div class="shade" id="sh-shade"></div>
+    <div class="bp" id="sidehead-bp"><div class="head" id="sh-head"></div><div class="tiles" id="sh-tiles"></div></div>
+  </div>
+  <script>
+    (function () {
+      // side layout (Joseph, V3 5.6-11.5 s, Look A): the worker moves the speaker to x 68 % at 1.32x under a blur cut;
+      // this layer is the black gradient over the free half, the headline revealed word by word (opacity + blur 8 px,
+      // 5-6 frames, on the spoken words, accent word in Playfair Italic sky blue), then white icon tiles (3-4 frames,
+      // stagger 3-4 frames) and the headline block slides up 4 % H in 9 frames (power2.inOut).
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.2, Number(V.dur ?? 3));
+      const root = document.getElementById("sidehead-bp").parentNode;
+      if (V.side === "right") root.classList.add("right");
+      root.style.setProperty("--acc", /^#[0-9a-f]{6}$/i.test(V.accent || "") ? V.accent : "#35b5fd");
+      const ICON = {
+        video: '<rect x="10" y="22" width="100" height="76" rx="18"/><path d="M50 44 L76 60 L50 76 Z"/>',
+        phone: '<rect x="34" y="8" width="52" height="104" rx="12"/><path d="M52 96 H68"/>',
+        call: '<path d="M30 18 C22 18 14 26 16 38 C22 70 50 98 82 104 C94 106 102 98 102 90 L102 78 L80 70 L70 82 C56 76 44 64 38 50 L50 40 L42 18 Z"/>',
+        check: '<circle cx="60" cy="60" r="48"/><path d="M36 62 L54 80 L86 44"/>',
+        chat: '<path d="M16 24 H104 V82 H52 L30 102 V82 H16 Z"/><path d="M36 46 H84 M36 62 H70"/>',
+        user: '<circle cx="60" cy="40" r="22"/><path d="M18 106 C22 80 40 70 60 70 C80 70 98 80 102 106"/>',
+        users: '<circle cx="44" cy="44" r="18"/><path d="M10 104 C14 82 28 74 44 74 C60 74 74 82 78 104"/><circle cx="84" cy="38" r="14"/><path d="M84 66 C98 66 108 74 112 92"/>',
+        money: '<rect x="10" y="30" width="100" height="60" rx="12"/><circle cx="60" cy="60" r="14"/><path d="M24 44 V76 M96 44 V76"/>',
+        clock: '<circle cx="60" cy="60" r="48"/><path d="M60 30 V60 L80 72"/>',
+        laptop: '<rect x="22" y="24" width="76" height="52" rx="6"/><path d="M8 92 H112 L102 78 H18 Z"/>',
+        building: '<path d="M24 108 V20 H72 V108 M72 50 H98 V108 M14 108 H108"/><path d="M38 36 H56 M38 54 H56 M38 72 H56 M84 66 V70 M84 84 V88"/>',
+        doc: '<path d="M28 10 H72 L94 32 V110 H28 Z M72 10 V32 H94"/><path d="M42 54 H80 M42 70 H80 M42 86 H66"/>',
+        chart: '<path d="M14 106 H108 M14 106 V14"/><path d="M28 88 L52 62 L70 74 L102 32"/><path d="M84 32 H102 V50"/>',
+        target: '<circle cx="60" cy="60" r="48"/><circle cx="60" cy="60" r="30"/><circle cx="60" cy="60" r="10"/>',
+        bulb: '<path d="M60 12 C38 12 26 28 26 46 C26 62 38 70 42 82 H78 C82 70 94 62 94 46 C94 28 82 12 60 12 Z"/><path d="M44 94 H76 M48 106 H72"/>',
+        globe: '<circle cx="60" cy="60" r="48"/><path d="M12 60 H108 M60 12 C40 34 40 86 60 108 M60 12 C80 34 80 86 60 108"/>',
+        lock: '<rect x="24" y="52" width="72" height="56" rx="10"/><path d="M38 52 V36 C38 22 48 14 60 14 C72 14 82 22 82 36 V52"/><path d="M60 72 V88"/>',
+        cart: '<path d="M10 18 H28 L42 80 H96 L106 36 H34"/><circle cx="48" cy="98" r="8"/><circle cx="90" cy="98" r="8"/>',
+        star: '<path d="M60 10 L74 44 L110 46 L82 70 L92 106 L60 86 L28 106 L38 70 L10 46 L46 44 Z"/>',
+        key: '<circle cx="38" cy="60" r="22"/><path d="M60 60 H110 M94 60 V78 M78 60 V74"/>'
+      };
+      const esc = (s) => String(s ?? "").replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"));
+      const words = Array.isArray(V.words) && V.words.length ? V.words : [["Du", 0.1], ["brauchst", 0.3], ["Kunden", 0.6, 1]];
+      document.getElementById("sh-head").innerHTML = words.map((w, i) => '<span id="sh-w' + i + '"' + (w[2] ? ' class="acc"' : "") + ">" + esc(w[0]) + "</span>").join("");
+      const tiles = Array.isArray(V.tiles) ? V.tiles.slice(0, 3) : [];
+      document.getElementById("sh-tiles").innerHTML = tiles.map((t, i) => '<div class="tile" id="sh-t' + i + '"><div class="sq"><svg viewBox="0 0 120 120">' + (ICON[t[2]] || ICON.check) + '</svg></div><div class="lab">' + esc(t[0]) + "</div></div>").join("");
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#sh-shade", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0);
+      words.forEach((w, i) => tl.fromTo("#sh-w" + i, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: (w[2] ? 10 : 5) / 30, ease: "power2.out" }, Math.max(0.05, Math.min(DUR - 0.4, Number(w[1] ?? 0)))));
+      if (tiles.length) {
+        const t0 = Math.max(0.3, Math.min(DUR - 0.6, Number(tiles[0][1] ?? 0.8)));
+        tl.fromTo("#sidehead-bp", { y: 0 }, { y: "-4vh", duration: 9 / 30, ease: "power2.inOut" }, t0 - 0.1);
+        tiles.forEach((t, i) => tl.fromTo("#sh-t" + i, { opacity: 0, scale: 0.92, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 4 / 30, ease: "power2.out" }, Math.max(t0 + i * 0.12, Math.min(DUR - 0.4, Number(t[1] ?? 0)))));
+      }
+      tl.to("#sidehead-bp, #sh-shade", { opacity: 0, filter: "blur(10px)", duration: 4 / 30, ease: "power2.in" }, DUR - 4 / 30);
+      window.__timelines["sidehead"] = tl;
+    })();
+  </script>
+</template>

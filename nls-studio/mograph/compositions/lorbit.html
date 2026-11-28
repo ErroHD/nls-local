@@ -1,0 +1,370 @@
+<template>
+  <style>
+    #lorbit { position: absolute; inset: 0; overflow: hidden; background: var(--bg, #000); color: var(--ink, #f6f6f6); font-family: "Inter", sans-serif; }
+    #lorbit .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 62% at var(--lx, 50%) var(--ly, 44%), var(--bg2, #0d0d0d) 0%, color-mix(in srgb, var(--bg2, #0d0d0d) 40%, var(--bg, #000)) 55%, var(--bg, #000) 100%); }
+    #lorbit .kw, #lorbit .lt { display: inline-block; }
+    #lorbit .dith { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-size: 256px 256px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+    #lorbit .bp, #lorbit .pun, #lorbit .dust, #lorbit .fg { position: absolute; inset: 0; }
+    #lorbit .dust, #lorbit .fg { pointer-events: none; }
+    #lorbit .dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--ink); }
+    #lorbit .stage { position: absolute; left: 0; top: 0; overflow: visible; }
+    #lorbit .bw { position: absolute; left: 0; top: 0; }
+    #lorbit .bi { position: absolute; inset: 0; opacity: 0; }
+    #lorbit .bi svg { position: absolute; left: 0; top: 0; overflow: visible; }
+    #lorbit .glow { position: absolute; left: 50%; top: 50%; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%); }
+    #lorbit .pulse { position: absolute; left: 50%; top: 50%; border-radius: 50%; opacity: 0; }
+    #lorbit .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 3vmin; letter-spacing: 0.01em; color: var(--ink); line-height: 1; }
+    #lorbit .ctr { position: absolute; left: 0; top: 0; opacity: 0; }
+    #lorbit .ctr svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 0 0.5vmin color-mix(in srgb, var(--ink) 30%, transparent)); }
+    #lorbit .ctr .word { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Montserrat", sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink); }
+    #lorbit .stack { position: absolute; left: 0; right: 0; top: 82.5vh; text-align: center; }
+    #lorbit .stack .lab { font-family: "Inter", sans-serif; font-weight: 600; font-size: 2.4vmin; letter-spacing: 0.42em; padding-left: 0.42em; text-transform: uppercase; color: var(--dim); }
+    #lorbit .stack .tit { font-family: "Playfair Display", serif; font-style: italic; font-weight: 500; font-size: 7vmin; line-height: 1.05; color: var(--ink); margin-top: 0.4vmin; }
+    #lorbit .pt { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0; }
+    @media (orientation: portrait) {
+      #lorbit .stack { top: 67.5vh; left: 7vw; right: 7vw; }
+      #lorbit .stack .tit { font-size: 9vmin; }
+      #lorbit .lbl { font-size: 3.2vmin; }
+    }
+  </style>
+  <div id="lorbit" data-composition-id="lorbit" data-width="1920" data-height="1080">
+    <div class="vig"></div>
+    <div class="bp" id="lorbit-bp">
+      <div class="dust" id="lo-dust"></div>
+      <div class="pun" id="lo-pun">
+        <svg class="stage" id="lo-stage">
+          <defs>
+            <mask id="lo-m1" maskUnits="userSpaceOnUse"><path id="lo-m1p" fill="none" stroke="#fff" /></mask>
+            <mask id="lo-m2" maskUnits="userSpaceOnUse"><path id="lo-m2p" fill="none" stroke="#fff" /></mask>
+            <filter id="lo-soft" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur id="lo-softb" stdDeviation="6" /></filter>
+          </defs>
+          <circle id="lo-outer" fill="none" stroke-opacity="0.22" stroke-linecap="round" mask="url(#lo-m2)" />
+          <circle id="lo-sat0" fill-opacity="0.5" />
+          <circle id="lo-sat1" fill-opacity="0.35" />
+          <circle id="lo-ring" fill="none" stroke-opacity="0.62" mask="url(#lo-m1)" />
+          <line id="lo-spoke" stroke-linecap="round" />
+          <circle id="lo-runh" filter="url(#lo-soft)" />
+          <circle id="lo-run" />
+        </svg>
+        <div class="ctr" id="lo-ctr"></div>
+        <div id="lo-badges"></div>
+        <div id="lo-labels"></div>
+        <div class="fg" id="lo-parts"></div>
+      </div>
+      <div class="stack" id="lo-stack"><div class="lab" id="lo-lab"></div><div class="tit" id="lo-tit"></div></div>
+    </div>
+    <div class="dith"></div>
+  </div>
+  <script>
+    (function () {
+      // S12 orbit with badges (refs 2026-11-17, [32] G13): a centre, a dashed orbit drawing on clockwise from 12 o'clock,
+      // line-icon badges popping onto it one by one and orbiting at 30 deg/s; one lights up gold on its beat with a punch,
+      // a spoke and a burst; a faint dotted outer ring and drifting dust for depth.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.8, Number(V.dur ?? 3.5));
+      const root = document.getElementById("lorbit-bp").parentNode; // the host div shares the id
+      const W = root.clientWidth || window.innerWidth, H = root.clientHeight || window.innerHeight;
+      const S = Math.min(W, H), LAND = W >= H, F = 1 / 30;
+      // ---- palette from the footage (user 2026-11-17: "ein bisschen zu scammy"): all optional, black + gold is the fallback
+      const hx = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : null);
+      const mix = (a, b, p) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return "#" + [16, 8, 0].map((s) => Math.round(((A >> s) & 255) * p + ((B >> s) & 255) * (1 - p)).toString(16).padStart(2, "0")).join(""); };
+      const BG = hx(V.bg) || "#000000", BG2 = hx(V.bg2) || "#0d0d0d", INK = hx(V.ink) || "#f6f6f6";
+      const DIM = hx(V.dim) || mix(INK, BG, 0.56), ACC = hx(V.accent) || "#D9B26A", ACC2 = hx(V.accent2) || "#C0525F";
+      const INK60 = mix(INK, BG, 0.6), INK25 = mix(INK, BG, 0.25), INK10 = mix(INK, BG, 0.1);
+      Object.entries({ bg: BG, bg2: BG2, ink: INK, dim: DIM, acc: ACC, acc2: ACC2, ink60: INK60, ink25: INK25, ink10: INK10 }).forEach(([k, v]) => root.style.setProperty("--" + k, v));
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      const rad = (d) => (d * Math.PI) / 180;
+      let seed = 1117;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+      // ---- variables
+      const defItems = [["Anzeigen", 0.45], ["Website", 0.68], ["Social", 0.91], ["Empfehlung", 1.14]];
+      let raw = Array.isArray(V.items) && V.items.length ? V.items : defItems;
+      raw = raw.slice(0, 6).map((it, i) => (Array.isArray(it) ? it : [it, 0.45 + i * 0.23]));
+      while (raw.length < 3) raw.push(defItems[raw.length]);
+      const N = raw.length;
+      const tMax = Math.max(0.4, DUR - 1.0);
+      const items = raw.map((it, i) => ({ label: String(it[0] ?? "").replace(/[.,!?;:]+$/, ""), t: Math.min(tMax, Math.max(0.3, Number(it[1] ?? 0.45 + i * 0.23))) }));
+      for (let i = 1; i < N; i++) items[i].t = Math.max(items[i].t, items[i - 1].t + 0.2);
+      const HI = Math.min(N - 1, Math.max(0, Math.round(Number(V.highlight ?? N - 1))));
+      const hiAt = Math.min(DUR - 0.6, Math.max(items[HI].t + 0.25, Number(V.hiAt ?? items[N - 1].t + 0.4)));
+      const center = String(V.center ?? "Du").trim();
+      document.getElementById("lo-lab").textContent = String(V.label ?? "Kunden kommen über");
+      document.getElementById("lo-tit").textContent = String(V.title ?? "viele Wege");
+
+      // ---- icons (24 grid line icons), picked by the label
+      const ICONS = {
+        person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+        users: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/><path d="M16 3.5a4 4 0 0 1 0 8.6M22 21v-1a5 5 0 0 0-3.5-4.8"/>',
+        phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        euro: '<path d="M4 10h12M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+        chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+        house: '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
+        calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+        megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+        heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+        video: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+        globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
+        star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2L7 14.2 2 9.3l6.9-1z"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+      };
+      const PICK = [
+        [/anfrage|nachricht|chat|\bdm\b|kommentar|frage/i, "message"], [/anruf|telefon|call|whatsapp/i, "phone"],
+        [/team|mitarbeiter|leute|gruppe/i, "users"], [/kund|mensch|person|^du$|^ich$|chef|inhaber|käufer|lead/i, "person"],
+        [/termin|kalender|woche|datum/i, "calendar"], [/abschluss|deal|vertrag|fertig|erledigt|zusage|check|^ja$/i, "check"],
+        [/€|euro|geld|umsatz|preis|gewinn|cash|bezahl|rechnung|honorar|einnahm/i, "euro"], [/wachs|reichweite|zahlen|statistik|skal|ergebnis|chart/i, "chart"],
+        [/haus|immobil|firma|betrieb|büro|laden|shop/i, "house"], [/werbung|anzeige|\bads\b|marketing|kampagne/i, "megaphone"],
+        [/social|insta|tiktok|like|follower|fans|community/i, "heart"], [/video|reel|content|film|youtube|clip/i, "video"],
+        [/website|web|online|google|seo|internet/i, "globe"], [/mail|newsletter/i, "mail"], [/bewertung|empfehlung|review|stern|qualität|marke/i, "star"],
+        [/zeit|stunde|schnell|minute/i, "clock"], [/ziel|fokus|strategie|plan/i, "target"], [/system|automat|prozess|ablauf/i, "gear"],
+      ];
+      const iconFor = (s) => { for (const [re, k] of PICK) if (re.test(s)) return ICONS[k]; return null; };
+
+      // ---- geometry (all in % of the short side)
+      const C = [0.5 * W, 0.44 * H];
+      const R = (LAND ? 0.25 : 0.23) * S, R2 = (LAND ? 0.37 : 0.36) * S;
+      const RB = (LAND ? 0.052 : 0.05) * S, RC = 0.082 * S, RC2 = 0.102 * S;
+      const SW = 0.003 * S, SWT = 0.0024 * S, GAP = 0.016 * S;
+      root.style.setProperty("--ly", ((C[1] / H) * 100).toFixed(1) + "%");
+      document.getElementById("lo-pun").style.transformOrigin = C[0] + "px " + C[1] + "px";
+      const stage = document.getElementById("lo-stage");
+      stage.setAttribute("width", W); stage.setAttribute("height", H); stage.setAttribute("viewBox", "0 0 " + W + " " + H);
+      const circ = (r) => "M" + C[0] + " " + (C[1] - r) + "A" + r + " " + r + " 0 1 1 " + C[0] + " " + (C[1] + r) + "A" + r + " " + r + " 0 1 1 " + C[0] + " " + (C[1] - r);
+      // orbit ring (dashed) revealed through a solid mask stroke that draws clockwise from 12 o'clock
+      const ring = document.getElementById("lo-ring"), outer = document.getElementById("lo-outer");
+      [[ring, R], [outer, R2]].forEach(([el, r]) => { el.setAttribute("cx", C[0]); el.setAttribute("cy", C[1]); el.setAttribute("r", r); });
+      [ring, outer].forEach((el) => el.setAttribute("stroke", INK));
+      ring.setAttribute("stroke-width", SWT); ring.setAttribute("stroke-dasharray", 0.014 * S + " " + 0.009 * S);
+      outer.setAttribute("stroke-width", 0.004 * S); outer.setAttribute("stroke-dasharray", "0.01 " + 0.017 * S);
+      const m1 = document.getElementById("lo-m1p"), m2 = document.getElementById("lo-m2p");
+      m1.setAttribute("d", circ(R)); m1.setAttribute("stroke-width", 0.03 * S);
+      m2.setAttribute("d", circ(R2)); m2.setAttribute("stroke-width", 0.03 * S);
+      const L1 = 2 * Math.PI * R, L2 = 2 * Math.PI * R2;
+      const sats = [0, 1].map((k) => { const el = document.getElementById("lo-sat" + k); el.setAttribute("r", (k ? 0.0045 : 0.006) * S); el.setAttribute("fill", INK); return el; });
+      const spoke = document.getElementById("lo-spoke"), run = document.getElementById("lo-run"), runh = document.getElementById("lo-runh");
+      spoke.setAttribute("stroke", ACC); spoke.setAttribute("stroke-width", SWT);
+      run.setAttribute("r", 0.007 * S); run.setAttribute("fill", mix(INK, ACC, 0.9));
+      runh.setAttribute("r", 0.02 * S); runh.setAttribute("fill", ACC);
+      document.getElementById("lo-softb").setAttribute("stdDeviation", 0.008 * S);
+
+      // ---- centre: double ring with a short word, or a line person when the word is empty
+      const ctr = document.getElementById("lo-ctr"), cb = 2 * (RC2 + 0.02 * S);
+      ctr.style.cssText = "width:" + cb + "px;height:" + cb + "px;left:" + (C[0] - cb / 2) + "px;top:" + (C[1] - cb / 2) + "px;";
+      const pIc = 1.0 * RC;
+      ctr.innerHTML =
+        '<svg width="' + cb + '" height="' + cb + '" viewBox="' + -cb / 2 + " " + -cb / 2 + " " + cb + " " + cb + '">' +
+        '<circle r="' + RC2 + '" fill="none" stroke="' + INK + '" stroke-opacity="0.55" stroke-width="' + SWT + '"/>' +
+        '<circle r="' + RC + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="' + SW + '"/>' +
+        (center ? "" : '<g transform="translate(' + -pIc / 2 + " " + -pIc / 2 + ") scale(" + pIc / 24 + ')" fill="none" stroke="' + INK + '" stroke-width="' + (SW * 24) / pIc + '" stroke-linecap="round" stroke-linejoin="round">' + ICONS.person + "</g>") +
+        "</svg>" + (center ? '<div class="word" id="lo-word">' + esc(center) + "</div>" : "");
+      if (center) document.getElementById("lo-word").style.fontSize = Math.min(0.06 * S, (2 * RC * 0.74) / (center.length * 0.74)) + "px";
+
+      // ---- badges: black discs with a grey rim that mask the orbit, line icon inside; labels ride along outside
+      const badgesEl = document.getElementById("lo-badges"), labelsEl = document.getElementById("lo-labels");
+      const bb = 2 * RB + 0.04 * S, icS = RB * 0.95;
+      const maxLW = Math.max(0.12 * W, Math.min(0.3 * W, W / 2 - (R + RB + GAP) - 0.04 * W));
+      const B = items.map((it, i) => {
+        const w = document.createElement("div");
+        w.className = "bw"; w.id = "lo-bw" + i;
+        w.style.width = w.style.height = bb + "px";
+        const ic = iconFor(it.label);
+        const hi = i === HI;
+        w.innerHTML =
+          (hi ? '<div class="glow" id="lo-glow" style="width:' + 5 * RB + "px;height:" + 5 * RB + "px;background:radial-gradient(circle, " + ACC + "66 0%, " + ACC + '00 65%)"></div>' : "") +
+          '<div class="bi" id="lo-bi' + i + '"><svg width="' + bb + '" height="' + bb + '" viewBox="' + -bb / 2 + " " + -bb / 2 + " " + bb + " " + bb + '">' +
+          '<circle id="lo-rim' + i + '" r="' + RB + '" fill="' + BG + '" stroke="' + mix(INK, BG, 0.42) + '" stroke-width="' + SW + '"/>' +
+          (ic
+            ? '<g id="lo-ic' + i + '" transform="translate(' + -icS / 2 + " " + -icS / 2 + ") scale(" + icS / 24 + ')" fill="none" stroke="' + INK + '" stroke-width="' + (SW * 24) / icS + '" stroke-linecap="round" stroke-linejoin="round">' + ic + "</g>"
+            : '<text id="lo-ic' + i + '" text-anchor="middle" dominant-baseline="central" fill="' + INK + '" style="font:900 ' + RB * 0.9 + 'px Montserrat,sans-serif">' + esc((it.label[0] || "•").toUpperCase()) + "</text>") +
+          "</svg></div>" +
+          (hi ? '<div class="pulse" id="lo-pulse" style="width:' + 2 * RB + "px;height:" + 2 * RB + "px;margin:" + -RB + "px 0 0 " + -RB + "px;border:" + SW + "px solid " + ACC + '"></div>' : "");
+        badgesEl.appendChild(w);
+        const lb = document.createElement("div");
+        lb.className = "lbl"; lb.id = "lo-l" + i;
+        lb.innerHTML = '<span class="lt" id="lo-lt' + i + '">' + esc(it.label) + "</span>";
+        const fs = (LAND ? 0.03 : 0.032) * S, est = it.label.length * 0.6 * fs;
+        if (est > maxLW) lb.style.fontSize = Math.max(0.022 * S, (fs * maxLW) / est) + "px";
+        labelsEl.appendChild(lb);
+        return { w, lb, base: -90 + (i * 360) / N, ic: !!ic };
+      });
+
+      // ---- ambient dust (behind) and burst particles (front)
+      const dust = document.getElementById("lo-dust"), DOTS = [];
+      for (let k = 0; k < 60; k++) {
+        const d = document.createElement("div");
+        d.className = "dot"; d.id = "lo-d" + k;
+        const sz = (0.002 + rnd() * 0.0026) * S;
+        d.style.width = d.style.height = sz + "px";
+        d.style.opacity = (0.08 + rnd() * 0.2).toFixed(2);
+        dust.appendChild(d);
+        DOTS.push({ el: d, x: rnd() * W * 1.1 - 0.05 * W, y: rnd() * H, vx: (0.004 + rnd() * 0.01) * S * (rnd() < 0.5 ? -1 : 1), vy: -(0.003 + rnd() * 0.009) * S, ph: rnd() * 6.28, am: (0.002 + rnd() * 0.004) * S });
+      }
+      const partsEl = document.getElementById("lo-parts"), PARTS = [];
+      for (let k = 0; k < 18; k++) {
+        const el = document.createElement("div");
+        el.className = "pt"; el.id = "lo-pt" + k;
+        const big = k % 6 === 0, acc = k % 3 === 1;
+        const sz = (big ? 0.022 + rnd() * 0.012 : 0.006 + rnd() * 0.007) * S;
+        el.style.width = el.style.height = sz + "px";
+        el.style.marginLeft = el.style.marginTop = -sz / 2 + "px";
+        el.style.background = acc ? ACC : INK;
+        if (big) el.style.filter = "blur(" + (0.006 * S).toFixed(1) + "px)";
+        partsEl.appendChild(el);
+        PARTS.push({ el, a: rad(rnd() * 360), d: (0.22 + rnd() * 0.3) * S * (big ? 1.5 : 1), fall: (0.01 + rnd() * 0.03) * S, op: big ? 0.35 : 0.85 });
+      }
+
+      // ---- motion
+      const TAU = 10 * F;
+      const orbitA = (t) => (t < TAU ? 30 * t + 20 * TAU * (1 - Math.pow(1 - t / TAU, 3)) : 30 * t + 20 * TAU);
+      const spk = { v: 0 };
+      function render(t) {
+        const A = orbitA(t);
+        ring.setAttribute("stroke-dashoffset", (-rad(A) * R).toFixed(1));
+        outer.setAttribute("stroke-dashoffset", (rad(9 * t) * R2).toFixed(1));
+        sats.forEach((el, k) => { const a = rad(-14 * t + (k ? 150 : -30)); el.setAttribute("cx", C[0] + R2 * Math.cos(a)); el.setAttribute("cy", C[1] + R2 * Math.sin(a)); });
+        B.forEach((b, i) => {
+          const a = rad(b.base + A), cx = Math.cos(a), sy = Math.sin(a);
+          const x = C[0] + R * cx, y = C[1] + R * sy;
+          b.w.style.transform = "translate(" + (x - bb / 2).toFixed(1) + "px," + (y - bb / 2).toFixed(1) + "px)";
+          const lx = x + (RB + GAP) * cx, ly = y + (RB + GAP) * sy;
+          b.lb.style.transform = "translate(" + lx.toFixed(1) + "px," + ly.toFixed(1) + "px) translate(" + (-50 + 50 * cx).toFixed(1) + "%," + (-50 + 50 * sy).toFixed(1) + "%)";
+          if (i === HI) {
+            const r0 = RC2 + GAP * 0.6, r1 = R - RB - GAP * 0.6, len = r1 - r0;
+            spoke.setAttribute("x1", C[0] + r0 * cx); spoke.setAttribute("y1", C[1] + r0 * sy);
+            spoke.setAttribute("x2", C[0] + r1 * cx); spoke.setAttribute("y2", C[1] + r1 * sy);
+            spoke.setAttribute("stroke-dasharray", len + " " + len);
+            spoke.setAttribute("stroke-dashoffset", (len * (1 - spk.v)).toFixed(1));
+            // a light runs out along the spoke every 0.7 s once it stands
+            const t0 = hiAt + 0.3;
+            let vis = 0, u = 0;
+            if (t >= t0) { const lt = (t - t0) % 0.7; if (lt < 0.4) { u = lt / 0.4; u = u * u * (3 - 2 * u); vis = Math.min(1, (1 - u) * 4, u * 6); } }
+            const rr = r0 + len * u;
+            [run, runh].forEach((el) => { el.setAttribute("cx", C[0] + rr * cx); el.setAttribute("cy", C[1] + rr * sy); });
+            run.setAttribute("opacity", (vis * spk.v).toFixed(3)); runh.setAttribute("opacity", (0.6 * vis * spk.v).toFixed(3));
+          }
+        });
+        DOTS.forEach((d) => {
+          const x = d.x + d.vx * t + Math.sin(d.ph + t * 1.3) * d.am, y = d.y + d.vy * t + Math.cos(d.ph + t) * d.am;
+          d.el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+        });
+        const bt = t - hiAt;
+        PARTS.forEach((p) => {
+          if (bt < 0) { p.el.style.opacity = 0; return; }
+          const k = 1 - Math.exp(-bt * 5.5), r = RC * 0.8 + p.d * k;
+          const x = C[0] + r * Math.cos(p.a), y = C[1] + r * Math.sin(p.a) + p.fall * bt * bt * 6;
+          p.el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+          p.el.style.opacity = (p.op * Math.max(0, Math.min(1, bt / (2 * F)) * (1 - bt / 1.5))).toFixed(3);
+        });
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      render(0);
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", immediateRender: false, onUpdate: () => render(clock.t) }, 0);
+      const blurPx = (k) => "blur(" + (k * S).toFixed(1) + "px)";
+      // ---- kinetic type (2026-11-17, "mehr Kinetic Type"): words fly in one by one, the hero lands with a scale punch
+      const kU = Math.min(window.innerWidth, window.innerHeight) / 100;
+      const kwIn = (sel, at) => {
+        const el = document.querySelector(sel);
+        if (!el || !el.textContent.trim()) return [];
+        el.innerHTML = el.textContent.split(/(\s+)/).map((w) => (!w ? "" : /^\s+$/.test(w) ? w : '<span class="kw">' + esc(w) + "</span>")).join("");
+        const s = [...el.querySelectorAll(".kw")];
+        gsap.set(s, { transformPerspective: 60 * kU, transformOrigin: "50% 100%" });
+        tl.fromTo(s, { opacity: 0, yPercent: 60, rotationX: 70, filter: "blur(" + (0.75 * kU).toFixed(1) + "px)" }, { opacity: 1, yPercent: 0, rotationX: 0, filter: "blur(0px)", duration: 7 * F, ease: "power3.out", stagger: 2.5 * F }, at);
+        return s;
+      };
+      const punch = (sel, at) => tl.fromTo(sel, { scale: 1.12 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, at);
+      // ---- camera rig (2026-11-17, "mehr Kamerabewegungen"): a keyframed 3D path on the camera layer, all derived from t.
+      // angled start -> expo.out to frontal -> power3.inOut zoom in on the key element -> hold -> expo.out back out ->
+      // sine.inOut drift to a second angle. `cam` 0-3 picks the path, `mir` mirrors it so each scene flies its own way.
+      const camRig = (o) => {
+        const bp = o.bp, cW = o.W, cH = o.H, D = o.DUR, m = o.mir ? -1 : 1, PULL = o.pull ?? 0.4;
+        let ZM = o.zoom ?? 1.38;
+        root.style.perspective = (1.1 * Math.max(cW, cH)).toFixed(0) + "px";
+        root.style.perspectiveOrigin = "50% 50%";
+        bp.style.transformOrigin = "50% 50%";
+        const k = V.cam != null && V.cam !== "" && isFinite(Number(V.cam)) ? Math.abs(Math.round(Number(V.cam))) % 4 : o.def;
+        const [A, B] = [
+          [{ ry: -16, rx: 8, rz: 0, s: 1.16, x: 0.035, y: 0.01 }, { ry: 8, rx: -3, rz: 0, s: 1.05, x: -0.012, y: 0 }],
+          [{ ry: 14, rx: -7, rz: 1.5, s: 1.14, x: -0.03, y: -0.015 }, { ry: -7, rx: 4, rz: 0, s: 1.06, x: 0.01, y: 0.006 }],
+          [{ ry: -9, rx: 10, rz: -2, s: 1.2, x: 0.015, y: 0.04 }, { ry: 9, rx: -2, rz: 0.8, s: 1.05, x: -0.01, y: -0.006 }],
+          [{ ry: -18, rx: 6, rz: 2.5, s: 1.13, x: 0.045, y: -0.012 }, { ry: 10, rx: 3, rz: -1, s: 1.06, x: -0.016, y: 0.008 }],
+        ][k];
+        const xo = gsap.parseEase("expo.out"), p3 = gsap.parseEase("power3.inOut"), si = gsap.parseEase("sine.inOut");
+        const c01 = (v) => Math.max(0, Math.min(1, v)), mx = (a, b, p) => a + (b - a) * p;
+        const TI = Math.max(0.4, Math.min(0.65, o.key - 0.45)); // fly to frontal
+        const key = Math.max(TI + 0.3, Math.min(D - 0.75, o.key));
+        const z0 = Math.max(TI, key - 0.3), z1 = z0 + 0.45, h1 = z1 + 0.22; // zoom in 0.45 s, hold 0.22 s, out 0.6 s
+        const d0 = ZM > 1 ? h1 : key;
+        const fx = o.fx - cW / 2, fy = o.fy - cH / 2;
+        // the close-up never cuts the key element: zoom only as far as its box (`keep`) stays inside the frame / `lim`
+        if (o.keep && ZM > 1) {
+          const [x0, y0, x1, y1] = o.keep, lim = o.lim || [0.035 * cW, 0.035 * cH, 0.965 * cW, 0.965 * cH], ps = 1 + 0.008 * key;
+          const T = (v, f, c, z) => c + ps * (z * (v - c) + f * (1 - z - PULL));
+          const ok = (z) => T(x0, fx, cW / 2, z) >= lim[0] && T(x1, fx, cW / 2, z) <= lim[2] && T(y0, fy, cH / 2, z) >= lim[1] && T(y1, fy, cH / 2, z) <= lim[3];
+          while (ZM > 1.06 && !ok(ZM)) ZM -= 0.02;
+        }
+        const apply = (t) => {
+          const pi = xo(c01(t / TI)), pd = si(c01((t - d0) / Math.max(0.3, D - d0))), q = {};
+          for (const n in A) q[n] = mx(mx(A[n], n === "s" ? 1 : 0, pi), B[n], pd);
+          q.s *= 1 + 0.008 * t;
+          // zoom about the key element, which also slides PULL of the way to the frame centre
+          const a = ZM > 1 && t > z0 ? (t < z1 ? p3((t - z0) / 0.45) : t < h1 ? 1 : 1 - xo(c01((t - h1) / 0.6))) : 0;
+          const sz = 1 + (ZM - 1) * a, tx = fx * (1 - sz - a * PULL), ty = fy * (1 - sz - a * PULL);
+          bp.style.transform = "translate3d(" + (m * q.x * cW).toFixed(1) + "px," + (q.y * cH).toFixed(1) + "px,0) rotateX(" + q.rx.toFixed(3) + "deg) rotateY(" + (m * q.ry).toFixed(3) + "deg) rotateZ(" + (m * q.rz).toFixed(3) + "deg) scale(" + q.s.toFixed(4) + ") translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + sz.toFixed(4) + ")";
+        };
+        apply(0);
+        const cs = { t: 0 };
+        tl.fromTo(cs, { t: 0 }, { t: D, duration: D, ease: "none", immediateRender: false, onUpdate: () => apply(cs.t) }, 0);
+        return { key, z0, z1, h1 };
+      };
+      // camera: 3D path with the zoom on the highlighted badge (where it stands on the beat); punch; dim before the cut
+      const ha = rad(B[HI].base + orbitA(hiAt + 0.2));
+      // keep box: the badge where it stands on the beat plus its label on the outside
+      const hx0 = C[0] + R * Math.cos(ha), hy0 = C[1] + R * Math.sin(ha), lfs = (LAND ? 0.03 : 0.032) * S, lw = items[HI].label.length * 0.62 * lfs;
+      const llx = hx0 + (RB + GAP) * Math.cos(ha) - lw * (0.5 - 0.5 * Math.cos(ha)), lly = hy0 + (RB + GAP) * Math.sin(ha) - lfs * (0.5 - 0.5 * Math.sin(ha));
+      camRig({ bp: document.getElementById("lorbit-bp"), W, H, DUR, key: hiAt, fx: C[0] + 0.8 * R * Math.cos(ha), fy: C[1] + 0.8 * R * Math.sin(ha), def: 3, zoom: 1.34, pull: 0.45,
+        keep: [Math.min(hx0 - RB, llx), Math.min(hy0 - RB, lly), Math.max(hx0 + RB, llx + lw), Math.max(hy0 + RB, lly + lfs)] });
+      // centre pops like a hero word: back.out(2.6), 10 f, sharp after 5 f
+      tl.fromTo(ctr, { opacity: 0, scale: 0.14 }, { opacity: 1, scale: 1, duration: 10 * F, ease: "back.out(2.6)" }, 0);
+      tl.fromTo(ctr, { filter: blurPx(0.017) }, { filter: "blur(0px)", duration: 5 * F, ease: "power2.out" }, 0);
+      // rings draw on clockwise from 12 o'clock
+      tl.fromTo(m1, { strokeDasharray: L1 + " " + L1, strokeDashoffset: L1 }, { strokeDashoffset: 0, duration: 6 * F, ease: "power2.out" }, 0.2);
+      tl.fromTo(m2, { strokeDasharray: L2 + " " + L2, strokeDashoffset: L2 }, { strokeDashoffset: 0, duration: 9 * F, ease: "power2.out" }, 0.34);
+      tl.fromTo(sats, { opacity: 0 }, { opacity: 1, duration: 4 * F }, 0.5);
+      // badges pop onto the orbit (A3 small), labels blur in 3 f later
+      B.forEach((b, i) => {
+        const t0 = items[i].t;
+        tl.fromTo("#lo-bi" + i, { opacity: 0, scale: 0, filter: blurPx(0.014) }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 6 * F, ease: "back.out(1.7)" }, t0);
+        tl.fromTo(b.lb, { opacity: 0, filter: blurPx(0.012) }, { opacity: 1, filter: "blur(0px)", duration: 4 * F, ease: "power2.out" }, t0 + 3 * F);
+      });
+      // stack: label soft, italic with horizontal motion blur
+      const labW = kwIn("#lo-lab", 0.1);
+      kwIn("#lo-tit", Math.min(0.62, 0.1 + Math.max(2, labW.length) * 2.5 * F));
+      // highlight: slam (no overshoot), gold rim and icon, glow, pulse ring, spoke, burst, camera punch
+      const bi = "#lo-bi" + HI;
+      tl.fromTo(bi, { scale: 1.4 }, { scale: 1, duration: 4 * F, ease: "power3.in", immediateRender: false }, hiAt);
+      tl.to("#lo-rim" + HI, { attr: { stroke: ACC }, duration: 2 * F, ease: "none" }, hiAt);
+      tl.to("#lo-ic" + HI, { attr: B[HI].ic ? { stroke: ACC } : { fill: ACC }, duration: 2 * F, ease: "none" }, hiAt);
+      tl.to("#lo-l" + HI, { color: ACC, duration: 2 * F, ease: "none" }, hiAt);
+      punch("#lo-lt" + HI, hiAt + 3 * F);
+      tl.fromTo("#lo-glow", { opacity: 0 }, { opacity: 1, duration: 4 * F, ease: "power2.out" }, hiAt + 2 * F);
+      tl.fromTo("#lo-pulse", { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 2.4, duration: 16 * F, ease: "expo.out", immediateRender: false }, hiAt + 3 * F);
+      tl.set("#lo-pulse", { opacity: 0 }, 0);
+      tl.fromTo(spk, { v: 0 }, { v: 1, duration: 6 * F, ease: "power2.out", immediateRender: false }, hiAt + 2 * F);
+      tl.fromTo("#lo-pun", { scale: 1 }, { scale: 1.03, duration: F, ease: "none", immediateRender: false }, hiAt + 3 * F);
+      tl.to("#lo-pun", { scale: 1, duration: 5 * F, ease: "expo.out" }, hiAt + 4 * F);
+      // the other badges step back to 60 % so the gold one reads as the hero
+      B.forEach((b, i) => { if (i !== HI) tl.to("#lo-ic" + i, { opacity: 0.6, duration: 6 * F, ease: "none" }, hiAt + 4 * F); });
+      // exit: dim to 35 % over the last 8 frames
+      tl.to("#lorbit-bp", { opacity: 0.35, duration: 8 * F, ease: "none" }, DUR - 8 * F);
+      window.__timelines["lorbit"] = tl;
+    })();
+  </script>
+</template>

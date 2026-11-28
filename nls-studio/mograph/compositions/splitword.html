@@ -1,0 +1,116 @@
+<template>
+  <style>
+    #splitword { position: absolute; inset: 0; overflow: hidden; background: #0b0b0b; color: #f4f1ec; font-family: "Inter", sans-serif; }
+    #splitword.red { background: #5c0a10; }
+    #splitword.cream { background: #efe7da; color: #141210; }
+    #splitword .bp { position: absolute; inset: 0; transform-origin: 70% 50%; }
+    #splitword.win-right .bp { transform-origin: 30% 50%; }
+    #splitword .ghost { position: absolute; top: 50%; font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; font-size: 78vh; line-height: 1; opacity: 0.06; white-space: nowrap; }
+    #splitword .col { position: absolute; top: 50%; left: 55vw; right: 5vw; }
+    #splitword.win-right .col { left: 5vw; right: 55vw; }
+    #splitword .idx { font-family: "JetBrains Mono", monospace; font-size: 2.1vh; letter-spacing: 0.2em; opacity: 0.7; margin-bottom: 2.4vh; }
+    #splitword .idx b { color: var(--acc, #ff262b); font-weight: 700; }
+    #splitword .lead { font-size: 3.3vh; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; margin-bottom: 1.2vh; }
+    #splitword .key { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; font-size: 15vh; line-height: 0.98; letter-spacing: -0.015em; overflow: hidden; padding: 0 0.06em 0.12em 0; }
+    #splitword .key span { display: inline-block; }
+    #splitword .bar { height: 0.6vh; width: 9vw; background: var(--acc, #ff262b); transform-origin: 0 50%; margin-top: 2.6vh; }
+    #splitword .lines { position: absolute; inset: 0; pointer-events: none; }
+    #splitword .frame { position: absolute; left: 4vw; top: calc(50vh - 12.95vw); width: 46vw; height: 25.9vw; overflow: visible; }
+    #splitword.win-right .frame { left: 50vw; }
+    #splitword .frame rect { fill: none; stroke: var(--acc, #ff262b); stroke-width: 3; }
+    #splitword .tag { position: absolute; left: 4vw; top: calc(50vh - 12.95vw - 4.2vh); font-family: "JetBrains Mono", monospace; font-size: 1.9vh; letter-spacing: 0.18em; opacity: 0.85; }
+    #splitword.win-right .tag { left: 50vw; }
+    #splitword .tag i { display: inline-block; width: 1.1vh; height: 1.1vh; border-radius: 50%; background: var(--acc, #ff262b); margin-right: 0.8vh; font-style: normal; }
+    @media (orientation: portrait) {
+      #splitword .bp { transform-origin: 50% 75%; }
+      #splitword .col, #splitword.win-right .col { left: 8vw; right: 8vw; top: 72vh; }
+      #splitword .key { font-size: 7.4vh; }
+      #splitword .lead { font-size: 1.9vh; }
+      #splitword .idx { font-size: 1.3vh; }
+      #splitword .ghost { font-size: 40vh; top: 70vh; }
+      #splitword .frame, #splitword.win-right .frame { left: 8vw; top: 8vh; width: 84vw; height: 40vh; }
+      #splitword .tag, #splitword.win-right .tag { left: 8vw; top: 5.6vh; font-size: 1.2vh; }
+      #splitword .bar { width: 18vw; }
+    }
+  </style>
+  <div id="splitword" data-composition-id="splitword" data-width="1920" data-height="1080">
+    <div class="lines" id="sw-lines"></div>
+    <div class="bp" id="splitword-bp">
+      <div class="ghost" id="sw-ghost"></div>
+      <div class="col" id="sw-col">
+        <div class="idx" id="sw-idx"></div>
+        <div class="lead" id="sw-lead"></div>
+        <div class="key" id="sw-key"></div>
+        <div class="bar" id="sw-bar"></div>
+      </div>
+    </div>
+    <svg class="frame" id="sw-frame" preserveAspectRatio="none"><rect id="sw-rect" x="1.5" y="1.5" rx="22" ry="22"></rect></svg>
+    <div class="tag" id="sw-tag"><i></i>LIVE</div>
+  </div>
+  <script>
+    (function () {
+      // split screen (user 2026-11-16: "mach was komplett anderes"): the speaker stays in a rounded window that the
+      // worker lays into the frame drawn here; the other half is an editorial column. Camera like reference 16.39.52:
+      // the comp zooms out 112 % -> 100 % with a -2 deg tilt (power3.out), pushes in slowly, and punches through on exit.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.2, Number(V.dur ?? 2.2));
+      const root = document.getElementById("splitword-bp").parentNode; // the host div shares the id
+      const tone = ["black", "red", "cream"].includes(V.tone) ? V.tone : "black";
+      if (tone !== "black") root.classList.add(tone);
+      if (V.side === "right") root.classList.add("win-right");
+      const acc = tone === "red" ? "#ffffff" : /^#[0-9a-f]{6}$/i.test(V.accent || "") ? V.accent : "#ff262b";
+      root.style.setProperty("--acc", tone === "cream" ? "#c4141c" : acc);
+      const key = String(V.key ?? "Kunden").replace(/[.,!?;:]+$/, "");
+      document.getElementById("sw-key").innerHTML = [...key].map((c) => "<span>" + (c === " " ? "&nbsp;" : c.replace(/</g, "&lt;")) + "</span>").join("");
+      document.getElementById("sw-lead").textContent = String(V.lead ?? "");
+      document.getElementById("sw-idx").innerHTML = "<b>" + String(V.n ?? "01").replace(/</g, "") + "</b> / " + String(V.label ?? "Fokus").replace(/</g, "").toUpperCase();
+      document.getElementById("sw-ghost").textContent = key;
+      // long words get smaller so the column holds them
+      const kEl = document.getElementById("sw-key");
+      const LAND = window.innerWidth > window.innerHeight;
+      const max = LAND ? 9 : 11;
+      if (key.length > max) kEl.style.fontSize = (LAND ? 15 : 7.4) * max / key.length + "vh";
+      // the window frame, in px of the stage
+      const fr = document.getElementById("sw-frame");
+      const r = fr.getBoundingClientRect();
+      fr.setAttribute("viewBox", "0 0 " + r.width + " " + r.height);
+      const rect = document.getElementById("sw-rect");
+      rect.setAttribute("width", Math.max(1, r.width - 3));
+      rect.setAttribute("height", Math.max(1, r.height - 3));
+      const per = 2 * (r.width + r.height);
+      // hairlines across the ground, three speeds (parallax)
+      const lines = document.getElementById("sw-lines");
+      const ink = tone === "cream" ? "rgba(0,0,0," : "rgba(255,255,255,";
+      const ls = [0.04, 0.07, 0.11].map((sp, i) => {
+        const L = document.createElement("div");
+        L.style.cssText = "position:absolute;inset:-10%;";
+        for (let k = 0; k < 5; k++) {
+          const m = document.createElement("div");
+          m.style.cssText = "position:absolute;left:" + (k * 23 + i * 7) % 100 + "%;top:0;bottom:0;width:1px;background:" + ink + (0.05 + i * 0.02) + ")";
+          L.appendChild(m);
+        }
+        lines.appendChild(L);
+        return [L, sp];
+      });
+      const tl = gsap.timeline({ paused: true });
+      const kt = Math.min(DUR - 0.7, Math.max(0.12, Number(V.keyAt ?? 0.35)));
+      // camera: zoom out with a tilt, slow push, punch through on exit
+      tl.fromTo("#splitword-bp", { scale: 1.12, rotation: 2, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.42, ease: "power3.out" }, 0);
+      tl.to("#splitword-bp", { scale: 1.04, duration: Math.max(0.2, DUR - 0.6), ease: "none" }, 0.42);
+      tl.to("#splitword-bp", { scale: 1.35, opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power3.in" }, DUR - 0.16);
+      ls.forEach(([L, sp]) => tl.fromTo(L, { x: sp * window.innerWidth }, { x: -sp * window.innerWidth, duration: DUR, ease: "none" }, 0));
+      tl.fromTo("#sw-ghost", { xPercent: 10 }, { xPercent: -25, duration: DUR, ease: "none" }, 0);
+      tl.set("#sw-ghost", { yPercent: -50 }, 0);
+      tl.set("#sw-col", { yPercent: -50 }, 0);
+      // the window frame draws itself as the speaker slides in
+      tl.fromTo(rect, { strokeDasharray: per, strokeDashoffset: per }, { strokeDashoffset: 0, duration: 0.36, ease: "power2.out" }, 0.08);
+      tl.fromTo("#sw-tag", { opacity: 0, y: 8 }, { opacity: 0.85, y: 0, duration: 4 / 30, ease: "power2.out" }, 0.3);
+      tl.fromTo("#sw-idx", { opacity: 0, x: -20 }, { opacity: 0.7, x: 0, duration: 5 / 30, ease: "power3.out" }, 0.1);
+      tl.fromTo("#sw-lead", { opacity: 0, y: 14 }, { opacity: 0.8, y: 0, duration: 5 / 30, ease: "power3.out" }, 0.16);
+      // the key word on its spoken word: letters rise out of a mask, a frame apart
+      tl.fromTo("#sw-key span", { yPercent: 105 }, { yPercent: 0, duration: 6 / 30, stagger: 1 / 30, ease: "expo.out" }, kt);
+      tl.fromTo("#sw-bar", { scaleX: 0 }, { scaleX: 1, duration: 7 / 30, ease: "power3.inOut" }, kt + 0.12);
+      window.__timelines["splitword"] = tl;
+    })();
+  </script>
+</template>

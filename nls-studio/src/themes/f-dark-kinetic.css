@@ -1,0 +1,195 @@
+/* ===========================================================================
+   Theme F — Dark Kinetic
+   ---------------------------------------------------------------------------
+   Quelle: die Komponentensammlung, die fuer das Hinterberger-Projekt vorgegeben
+   wurde (Sterling-Gate-Navigation, Section-with-Mockup, Stagger-Testimonials,
+   Warp-Background, Hover-Footer). Deren Palette ist hier auf die Kanon-Struktur
+   gebracht und durchgemessen.
+
+   Signatur: fast schwarzer Grund, ein einziges Blau, Glaskarten aus 4 % Weiss
+   mit 1px-Kante, grosse Bewegung. Das einzige Theme im Kanon, das dunkel
+   startet -- und das einzige, in dem Animation zur Aussage gehoert statt nur
+   zu begleiten.
+
+   Waehle das hier fuer: Betriebe, deren Produkt Licht, Glas, Metall oder
+   Technik ist. Auf dunklem Grund liest sich eine Glaskante als Glanz; auf
+   Creme wird sie grau.
+
+   NICHT mit einem anderen Theme mischen. E ist hell, warm und ruhig; F ist
+   dunkel, kuehl und laut. Zusammen ergeben sie nichts.
+
+   Die eine Korrektur an der Vorlage:
+
+     Weiss auf dem blauen Knopf misst 2,71:1 und faellt klar durch. Dunkle
+     Tinte auf demselben Blau schafft 7,06:1. Die gefuellte Flaeche traegt
+     deshalb IMMER die dunkle Tinte, nie Weiss -- dieselbe Regel, die Theme D
+     fuer sein Neon aufstellt. Ein zweites, dunkleres Blau nur fuer Knoepfe
+     waere die Alternative gewesen und haette die Palette verdoppelt.
+
+   Nicht korrigiert, weil gemessen in Ordnung: #868f97 als Sekundaertext
+   erreicht auf dem Grund 5,83:1. Auf hellem Grund waere derselbe Wert zu
+   schwach -- der Kanon fuehrt ihn dort als bekannte Kollision.
+   =========================================================================== */
+
+@theme {
+  /* ── FLAECHE ─────────────────────────────────────────────── */
+  --color-ground: oklch(0.169 0.004 286);       /* #0F0F11  Hauptflaeche */
+  --color-ground-deep: oklch(0 0 0);            /* #000000  randlose Baender */
+  --color-ground-alt: oklch(0.21 0.006 285.9);  /* #18181B  abgesetzte Flaechen */
+  --color-ground-card: oklch(0.274 0.005 286);  /* #27272A  Karten ohne Transparenz */
+
+  /* ── TINTE ───────────────────────────────────────────────── */
+  --color-ink-000: oklch(1 0 89.9);            /* #FFFFFF  21.00:1  Ueberschriften */
+  --color-ink-100: oklch(0.901 0.004 286.3);   /* #DEDEE1  14.26:1  Lc 86.4  Fliesstext */
+  /* Die Vorlage setzt hier #868F97. Das misst 5,83:1 nach WCAG und besteht
+     damit scheinbar -- aber nur Lc 43,1 nach APCA, und der Kanon verlangt
+     beide. Auf dunklem Grund laufen die zwei Metriken weit auseinander: WCAG
+     belohnt Helligkeitsabstand, APCA bestraft duenne helle Schrift auf
+     Schwarz. Angehoben, bis beide halten. */
+  --color-ink-300: oklch(0.794 0.016 248);     /* #B4BDC6  10.06:1  Lc 65.8
+                                                  hellster zulaessiger Kleintext */
+
+  /* ── AKZENT ──────────────────────────────────────────────── */
+  /* Zwei Werte, und die Trennung ist wichtig.
+
+     Das Blau der Vorlage (#3CA2FA) sieht auf Schwarz gut aus, faellt als Text
+     aber mit Lc 49,3 durch -- und als Fuellung mit dunkler Beschriftung mit
+     Lc 51,3 ebenfalls. Es bleibt deshalb als reine Grafikfarbe: Linien,
+     Schimmer, Strahlen, dekorative Konturen. Nie hinter oder neben einem
+     Buchstaben.
+
+     Fuer alles, was beschriftet ist, steht das hellere Blau bereit. Dieselbe
+     Aufteilung, die Theme B mit der Koralle faehrt. */
+  --color-accent: oklch(0.791 0.11 243.3);       /* #7AC3FC  10.07:1  Lc 66.0 als Text,
+                                                    Lc 67.3 als Fuellung mit dunkler Tinte */
+  --color-accent-glow: oklch(0.695 0.159 248.6); /* #3CA2FA  NICHT-TEXT: Grafik, Schimmer */
+  --color-accent-dim: oklch(0.559 0.131 249);    /* #2978BD  NICHT-TEXT: Verlaufsende */
+  --color-accent-wash: oklch(0.3 0.059 247.5);   /* #12304A  NICHT-TEXT: blasse Flaeche */
+
+  /* ── ZUSTAND ─────────────────────────────────────────────── */
+  /* Für App-Oberflächen (NLS Studio, 2026-11-06): drei Zustände mit fester
+     Bedeutung, übernommen aus Theme H und dort gemessen auf #171B21. Auf dem
+     dunkleren Grund hier liegt der Kontrast noch höher. Die -text-Werte tragen
+     Schrift, die übrigen nur Flächen und Marken. Kein zweiter Akzent: das Blau
+     bleibt die einzige Farbe ohne Bedeutung. */
+  --color-ok: oklch(0.692 0.115 161.9);          /* #4FB286  NICHT-TEXT: Fuellung */
+  --color-ok-text: oklch(0.755 0.115 162.0);     /* #64C699  Text */
+  --color-warn-text: oklch(0.795 0.143 83.5);    /* #E8B33C  Text */
+  --color-alert: oklch(0.619 0.169 25.0);        /* #D9534F  NICHT-TEXT: Fuellung */
+  --color-alert-text: oklch(0.781 0.127 25.0);   /* #FF968E  Text */
+
+  /* ── STRUKTUR ────────────────────────────────────────────── */
+  /* Kanten auf dunklem Grund sind Weiss mit wenig Deckkraft, nicht Grau --
+     so bleiben sie ueber Fotos und ueber Flaechen gleich sichtbar.
+
+     Bewusst in rgb() statt oklch(): ein Token mit Alpha hat keinen einzelnen
+     Hexwert, gegen den der Pruefer round-trippen koennte, und wuerde dort als
+     "kein Hex-Kommentar" auflaufen. Deckkraftwerte sind ausserdem keine
+     Kontrastvertraege -- sie liegen ueber wechselndem Grund. */
+  --color-line-100: rgb(255 255 255 / 0.08);
+  --color-line-200: rgb(255 255 255 / 0.14);
+  --color-line-300: rgb(255 255 255 / 0.24);
+
+  --color-glass: rgb(255 255 255 / 0.04); /* die Karten der Vorlage */
+
+  /* ── SCHRIFT ─────────────────────────────────────────────── */
+  --font-display: "Onest Variable", "Onest", system-ui, -apple-system, sans-serif;
+  --font-body: "Onest Variable", "Onest", system-ui, -apple-system, sans-serif;
+  --font-mono: "ABC Diatype Mono", "IBM Plex Mono", ui-monospace, monospace;
+  --font-weight-display: 600;
+
+  /* ── FORM ────────────────────────────────────────────────── */
+  --radius-card: 1rem;      /* 16px */
+  --radius-media: 2rem;     /* 32px — die Mockup-Karten der Vorlage */
+  --radius-section: 1.5rem; /* 24px */
+  --radius-pill: 9999px;
+
+  --spacing-section: 7.5rem; /* 120px */
+
+  /* ── ERHEBUNG ────────────────────────────────────────────── */
+  /* Auf schwarzem Grund traegt ein schwarzer Schatten nichts. Tiefe entsteht
+     hier ueber einen hellen Innenrand -- die Stufen bleiben trotzdem
+     gestaffelt, wie der Kanon es verlangt. */
+  --shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 8px rgb(0 0 0 / 0.4);
+  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 4px 16px rgb(0 0 0 / 0.5),
+    0 16px 40px rgb(0 0 0 / 0.4);
+  --shadow-xl: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 8px 24px rgb(0 0 0 / 0.55),
+    0 32px 64px rgb(0 0 0 / 0.45);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-ground);
+    color: var(--color-ink-100);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-display);
+    color: var(--color-ink-000);
+    letter-spacing: -0.02em;
+    line-height: 1.06;
+  }
+
+  /* Auf dunklem Grund muss der Fokusring hell sein, sonst verschwindet er. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility eyebrow {
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+/* Die Glaskarte der Vorlage: 4 % Weiss plus Kante. Kein backdrop-filter in der
+   Grundform -- der kostet auf langen Seiten mit vielen Karten spuerbar
+   Leistung, und wer ihn braucht, setzt ihn punktuell dazu. */
+@utility glass-card {
+  background-color: var(--color-glass);
+  border: 1px solid var(--color-line-100);
+  border-radius: var(--radius-media);
+}
+
+/* Gefuellter Knopf: dunkle Tinte auf Blau. Weiss waere 2,71:1. */
+@utility cta-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  color: var(--color-ground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--duration-feedback) var(--ease-out-quick);
+}
+
+@utility cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.5rem;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-ink-000);
+  border: 1px solid var(--color-line-200);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color var(--duration-feedback) var(--ease-out-quick);
+}

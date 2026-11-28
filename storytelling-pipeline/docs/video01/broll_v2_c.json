@@ -1,0 +1,132 @@
+{
+ "edl_spec": "docs/video01/edl_spec.json",
+ "out": "work/v01",
+ "clips": [
+  {
+   "name": "night_laptop_a",
+   "src": "material/raw/IMG_4211.MOV",
+   "ss": 1.0,
+   "dur": 2.4,
+   "sat": 0.2
+  },
+  {
+   "name": "dubai_pan",
+   "src": "material/raw/IMG_4450.MOV",
+   "ss": 71.6,
+   "dur": 2.0,
+   "sat": 0.42
+  },
+  {
+   "name": "scroll",
+   "src": "stock/q_scroll.mp4",
+   "ss": 1.0,
+   "dur": 1.8,
+   "bw": true
+  },
+  {
+   "name": "uhr_a",
+   "src": "stock/q_uhr.mp4",
+   "ss": 1.0,
+   "dur": 2.4,
+   "bw": true
+  },
+  {
+   "name": "kalender",
+   "src": "stock/q_seiten.mp4",
+   "ss": 1.0,
+   "dur": 1.4,
+   "bw": true
+  },
+  {
+   "name": "stativ",
+   "src": "stock/q_stativ.mp4",
+   "ss": 1.0,
+   "dur": 2.0,
+   "sat": 0.42
+  },
+  {
+   "name": "telefon",
+   "src": "stock/q_telefon.mp4",
+   "ss": 1.0,
+   "dur": 2.3,
+   "sat": 0.75
+  },
+  {
+   "name": "handy",
+   "src": "stock/q_handy.mp4",
+   "ss": 1.0,
+   "dur": 2.1,
+   "sat": 0.75
+  },
+  {
+   "name": "allein",
+   "src": "stock/q_haende.mp4",
+   "ss": 1.0,
+   "dur": 2.3,
+   "sat": 0.75
+  },
+  {
+   "name": "night_phone",
+   "src": "material/raw/IMG_4213.MOV",
+   "ss": 48.5,
+   "dur": 3.3,
+   "sat": 0.2
+  },
+  {
+   "name": "birne",
+   "src": "stock/q_birne.mp4",
+   "ss": 1.0,
+   "dur": 1.6,
+   "sat": 0.75
+  },
+  {
+   "name": "uhr_b",
+   "src": "stock/q_uhr.mp4",
+   "ss": 5.0,
+   "dur": 3.0,
+   "bw": true
+  },
+  {
+   "name": "gang",
+   "src": "stock/q_gang.mp4",
+   "ss": 1.0,
+   "dur": 3.1,
+   "sat": 0.42
+  },
+  {
+   "name": "menge",
+   "src": "stock/q_menge.mp4",
+   "ss": 1.0,
+   "dur": 2.4,
+   "bw": true
+  },
+  {
+   "name": "stand_b",
+   "src": "material/raw/IMG_4456.MOV",
+   "ss": 50.0,
+   "dur": 3.1,
+   "sat": 0.42
+  },
+  {
+   "name": "dubai_stand",
+   "src": "material/raw/IMG_4456.MOV",
+   "ss": 44.0,
+   "dur": 2.3,
+   "sat": 0.42
+  },
+  {
+   "name": "dubai_view",
+   "src": "material/raw/IMG_4456.MOV",
+   "ss": 2.0,
+   "dur": 1.6,
+   "sat": 0.42
+  },
+  {
+   "name": "money_b",
+   "src": "material/NLS Edit vorlagen/IMG_4276.MOV",
+   "ss": 4.0,
+   "dur": 2.2,
+   "sat": 0.35
+  }
+ ]
+}

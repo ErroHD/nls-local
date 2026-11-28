@@ -1,0 +1,63 @@
+import path from 'node:path'
+import { ensureModels, VAD_MODEL, WHISPER_MODEL } from './analyze/models'
+import type { AnalyzeDeps, MediaDeps } from './analyze/run'
+import { detectSilence } from './analyze/silence'
+import { transcribe } from './analyze/transcribe'
+import { createLibrary } from './drive/library'
+import { parseLocalDirs } from './drive/localLibrary'
+import { createHub } from './jobs/hub'
+import { createQueue } from './jobs/queue'
+import { canDecode, probe } from './media/probe'
+import { stillPath } from './media/still'
+import { ensureDirs, makeDirs, type Dirs } from './paths'
+import { createStore } from './projects/store'
+import { detectEncoder } from './render/encoder'
+import { assertDiskSpace, freeBytes, MIN_FREE_BYTES } from './system/disk'
+import { sweepStale } from './system/sweep'
+
+const NOISE_DB = -35
+const DISK_EVERY_MS = 15_000
+
+export async function createContext(dirs: Dirs = makeDirs()) {
+  await ensureDirs(dirs)
+  // a second Studio on the same STUDIO_ROOT may be downloading right now: leave its fresh .part files alone
+  await sweepStale(dirs, { partMinAgeMs: process.env.STUDIO_INSTANCE ? 30 * 60_000 : 0 })
+  const hub = createHub()
+  const library = createLibrary(
+    dirs,
+    // Stock clips are local from the start and never download, so they never raise this event.
+    { onLocal: (it) => it.folder !== 'stock' && hub.send({ type: 'download', id: it.id, folder: it.folder, local: it.local }) },
+    fetch,
+    { reserve: (bytes) => assertDiskSpace(dirs.root, MIN_FREE_BYTES + bytes), localDirs: parseLocalDirs(process.env.STUDIO_LOCAL_LIBRARY) },
+  )
+  const store = createStore(dirs.projects)
+  const queue = createQueue((job) => hub.send({ type: 'job', job }))
+  const encoder = await detectEncoder()
+  const media: MediaDeps = {
+    item: library.get,
+    pathOf: library.pathOf,
+    probe,
+    canDecode,
+    still: (file) => stillPath(file, path.join(dirs.cache, 'stills')),
+  }
+  const analyzeDeps: AnalyzeDeps = {
+    ...media,
+    transcribe: (file, duration, onProgress) =>
+      transcribe(file, {
+        cacheDir: dirs.transcripts,
+        modelPath: path.join(dirs.models, WHISPER_MODEL.file),
+        vadPath: path.join(dirs.models, VAD_MODEL.file),
+        duration,
+        onProgress,
+      }),
+    detectSilence: (file, duration, minSilence) => detectSilence(file, duration, { noiseDb: NOISE_DB, minSilence }),
+    ensureModels: (onProgress) => ensureModels(dirs.models, onProgress),
+  }
+  const diskTimer = setInterval(() => {
+    if (hub.size()) void freeBytes(dirs.root).then((free) => hub.send({ type: 'disk', free }))
+  }, DISK_EVERY_MS)
+  diskTimer.unref()
+  return { dirs, hub, library, store, queue, encoder, media, analyzeDeps }
+}
+
+export type AppContext = Awaited<ReturnType<typeof createContext>>

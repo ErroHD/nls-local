@@ -1,0 +1,93 @@
+/* ===========================================================================
+   Edge fade — make chrome legible over full-bleed media
+   ---------------------------------------------------------------------------
+   Two distinct devices, one API. Both are decorative overlays: always
+   pointer-events: none, always aria-hidden, never a focus target.
+
+     .edge-wash   an opaque-to-transparent colour wash. Cheap. Use when the
+                  media behind is busy and the chrome is dark-on-light.
+     .edge-blur   a masked backdrop-filter. Preserves the image's colour and
+                  motion while killing its detail. Use when you want the video
+                  to stay visible through the chrome.
+
+   Both take:
+     --edge-size    how far the effect reaches      (default 40%)
+     --edge-from    which edge it starts at         (default top)
+   .edge-wash also takes:
+     --edge-color   the wash colour                 (default white)
+
+   Examples, both from real hero specs:
+
+     top white wash over the nav, 687px tall
+       <div class="edge-wash" style="--edge-from: top; --edge-size: 687px"></div>
+
+     bottom blur that dissolves by mid-screen
+       <div class="edge-blur" style="--edge-from: bottom; --edge-size: 45%"></div>
+   =========================================================================== */
+
+@layer components {
+  .edge-wash,
+  .edge-blur {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* -------------------------------------------------------------------------
+     Wash — colour gradient, no filter
+     ------------------------------------------------------------------------- */
+  .edge-wash {
+    /* `to bottom` when starting from the top: opaque at the edge, clear inward. */
+    background: linear-gradient(
+      to var(--edge-to, bottom),
+      var(--edge-color, rgb(255 255 255 / 1)) 0%,
+      transparent 100%
+    );
+  }
+
+  .edge-wash:where([style*="--edge-from: top"]) {
+    --edge-to: bottom;
+    inset: 0 0 auto 0;
+    height: var(--edge-size, 40%);
+  }
+  .edge-wash:where([style*="--edge-from: bottom"]) {
+    --edge-to: top;
+    inset: auto 0 0 0;
+    height: var(--edge-size, 40%);
+  }
+
+  /* -------------------------------------------------------------------------
+     Blur — masked backdrop-filter
+
+     The mask is what confines the blur to one edge. Without it the filter
+     applies to the whole overlay and the entire frame goes soft.
+     ------------------------------------------------------------------------- */
+  .edge-blur {
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    -webkit-mask-image: linear-gradient(
+      to var(--edge-from, top),
+      #000 0%,
+      transparent var(--edge-size, 45%)
+    );
+    mask-image: linear-gradient(
+      to var(--edge-from, top),
+      #000 0%,
+      transparent var(--edge-size, 45%)
+    );
+  }
+
+  /* No backdrop-filter: fall back to a wash in the same direction, so the
+     chrome stays legible even though the media detail survives. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .edge-blur {
+      -webkit-mask-image: none;
+      mask-image: none;
+      background: linear-gradient(
+        to var(--edge-from, top),
+        rgb(0 0 0 / 0.55) 0%,
+        transparent var(--edge-size, 45%)
+      );
+    }
+  }
+}

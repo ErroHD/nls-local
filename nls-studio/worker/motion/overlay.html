@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="de" class="alpha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NLS motion overlay</title>
+<style>
+/* self-hosted from node_modules (OFL): latin subset covers ÄÖÜß € „“ */
+@font-face{font-family:'NInter';src:url('../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2');font-weight:100 900;font-style:normal}
+@font-face{font-family:'NAnton';src:url('../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'NSerif';src:url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2');font-weight:400;font-style:italic}
+@font-face{font-family:'NSerif';src:url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2') format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'NPlay';src:url('../../node_modules/@fontsource/playfair-display/files/playfair-display-latin-700-italic.woff2') format('woff2');font-weight:700;font-style:italic}
+@font-face{font-family:'NUnbounded';src:url('../../node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2');font-weight:200 900;font-style:normal}
+@font-face{font-family:'NImbue';src:url('../../node_modules/@fontsource-variable/imbue/files/imbue-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-style:normal}
+@font-face{font-family:'NMeaCulpa';src:url('../../node_modules/@fontsource/mea-culpa/files/mea-culpa-latin-400-normal.woff2') format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'NFredoka';src:url('../../node_modules/@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');font-weight:300 700;font-style:normal}
+@font-face{font-family:'NMono';src:url('../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');font-weight:500;font-style:normal}
+@font-face{font-family:'NMono';src:url('../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-700-normal.woff2') format('woff2');font-weight:600 900;font-style:normal}
+@font-face{font-family:'NOnest';src:url('../../node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-style:normal}
+@font-face{font-family:'NMont';src:url('../../node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-style:normal}
+@font-face{font-family:'NMontI';src:url('fonts/Montserrat-Italic-wght.ttf') format('truetype');font-weight:100 900;font-style:italic}
+html,body{margin:0;background:transparent;overflow:hidden}
+/* alpha 254 everywhere: Chrome encodes fully opaque frames as RGB, and a pixel-format change in the
+   PNG sequence makes ffmpeg re-init the graph and reset setpts STARTPTS (timeline jumps) */
+#stage{opacity:.996;position:relative;overflow:hidden;font-family:'NInter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;font-kerning:normal;transform-origin:0 0}
+.scene{position:absolute;inset:0;pointer-events:none}
+.bg{position:absolute;inset:0}
+.anchor{position:absolute;width:0;height:0}
+.grp{position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%);white-space:nowrap}
+.grp.l{transform:translate(0,-50%)}
+/* over footage: white ink lifted by a layered soft shadow from below */
+.lift{filter:drop-shadow(0 1px 1px rgba(0,0,0,.30)) drop-shadow(0 5px 12px rgba(0,0,0,.30)) drop-shadow(0 16px 36px rgba(0,0,0,.30))}
+.lift-soft{filter:drop-shadow(0 1px 1px rgba(0,0,0,.18)) drop-shadow(0 8px 18px rgba(0,0,0,.22)) drop-shadow(0 24px 48px rgba(0,0,0,.22))}
+.m{display:inline-block;overflow:hidden;vertical-align:top;padding:.06em .05em .12em;margin:-.06em -.05em -.12em}
+.i{display:inline-block;will-change:transform}
+.w{display:inline-block;white-space:pre}
+.tab{font-variant-numeric:tabular-nums}
+.card{position:relative;box-shadow:0 1px 2px rgba(0,0,0,.22),0 8px 22px -6px rgba(0,0,0,.30),0 26px 52px -14px rgba(0,0,0,.30)}
+svg{display:block;overflow:visible}
+#pv{display:none}
+html.preview body{background:#111}
+html.preview #pv{display:block;position:fixed;left:8px;top:8px;z-index:9;font:600 13px/1.4 system-ui;color:#ddd}
+html.preview #pv a{color:#9cf;margin-right:10px}
+html.preview #wrap{position:relative;transform-origin:0 0}
+html.preview #bgimg{position:absolute;inset:0;background:center/cover no-repeat}
+</style>
+</head>
+<body>
+<div id="pv"></div>
+<div id="wrap"><div id="bgimg"></div><div id="stage"></div></div>
+<script src="engine.js"></script>
+<script src="looks.js"></script>
+<script>window.SC = { types: {}, reg: (name, fn) => { window.SC.types[name] = fn } }</script>
+<script src="scenes/text.js"></script>
+<script src="scenes/data.js"></script>
+<script src="scenes/house.js"></script>
+<script src="scenes/transitions.js"></script>
+<script src="scenes/templates.js"></script>
+<script src="scenes/cinema.js"></script>
+<script src="scenes/ref-k.js"></script>
+<script src="scenes/ref-p.js"></script>
+<script src="scenes/ref-l.js"></script>
+<script src="scenes/ref-t.js"></script>
+<script src="scenes/fontsets.js"></script>
+<script src="scenes/frames.js"></script>
+<script src="scenes/glass.js"></script>
+<script src="scenes/cam.js"></script>
+<script src="scenes/money.js"></script>
+<script src="scenes/opener.js"></script>
+<script src="scenes/hooks.js"></script>
+<script src="scenes/keystack.js"></script>
+<script>
+/* One video's overlay. setup(data) builds every scene (SCENES-API.md), seek(t) poses every frame.
+   Layout is authored for a 1080 px short side; the renderer scales with deviceScaleFactor. */
+let INST = []
+let LOOK = null
+
+async function fontsReady() {
+  const faces = ["500 100px NMono", "700 100px NMono", "600 100px NOnest", "900 100px NInter", "600 100px NInter", "800 100px NInter", "400 100px NAnton", "italic 400 100px NSerif", "italic 700 100px NPlay", "400 100px NSerif", "800 100px NUnbounded", "700 100px NImbue", "400 100px NMeaCulpa", "600 100px NFredoka", "italic 800 100px NMontI", "300 100px NMont", "700 100px NMont"]
+  await Promise.all(faces.map((f) => document.fonts.load(f, 'AÄÖÜß€„“0123').catch(() => null)))
+  await document.fonts.ready
+}
+
+// older Studio exports carry events (hook/number/chip/cta) instead of scenes
+function fromEvents(events) {
+  const out = []
+  for (const e of events || []) {
+    if (!Number.isFinite(e.start) || !Number.isFinite(e.end) || e.end <= e.start) continue
+    if (e.type === 'hook') {
+      const ws = String(e.text || '').split(/\s+/).filter(Boolean).slice(0, 8)
+      out.push({ type: 'wordTicker', start: e.start, end: e.end, words: ws.map((w, i) => ({ t: e.start + 0.05 + i * 0.22, text: w })) })
+    } else if (e.type === 'number') out.push({ type: 'count', start: e.start, end: e.end, value: e.value, display: e.display, variant: 'ease' })
+    else if (e.type === 'chip') out.push({ type: 'pill', start: e.start, end: e.end, text: e.text })
+    else if (e.type === 'cta') out.push({ type: 'pill', start: e.start, end: e.end, text: e.text || 'Folg für mehr', variant: 'arrow' })
+  }
+  return out
+}
+
+function el(tag, cls, html, parent, css) {
+  const n = document.createElement(tag)
+  if (cls) n.className = cls
+  if (html != null) n.innerHTML = html
+  if (css) n.style.cssText = css
+  if (parent) parent.append(n)
+  return n
+}
+
+function makeCtx(s, i, D, stage) {
+  const W = D.stageW, H = D.stageH
+  const pal = LOOK.pal, fs = LOOK.fs
+  const over = s.over || 'footage'
+  const root = el('div', 'scene', null, stage)
+  root.dataset.type = s.type
+  root.dataset.i = i
+  const ink = over === 'fullbleed' ? pal.ink : '#ffffff'
+  const acc = over === 'fullbleed' ? pal.acGround : pal.acDark
+  const ctx = {
+    s, i, W, H, S: 1080, portrait: H >= W, root, pal, fs, look: LOOK, over, ink, acc, el,
+    box: M.box(s.band, W, H),
+    rand: M.rng(((D.seed ?? 1) >>> 0) ^ M.hash(i + s.type)),
+    out: 0.12,
+    dur: s.end - s.start,
+  }
+  /** full background for fullbleed (palette ground) or dim (darkened video) */
+  ctx.bg = (color) => {
+    if (over === 'fullbleed') return el('div', 'bg', null, root, `background:${color || pal.ground}`)
+    if (over === 'dim') return el('div', 'bg', null, root, 'background:radial-gradient(120% 90% at 50% 50%,rgba(6,7,9,.50),rgba(6,7,9,.72))')
+    return null
+  }
+  /** a positioned group at the band's anchor; lifted by shadow when it sits on the video */
+  ctx.group = (opts = {}) => {
+    const b = ctx.box
+    const a = el('div', 'anchor', null, root, `left:${opts.left ?? (opts.align === 'left' ? b.x0 : b.cx)}px;top:${opts.top ?? b.cy}px`)
+    if (over !== 'fullbleed' && opts.lift !== false) a.classList.add(over === 'dim' ? 'lift-soft' : 'lift')
+    const g = el('div', 'grp' + (opts.align === 'left' ? ' l' : ''), null, a)
+    return g
+  }
+  /** shrink font-size until the node fits (offsetWidth ignores transforms) */
+  ctx.fit = (node, maxW, size, min = 34, maxH) => {
+    node.style.fontSize = size + 'px'
+    const w = node.offsetWidth, h = node.offsetHeight
+    let k = Math.min(1, maxW / Math.max(1, w))
+    if (maxH) k = Math.min(k, maxH / Math.max(1, h))
+    const fsz = Math.max(min, Math.floor(size * k))
+    node.style.fontSize = fsz + 'px'
+    return fsz
+  }
+  /** words with accent: indexes in s.accent, a trailing period always in the accent colour */
+  ctx.wordsHtml = (text, accent = s.accent || [], o = {}) => {
+    const words = M.clean(text).split(/\s+/).filter(Boolean)
+    return words.map((w, k) => {
+      const isAcc = accent.includes(k)
+      let body = M.esc(w)
+      const dot = /[.!?]$/.test(w) && !isAcc && o.dot !== false
+      if (dot) body = `${M.esc(w.slice(0, -1))}<span style="color:${o.dotColor || acc}">${M.esc(w.slice(-1))}</span>`
+      const style = isAcc ? `color:${o.accColor || acc};${fs.accentSerif && o.serif !== false ? M.SERIF + 'font-size:1.08em;' : ''}` : ''
+      return `<span class="m"><span class="i w" data-k="${k}" style="${style}">${body}</span></span>`
+    })
+  }
+  ctx.display = (extra = '') => M.fontCss(fs.display) + `line-height:${fs.display.lh};` + (fs.display.upper ? 'text-transform:uppercase;' : '') + extra
+  ctx.num = (extra = '') => M.fontCss(fs.num) + 'line-height:1;' + extra
+  return ctx
+}
+
+async function setup(data) {
+  await fontsReady()
+  const stage = document.getElementById('stage')
+  stage.innerHTML = ''
+  const W = data.stageW || data.width || 1080, H = data.stageH || data.height || 1920
+  stage.style.width = W + 'px'
+  stage.style.height = H + 'px'
+  const D = { ...data, stageW: W, stageH: H }
+  LOOK = M.look(data.look, data.seed ?? 1)
+  stage.dataset.palette = LOOK.palette
+  stage.dataset.fonts = LOOK.fonts
+  const scenes = Array.isArray(data.scenes) ? data.scenes : fromEvents(data.events)
+  INST = []
+  scenes.forEach((s, i) => {
+    const build = SC.types[s.type]
+    if (!build || !(s.end > s.start)) return
+    const ctx = makeCtx(s, i, D, stage)
+    const pose = build(s, ctx)
+    INST.push({ s, ctx, pose })
+  })
+  seek(-1)
+  return { scenes: INST.length, palette: LOOK.palette, fonts: LOOK.fonts }
+}
+
+function seek(t) {
+  for (const it of INST) {
+    const { s, ctx, pose } = it
+    const on = t >= s.start - 1e-6 && t <= s.end + 1e-6
+    ctx.root.style.display = on ? '' : 'none'
+    if (!on) continue
+    const out = ctx.out
+    const x = out > 0 ? M.eout(M.p(t, s.end - out, out)) : 0
+    pose(t, t - s.start, x)
+  }
+}
+window.setup = setup
+window.seek = seek
+// the box around everything drawn at the current pose (stage pixels), null when nothing is visible: the
+// capture clips to it (lib/motion.mjs chunkClip adds the margin for shadows and glows)
+window.drawnBox = () => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  for (const it of INST) {
+    if (it.ctx.root.style.display === 'none') continue
+    for (const el of [it.ctx.root, ...it.ctx.root.querySelectorAll('*')]) {
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) continue
+      x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom)
+    }
+  }
+  return x1 > x0 ? { x0, y0, x1, y1 } : null
+}
+
+// preview: overlay.html?fixture=all&o=portrait  (loops in the browser over public/media/hero.jpg)
+;(async () => {
+  const q = new URLSearchParams(location.search)
+  if (!q.has('fixture')) return
+  document.documentElement.classList.add('preview')
+  await new Promise((r) => { const sc = document.createElement('script'); sc.src = 'fixtures.js'; sc.onload = r; document.head.append(sc) })
+  const name = q.get('fixture')
+  const o = q.get('o') === 'landscape' ? 'landscape' : 'portrait'
+  const fx = window.NLS_FIXTURES[name] || window.NLS_FIXTURES.all
+  const W = o === 'portrait' ? 1080 : 1920, H = o === 'portrait' ? 1920 : 1080
+  const look = { ...fx.look }
+  if (q.get('palette')) look.palette = q.get('palette')
+  if (q.get('fonts')) look.fonts = q.get('fonts')
+  await setup({ ...fx, look, orientation: o, stageW: W, stageH: H })
+  const wrap = document.getElementById('wrap')
+  wrap.style.width = W + 'px'; wrap.style.height = H + 'px'
+  document.getElementById('bgimg').style.backgroundImage = "url('../../public/media/hero.jpg')"
+  const fit = () => { const k = Math.min((innerWidth - 16) / W, (innerHeight - 40) / H); wrap.style.transform = `translate(8px,32px) scale(${k})` }
+  fit(); addEventListener('resize', fit)
+  const dur = Math.max(...fx.scenes.map((s) => s.end)) + 0.6
+  const pv = document.getElementById('pv')
+  pv.innerHTML = Object.keys(window.NLS_FIXTURES).map((k) => `<a href="?fixture=${k}&o=${o}">${k}</a>`).join('') +
+    `<a href="?fixture=${name}&o=${o === 'portrait' ? 'landscape' : 'portrait'}">${o === 'portrait' ? 'Querformat' : 'Hochformat'}</a><span id="tc"></span>`
+  const tc = document.getElementById('tc')
+  const t0 = performance.now()
+  const loop = () => { const t = ((performance.now() - t0) / 1000) % dur; seek(t); tc.textContent = ` t ${t.toFixed(2)} s`; requestAnimationFrame(loop) }
+  loop()
+})()
+</script>
+</body>
+</html>

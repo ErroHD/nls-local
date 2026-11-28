@@ -1,0 +1,166 @@
+0:00 In this video, I'm going to show you how I created this viral minimal talking head edit using only Claude. And yes, that's right. You won't need Hicksfield
+0:07 and you won't need any other paid plugins. The only thing you need is your Claw plan. And I'm going to show you how you can set everything up from scratch.
+0:14 First, I'm going to break down what this minimal style is made of and teach you the 10 principles that make up cinematic edits like this one. Then, I'll show you how we train Claude on this editing
+0:22 style and the training workflow that actually gets you good edits out of Claw. And finally, I'll show you how to use this skill step by step to plan the edit, create the animations, and package
+0:31 it all together with premium sound design. By the way, if you're new to AI video editing and you want to learn the basics of how the AI tools work and how you can create viral edits using only
+0:39 AI, check out the AI editing fundamentals masterass inside of Ultimate Editors. The link is down below. But without further ado, let's dive right in. Before I show you how to
+0:47 train Claude on creating stunning edits like this one, first I need to teach you what makes this edit so special. You see, this premium educational editing
+0:54 style looks luxurious and premium. It's special. It's artistic. It's high production. And it's addictive to watch.
+1:00 This is the exact style that clients pay editors $100 per short form video for.
+1:04 And that's an easy $3,000 a month with just one client. Now, if we analyze this editing style as a video editor, it really boils down to 10 fundamental
+1:12 editing principles that make it up. That might seem like a lot, but once we break it down, you're going to see how easy these are. The first principle is the obvious one. It's the on-screen captions
+1:20 design. The text in the style is special because it emphasizes the important words. To do this, Arthur uses two kinds of fonts. A simple sans font for the main text. In this case, he's using
+1:29 inter. And a secondary script or serif font for the special text. In this case, he's using playfair itallic. But what makes the text special isn't the font,
+1:36 it's the way he places it. There's no fixed pattern here, but there is simple logic. He looks at the line he's about to write out, which is usually five words or less. He picks out the most
+1:44 important words in that line, makes them bold, either bold sands or bold serif, and places them in the center. Then he looks for gaps around that line, above it or under it, and places the other
+1:53 words there at a smaller scale. And by combining these two fonts with that placement logic, we get really premium text designs like these. The second principle is his B-roll and text
+2:01 designs. To choose the right bureau, Arthur divides his script into small segments and finds B-roll that shows what he's talking about. If he mentions fighting and resisting, he's going to
+2:10 find B-roll of a guy fighting and use it as the background. But he doesn't just drop the B-roll in. He applies a light paper texture to it, darkens the edges,
+2:17 and even blurs the edges a little so the viewer focuses on the main focal point of the B-roll. Then finally, and most importantly, the text is placed on top of the B-roll using the same cinematic
+2:26 text logic from the first principle so it describes the scene. The third principle is similar, but slightly different. These are his painting animations, and these are [music] my
+2:33 favorite. Arthur uses paintings with text to deliver his philosophical points, and it's just pure art. He finds a painting that describes what he's talking about. Then he applies a paint
+2:41 and rough paper texture to the painting to make it feel more real. He adds cinematic text around the painting's main subject to describe the scene even more and tops it all off with a quick camera slide in animation to reveal it.
+2:53 This is just the most brilliant way to describe a scene. The fourth principle is the first kind of animation that we see. It's his line and text animations.
+2:59 In these scenes, there's a line that leads up to the text, gets interrupted by it, and then continues the thought into other text that's related to the first. To create them, we start off with
+3:08 either a black or white background with a paper texture on it. Then he draws out a simple line in an accent blue color and he places cinematic text to interrupt it. The cameras track where
+3:17 the line goes so the viewer follows exactly what Arthur is saying. The fifth principle is very similar, but it's his line and illustrations animations. These
+3:24 start with the same background and the same line, but now the line leads into illustrations. Sometimes the line draws horizontally with a white dot to mark where the object is, cinematic text to
+3:33 describe it, and an illustration like this one at the bottom to show it. Other times, he starts the line with text, then draws the line in a zigzag and pans the camera to reveal objects on both
+3:42 sides of it. He uses this one when he's showing progression through multiple phases. And sometimes he'll even have the line lead straight up to the subject of the scene. And by the way,
+3:50 understanding these principles of how this style is made is super important if you want to get stunning results like this later in the video. So, let's go ahead and wrap up the last five and show
+3:58 you how we do that. The sixth principle is textcentric scenes. They start with either a white or a blue background with a very rough paper texture on it. Then there's two quotation marks around the
+4:06 center of the screen and cinematic text in the middle that writes out what the scene is saying. It's very simple and straight to the point. The seventh principle is where things get interesting. These are the center
+4:15 illustration scenes where an illustration takes up the center of the screen with text around it. Arthur takes the main idea of a script, creates an illustration that shows it, let's say
+4:22 it's a person, and places it on his white paper textured background in a rough painted noisy texture. It takes up the lower half of the screen and bleeds
+4:30 into the upper middle. and it always looks so abstract with these edges that lead into the rest of the scene. Then he uses the rest of the scene for cinematic
+4:37 text related to the subject. Sometimes it's a top- down image of a brain or a circular pattern made of thin lines with clean text around it. And my favorites
+4:45 are these side profiles of characters where Arthur uses a rough cloth texture to contrast the character against the background so it grabs attention.
+4:52 There's a lot of scenes in this category, but they all fit the Arthur look by following the same textures, the same edges, and the same colors. The eighth principle is these side
+5:00 illustration and text scenes. These use the sides of the screen to deliver the message. It's the same textured background and the same abstract characters, but now they sit on one side
+5:08 of the screen with cinematic text on the other side, so the scene looks complete.
+5:13 Sometimes it's a half circle with a rough cloth texture on the left side of the screen with clean text rotating around it. Arthur uses these scenes whenever he wants to show two elements
+5:21 at the same time. Finally, the last two principles are rare but useful. The ninth principle is the object and text scene where Arthur shows a single element with text around it as a part of
+5:29 the story, paper background, cinematic text around the element, and rough reveal animations. And the 10th principle is the graph and statistics scenes where Arthur uses graphs to show the viewer what the numbers look like.
+5:39 He uses a flat dark background with a texture and a grid with thin white lines that glow to set up the graph.
+5:44 Typically, he also uses a blue ball to represent the line with the camera following it as it moves. Now, these 10 principles all come together in one video to form the clean, premium,
+5:52 minimal style that you guys know and love. And in a few minutes, you're going to watch Claude build these exact scenes from scratch. So now, instead of trying to figure out how we can create all of
+6:01 this ourselves, we're going to train Claude on this exact style and teach it to create these edits for us. Now, this might make you wonder, then, Joseph, why did you just spend 5 minutes teaching me
+6:10 how this style is going to be made if I'm not going to be the one making it?
+6:13 The main reason is because if you simply don't know how to create good videos, you're only going to be using AI to create bad videos. You need to fundamentally understand what makes
+6:22 these designs good, what makes this video such a good video to watch, and ultimately what makes a good short form video. All of this so that you can use
+6:29 AI to create stunning videos. Look, if you're finding it hard to learn all these viral editing styles in 2026 and learn how to use AI to create them, we
+6:37 spent the last 2 years building Ultimate Editors 2.0 for editors like you. It's a step-by-step program that teaches you how to edit viral videos in 2026 and how to create stunning edits with AI.
+6:46 Inside, you're going to find step-by-step courses on the four viral editing styles of 2026. The cinematic editing style, the minimal animation style, the viral SAS motion design
+6:55 style, and even how to edit viral talking head videos. And we go deep into the psychology of what makes a good edit good and how you can create stunning
+7:02 edits as well. You see, our students join as complete beginners and graduate creating stunning edits like these in just a few months. And because of our $2,000 per month editor blueprint, they
+7:11 all go on to make thousands of dollars every month with video editing. And if you're impressed with how good AI edits can look, our AI editing fundamentals masterass teaches you every AI tool from
+7:20 scratch and gives you the skill files and courses to create Iman Gaji videos, vox documentaries, and viral short form edits, all using AI. The only problem is
+7:28 there's around 2 weeks left before we close down the program forever because we're building something even bigger.
+7:33 So, we dropped the price down from $1,200 to just $299 for lifetime access to the courses in Ultimate Editors 2.0.
+7:41 You only have 14 days left. So, click the link down below and join while you still can. But with all this being said, let's go back to the video. Now that we understand how this style is put
+7:49 together, let me show you how you can train Claude on an editing style just like this one and get it to recreate it perfectly. Whenever you want to train Claude on a certain editing style, this
+7:57 is the workflow that gets it to fully understand every principle of that style. This is how you stop getting slopp like this and actually get viral edits like these. Check it out. First, I
+8:06 head into Arthur's Instagram and search for 20 of the most premium edited videos in his style and download all of them.
+8:12 Then, I watch through each of these 20 videos and break them down from an editor's perspective. Every time a scene looks good, I ask myself why the creator used this scene, why this design, why
+8:20 these colors, why these effects, and why these animations. By doing this for every scene, you're going to understand how this style is composed from a video
+8:28 editor's perspective. That's when I go to Figma and I create a new board. I watch through every edit again and every scene that I like, I screenshot it and I
+8:36 place it on the board like so. If you do this for every single scene you like, you'll end up with around 130 inspiration pieces that all look amazing in this style. Now, this is the
+8:44 important part. We look at these 130 pieces and start categorizing them into the 10 principles that we just went through. First, we take all the text scenes and place them here. Then, we
+8:53 zoom in on one text scene and break it down. What makes it up? what are the fonts, the colors, the sizes, and the patterns. Then we go back and we do the
+9:00 same thing for the second principle. We collect all the B-roll scenes and break them down. And we do that again and again for every single principle until we end up with this, a full board that
+9:09 breaks down how this entire editing style is made from scratch. Now, obviously, this requires a deep understanding of video editing and viral
+9:16 design, so it might be hard if you're still new, but this board is the most important part of the whole training. So now we have 20 videos in the style that
+9:24 we like and we have a full board breaking down what this style is made of. So we head into Claude, drop in the 20 reference videos that we just downloaded and drop in a link to the
+9:32 Figma board that we just built. Then I give Claude this prompt. I want to teach you a new editing style. Analyze this clean, premium minimal editing style using the 20 reference videos. Start by
+9:41 creating a wordbyword transcript and a frame by frame breakdown of every single video to study three main things. First, where the animations are placed in correlation with the script. Second, how
+9:49 the design is composed and what elements make it up. And third, the animation logic. How long the animations are and what they feel like so you can recreate them. Then use the Figma board as a
+9:57 reference that breaks down the elements of the style and master the style using both so that I could prompt you to recreate it. This is where Claw takes those 20 videos, breaks them down frame
+10:06 by frame and picks out every frame with an animation and studies the animation's design, its logic, and where it sits in the script. And the most important part
+10:14 is by doing this, Claude also builds a huge library of references that it can use later to create better designs. Trust me, this makes a huge difference.
+10:22 Then Claude goes through the Figma board and understands the logic behind every design and every animation and what makes them amazing. That's how it understands what the style is really
+10:30 made of. And finally, it packages everything into this skill called the Arthur Brooks minimal animation skill.
+10:36 This skill breaks down every detail that makes the style up from the sizing, the layout, the textures, the shapes, the colors, and everything in between. And
+10:43 on top of that, it extracts 225 animations from the 20 videos and saves every single one into folders with its
+10:50 designs as a reference and a sheet of the key frames that make it up. So, think of it like this. The reference videos are how Claude learns the logic behind the animations. And the Figma board is how Claude learns the design.
+11:00 And together, that's how Claude mastered the Arthur Brooks minimal animation [music] style. And this is how you can train Claude on any style. Now, I'm sure you're wondering where you can download
+11:08 these skill files. And as of right now, we aren't sharing them since we're actually saving them for the next big thing that we're building. But if any of this is confusing, this is exactly what
+11:16 we break down in the AI editing fundamentals masterass in Ultimate Editors 2.0. If you've never used the AI programs before, we teach you how every tool works from scratch. And if you
+11:25 don't have any skill files, we give you the skills for the viral edits that you guys know and love. The Imani style, the vox style, and the viral short form
+11:32 edits. And most importantly, we show you exactly how we trained cloth on each of those styles. So you can go and train it on any style that you want on your own.
+11:39 There's only 14 days left before we close. So check it out. The link is down below while you still can. But now that you understand how this style is made and Claude has been trained on it, it's
+11:48 finally time to put all of this to the test and create a full Arthur Brooks edit inside of Claude from scratch.
+11:54 Let's start by loading up Claude and setting the model to Opus 5.5. And I'm going to be using Extra for this edit.
+11:59 For the raw footage, I went on YouTube and found Arthur's podcast with Chris Williamson. And I pulled out this clip about the four career patterns that
+12:06 people follow. This is going to be a raw clip. So I take that clip and I drag it into Claude and I prompted this. I want you to use the Arthur Brooks minimal animation skill to edit this short form
+12:15 clip in his premium clean style. But I don't just leave it at that because lazy inputs with AI gets you lazy results. I know my clip has silences baked into it
+12:23 that need to be removed. And before we edit anything, I want to plan out the edit just how Arthur would. because I've noticed that if you let AI do the planning on its own, it's actually not
+12:31 creative enough to do a great job right off the bat. So, I added this to my prompt. Start by creating a word-by-word transcript at the millisecond level and cut out all silences, leaving 30
+12:39 milliseconds of padding. On top of that, hand me a document with the script of my raw video on the right side and text boxes on the left with recommended designs pulled from the Arthur Brooks
+12:47 reference folder so that I can plan out and decide what needs to be built for each scene. Then, I click continue. The first thing Claw does is load up my skill. Then it studies the audio of the
+12:56 clip, transcribes it, and starts building the document with the transcript on the right side. Then check this out. Remember those 20 videos that we trained it on? Remember how we told
+13:03 it to study which animations are placed where in the script? It now uses Arthur's own logic to recommend scene designs based on what Arthur typically
+13:10 uses in his videos. Then it sends me this. I open the document. I can read the script and watch the clip on the right side. And on the left, I can select the recommended designs for each scene and even write out my own notes.
+13:20 Now, this is the most important step of the whole edit. [music] So stay with me.
+13:23 Claude can build the animations pretty easily, but without a highquality edit plan, the animations just won't come together into an amazing edit. So, let me walk you through exactly how I plan
+13:32 this one out. This clip opens with Arthur saying, "There's four career patterns psychologically." For this, I keep it on a-roll with captions because this helps the viewer
+13:40 connect with Arthur before anything happens on the screen. Then he says, "There's lineers who just kind of go up and up and up and up and up and up and up in their careers." So, I picked the graph animation Claude
+13:48 recommended, which is a line that climbs one step every time he says up. This is going to be the first visual that the viewer sees and it's a great one to get him hooked. And then he moves into the second type.
+13:56 There are transiitories who kind of just skip around all over the place.
+14:00 Here I go back to A-roll with captions because he's transitioning into a new type and the viewer needs to see his face again. Then he describes that transitory.
+14:06 I'm going to be a barista and I fell in love with a girl in San Diego.
+14:09 So I go with a painting animation to show the viewer exactly what he's talking about. And by the way, notice the patterns here. Whenever Arthur announces a new type, we stay on his
+14:17 face. Whenever he describes it, we actually show it. Then he says there are what's called expert which is like slow and steady.
+14:23 So I keep him on a roll for the first half and switch to a graph animation midway through a long flat line for slow and steady. And then he says my dad had the same job for 42 years.
+14:32 And since he's describing a person I go with a character call out animation.
+14:35 Then he gets to the spirals. But a lot of people who are watching this show are spirals for every 7 to 12 years. So I chose a center illustration animation of
+14:43 a spiral. Then he describes what spirals need to do.
+14:46 Take their career down to the studs and start again. Here we tell the story with B-roll so it's easy for the viewer to feel it. Then he tells his own story.
+14:53 The first turn is hardest for me leaving the French horn and becoming a scientist. That was brutal.
+14:58 So I wrap his point up with an object callout animation with images of him. And then he jokes.
+15:03 Maybe in 10 years I'll be a circus clown or firefighter or something.
+15:06 So I go with a centered illustration of Arthur with a circle cycling through his options. Then for his big point, that's what it means to live an entrepreneurial life where you're
+15:14 pursuing your calling because you have the agility and the courage.
+15:18 I use a line and text animation with the line running through calling, agility, and courage. And at the very end, to be an entrepreneur in the enterprise, in the business of life,
+15:26 I end the video on a textcentric scene with the quotation marks around it. All that I'm doing here is using my own experience as a video editor to choose the scenes that make this video the most
+15:35 fun to watch. So every scene is balanced and the video flows well and it's easy for the viewer to watch. Now with the plan complete, I click on copy plan and
+15:42 paste it into the prompt box and simply ask Claude to build all the animations and create the edit. I also tell it that if it needs any assets, it can use my Chrome browser or any files it needs.
+15:52 And it can also prompt me if there's anything it can't find. So again, raw videos go in, the planning document comes out, we plan the edit, we send it back in, and now Claude builds it.
+16:00 First, Claude analyzes our edit plan to understand what it needs to create. And then it finds all the references that we chose from the Arthur reference folder
+16:08 and prepares the exact designs it needs to copy. Then it creates an asset list, which is the list of every asset it needs for this edit and goes and fetches
+16:16 them. In my case, it gathered the paintings from Wikipedia, the stock footage from Pixels, and even pictures of Arthur from Wikipedia. Again, it's doing all of this without me touching a
+16:25 single thing. Once it has every asset, it starts creating the edit. Starting with the A-roll captions, it downloads the fonts it needs from Google, captions
+16:32 the entire video and applies the cinematic text design. Then it builds the edit scene by scene. The painting scene, the character scene, the B-roll with text, the element callout, the two
+16:40 graph scenes, the line and text scene, the spiral illustration, and the final Arthur illustration. After all of those are built in Remotion, it renders the full video and sends me the first
+16:49 version to look at. Now, the first draft was looking amazing, but I always keep in mind that the first draft is going to be 60 to 70% of the way there. It's our
+16:56 job to watch the video and give it detailed revisions to make it better and better. In my case, I had six simple revisions. First, the text design in the first scene wasn't good, and I wanted
+17:05 the word psychology up on the same scene. Second, there was a rough cut between two animations. Third, the paint texture was heavy and didn't move with the animation. Fourth, there was a bad
+17:12 cut at second 24. Fifth, the spiral animation needed to stay on the screen longer. And six, we needed quotation marks on the text scene at the end. So, I told Claude to make all six of the
+17:21 changes, and pretty quickly, it sent me back the revised video. Then it asked me if the video was complete and ready for sound design or if there were any more revisions. I watched through it and it
+17:29 looked perfect. So I told it go ahead and continue the sound design. And remember how Claude has 20 of Arthur's best videos in a reference folder? Well,
+17:36 it used them to figure out which sound effects go where and what the music sounds like. So it adds a cinematic music track, clicks for text, highlighters for graphs, whooshes for
+17:45 transitions, and every other sound effect that it needs. And it renders out the complete video. And ladies and gentlemen, this is the final result that we ended up with after training cloth on
+17:53 the Arthur Brooks minimal animation style. There's four career patterns psychologically. There's linears who just kind of go up and up and up and up and up and up and up in their careers
+18:00 and they only change when something is better. There are transiatories who kind of just skip around all over the place.
+18:06 I'm going to be a barista and I fell in love with a girl in San Diego. There are what's called expert which is like slow and steady. My dad had the same job for
+18:13 42 years for example. And the reason is because it was secure [music] and because it was low stress. A lot of people who are watching this show are
+18:21 spirals. For every 7 to 12 years, what they need is to [music] take their career down to the studs and start again. The first turn is hardest. For
+18:28 me, leaving the French horn and becoming a scientist, that was brutal. Going back and and getting a PhD when I didn't know what I was doing, it was really, really,
+18:35 really hard. Second turn easier. I'm on my fourth turn right now. Who knows, maybe in 10 years I'll be a circus clown or firefighter or something. But the
+18:43 whole point is that that's what it means to live an entrepreneurial life where you're pursuing your calling because you have the agility and the courage to be an entrepreneur in the enterprise and the business of life.
+18:52 Now, I'm sure you're blown away at how Claude could create such an awesome edit, but I'm also sure you're wondering how long that took and how much it cost.
+18:58 The only cost was my $100 per month Claude plan, and I think you could even do it on the $20 per month plan as well.
+19:04 As for the time, here's the quick breakdown. Sending in the raw video and making the cuts and creating the planning document took around 15 minutes. Planning the edit myself took
+19:11 another 15 minutes. Creating the entire edit, the text, the lines, the graphs, the paintings, the illustrations, everything all together took Claude around 60 minutes. The revisions took 10
+19:20 minutes. And the sound design and music took 15 minutes. So altogether, I uploaded a raw video, did 15 minutes of planning, and in 2 hours, Claude created
+19:27 this stunning viral edit. But the next time I do this, it's going to take almost half the time since Claude is only going to get better at doing this.
+19:34 If there's one big takeaway from this video, it's this. As a video editor, you need to understand how good content is edited in 2026, and you need to learn how to do that using AI. Right now,
+19:43 being a good editor is about learning how good videos are edited and using AI to create them. But in 2027, the editors who learned AI video editing are going
+19:50 to be so far ahead that for the editors who didn't, it's going to be way too late to catch up. This is why with only 14 days left, it's the best time to join
+19:58 Ultimate Editors 2.0. Inside, we teach you the design fundamentals of good edits and the editing psychology behind good short form videos. We teach you how
+20:06 to edit cinematic short films, minimal animations, and viral SAS motion design videos and viral talking head videos.
+20:12 Our AI editing fundamentals masterass teaches you everything about AI video editing from A to Z. And we give you the skills and courses to edit Iman Gaji
+20:19 videos, Fox documentaries, and viral short form videos, all using AI. And finally, we even show you how to make $2,000 a month as a video editor in 2026 and actually land highpaying clients.
+20:30 Look, you only have 14 more days to join Ultimate Editors 2.0 zero and you can now get lifetime access to the courses for just $299.
+20:38 This includes all the AI modules and all the skills you need. After that, the program closes forever and there's no other place that teaches you the viral
+20:45 editing styles of 2026 and how to do them with AI. This is your last chance, [music] so take it while you can. Join Ultimate Editors 2.0. The link is down
+20:53 below. I'll see you guys inside. There's less than 14 days

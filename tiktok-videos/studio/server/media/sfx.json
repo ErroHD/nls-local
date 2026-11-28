@@ -1,0 +1,51 @@
+{
+  "source": "sfx-nls (owner pack). peakDb: ffmpeg volumedetect max_volume; duration: ffprobe seconds; maxSeconds: cut + fade after this; hit: seconds from the start to the sound's moment (start it that much before the cue).",
+  "maxSeconds": 2.5,
+  "roles": {
+    "whoosh": [
+      { "file": "Woosh.WAV", "peakDb": 0, "duration": 0.697 },
+      { "file": "Shutter X Woosh.MP3", "peakDb": -3.8, "duration": 0.888, "maxSeconds": 0.6 }
+    ],
+    "shutter": [
+      { "file": "Camera Shutter.WAV", "peakDb": -0.8, "duration": 0.348 },
+      { "file": "DSLR Camera Click.MP3", "peakDb": -4.2, "duration": 0.209 }
+    ],
+    "camera": [
+      { "file": "Camera Clicks.WAV", "peakDb": -0.4, "duration": 0.348 },
+      { "file": "Camera Shutter Click.MP3", "peakDb": -3.4, "duration": 0.366 },
+      { "file": "Camera Burst.MP3", "peakDb": -0.8, "duration": 0.444 },
+      { "file": "Reflex Lens Clicks.MP3", "peakDb": -1.1, "duration": 0.627 },
+      { "file": "Rapid Fire Shutter.MP3", "peakDb": -7.4, "duration": 1.306, "maxSeconds": 0.8 }
+    ],
+    "cut": [
+      { "file": "Reverse Crash.WAV", "peakDb": -4.6, "duration": 1.997, "maxSeconds": 1.85, "hit": 1.8 },
+      { "file": "Knife Draw.WAV", "peakDb": -4.6, "duration": 1.045, "maxSeconds": 0.8 }
+    ],
+    "impact": [
+      { "file": "Cinematic Impact.WAV", "peakDb": -0.3, "duration": 2.299, "maxSeconds": 1.6 }
+    ],
+    "riser": [
+      { "file": "Metallic Riser.WAV", "peakDb": -0.2, "duration": 1.649, "maxSeconds": 1.65, "hit": 1.35 },
+      { "file": "Punch Stop Riser.WAV", "peakDb": -0.7, "duration": 0.813, "hit": 0.55 }
+    ],
+    "ding": [
+      { "file": "Ding.WAV", "peakDb": -13.1, "duration": 2.02, "maxSeconds": 1.2 },
+      { "file": "Message Tone.WAV", "peakDb": -1.1, "duration": 0.952 },
+      { "file": "iPhone Charging.WAV", "peakDb": -9.6, "duration": 0.998 }
+    ],
+    "click": [
+      { "file": "Mouse Click.WAV", "peakDb": -3.3, "duration": 0.511, "maxSeconds": 0.4 },
+      { "file": "Single Camera Click.MP3", "peakDb": -0.9, "duration": 0.209 },
+      { "file": "Gear.WAV", "peakDb": 0, "duration": 0.65 }
+    ],
+    "typing": [
+      { "file": "Mac Typing.WAV", "peakDb": -1.7, "duration": 1.115, "maxSeconds": 1.12 }
+    ],
+    "tick": [
+      { "file": "Timer.WAV", "peakDb": -1, "duration": 1.927, "maxSeconds": 1.93 }
+    ],
+    "pulse": [
+      { "file": "Heartbeat.WAV", "peakDb": -1.5, "duration": 2.067, "maxSeconds": 2.07 }
+    ]
+  }
+}

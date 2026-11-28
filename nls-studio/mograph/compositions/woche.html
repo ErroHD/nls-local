@@ -1,0 +1,107 @@
+<template>
+  <style>
+    #woche {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: radial-gradient(1100px 1000px at 50% 50%, color-mix(in srgb, var(--accent) 8%, #15130f) 0%, #0b0a09 72%);
+      font-family: "Inter", sans-serif;
+    }
+    #woche .stage { position: absolute; inset: 0; perspective: 1600px; perspective-origin: 50% 50%; }
+    #woche .cam { position: absolute; left: 50%; top: 56%; width: 0; height: 0; transform-style: preserve-3d; }
+    #woche .abs { position: absolute; transform-style: preserve-3d; }
+    #wo-base { width: 1100px; height: 520px; left: -550px; top: -260px;
+      background-image: linear-gradient(90deg, rgba(255,255,255,.07) 2px, transparent 2px), linear-gradient(rgba(255,255,255,.07) 2px, transparent 2px);
+      background-size: 110px 110px;
+      -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+      mask-image: radial-gradient(closest-side, #000 45%, transparent 100%); }
+    #woche .bar { width: 104px; height: 760px; left: -52px; top: -760px; transform-origin: 50% 100%; }
+    #woche .bar .f { position: absolute; inset: 0; border-radius: 10px 10px 0 0; background: linear-gradient(#3a3f47, #262a30); }
+    #woche .bar .t { position: absolute; left: 0; top: 0; width: 104px; height: 104px; background: #4d535c; transform-origin: 50% 0%; transform: rotateX(90deg); }
+    #woche .bar.hi .f { background: linear-gradient(color-mix(in srgb, var(--accent) 82%, #fff), color-mix(in srgb, var(--accent) 72%, #000)); }
+    #woche .bar.hi .t { background: color-mix(in srgb, var(--accent) 60%, #fff); }
+    #woche .day { width: 104px; left: -52px; top: 26px; text-align: center; font: 600 30px "JetBrains Mono", monospace; color: #7d838c; }
+    #woche .day.hi { color: var(--accent); }
+    #wo-val { opacity: 0; width: 700px; left: -350px; top: -120px; text-align: center; font: 900 120px "Montserrat"; color: #f2ede4;
+      letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #wo-val small { font-size: 66px; margin-left: 8px; }
+    #wo-arrow { width: 120px; height: 120px; left: -60px; top: -60px; }
+    #wo-title { width: 980px; left: -490px; top: -60px; text-align: center; font: 900 110px "Montserrat"; color: #f2ede4; letter-spacing: -.035em; line-height: 1; }
+    #wo-title span { display: inline-block; }
+    #wo-title .g { color: var(--accent); }
+    @media (orientation: landscape) { #woche .stage { transform: scale(var(--land-fit, .8)); transform-origin: 50% 50%; } }
+    #woche .zt { position: absolute; inset: 0; }
+    #woche .spec { position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; pointer-events: none; mix-blend-mode: screen;
+      background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 70%, transparent 100%); }
+  </style>
+  <div id="woche" data-composition-id="woche" data-width="1080" data-height="1920">
+    <div class="zt" id="woche-zt">
+    <div class="stage">
+      <div class="cam" id="wo-cam">
+        <div class="abs" id="wo-base"></div>
+        <div class="abs bar" id="wo-b0"><div class="f"></div><div class="t"></div></div>
+        <div class="abs bar" id="wo-b1"><div class="f"></div><div class="t"></div></div>
+        <div class="abs bar" id="wo-b2"><div class="f"></div><div class="t"></div></div>
+        <div class="abs bar" id="wo-b3"><div class="f"></div><div class="t"></div></div>
+        <div class="abs bar" id="wo-b4"><div class="f"></div><div class="t"></div></div>
+        <div class="abs bar" id="wo-b5"><div class="f"></div><div class="t"></div></div>
+        <div class="abs bar hi" id="wo-b6"><div class="f"></div><div class="t"></div></div>
+        <div class="abs day" id="wo-d0">Mo</div><div class="abs day" id="wo-d1">Di</div><div class="abs day" id="wo-d2">Mi</div>
+        <div class="abs day" id="wo-d3">Do</div><div class="abs day" id="wo-d4">Fr</div><div class="abs day" id="wo-d5">Sa</div>
+        <div class="abs day hi" id="wo-d6">So</div>
+        <div class="abs" id="wo-val"><span id="wo-num">0</span><small>€</small></div>
+        <div class="abs" id="wo-title"><span>In</span> <span class="g" id="wo-days">7</span> <span id="wo-unit">Tagen</span></div>
+      </div>
+    </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      // one accent per video, taken from the footage (Iman Gadzhi: 60 % dark, 30 % light, 10 % accent); gold without one
+      const ACC = /^#[0-9a-f]{6}$/i.test(V.accent || "") ? V.accent : "#E0B062";
+      const lum = (h) => { const n = parseInt(h.slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+      const ACC_INK = lum(ACC) > 0.5 ? "#16120c" : "#fff8ec";
+      document.getElementById("woche").style.setProperty("--accent", ACC);
+      document.getElementById("woche").style.setProperty("--accent-ink", ACC_INK);
+      const target = Number(V.amount ?? 10000);
+      const LAND = window.innerWidth > window.innerHeight; // 16:9: things stand beside each other, not above
+      const land = Math.min(2.2, Math.max(1.0, Number(V.land ?? 1.52)));
+      if (V.days === "Woche") { document.getElementById("wo-days").textContent = "einer"; document.getElementById("wo-unit").textContent = "Woche"; }
+      else if (V.days) document.getElementById("wo-days").textContent = String(V.days);
+      const num = document.getElementById("wo-num");
+      const fmt = (v) => Math.round(v).toLocaleString("de-DE");
+      num.textContent = "0";
+      const tl = gsap.timeline({ paused: true });
+      // shape of the week only (no axis values): the last day is the highest
+      const H = [0.22, 0.3, 0.27, 0.42, 0.5, 0.66, 1];
+      const X = (i) => (i - 3) * 140 + (LAND ? 380 : 0);
+      tl.set("#wo-base", { rotationX: 90, z: 0, y: 0 }, 0);
+      H.forEach((h, i) => {
+        tl.set("#wo-b" + i, { x: X(i), z: 0 }, 0);
+        tl.set("#wo-d" + i, { x: X(i), y: 0, z: 60 }, 0);
+        tl.fromTo("#wo-b" + i, { scaleY: 0.05 + h * 0.08 }, { scaleY: h, duration: 0.6, ease: "back.out(1.25)" }, 0.08 + i * 0.07);
+        
+      });
+      tl.set("#wo-val", { x: LAND ? -600 : 60, y: LAND ? -380 : -900, z: 0 }, 0);
+      tl.set("#wo-title", { x: LAND ? -600 : 0, y: LAND ? -560 : -1130, z: LAND ? 0 : -120, opacity: 1 }, 0);
+      // camera: starts low and close looking up the bars (worm's eye), cranes up and orbits to a 3/4 view
+      tl.fromTo("#wo-cam", { rotationX: -12, rotationY: 30, z: 420, y: 330, x: 80 },
+        { rotationX: 10, rotationY: -10, z: 60, y: 300, x: -20, duration: 1.5, ease: "power3.inOut" }, 0);
+      tl.to("#wo-cam", { rotationY: -14, z: 100, duration: 1.5, ease: "sine.inOut" }, 1.5);
+      // value counts up and lands with the highest bar
+      const c = { v: 0 };
+      tl.fromTo("#wo-val", { opacity: 0, y: LAND ? -320 : -840 }, { opacity: 1, y: LAND ? -380 : -900, duration: 0.3, ease: "power3.out" }, land - 1.0);
+      tl.fromTo(c, { v: 0 }, { v: target, duration: 1.0, ease: "expo.out", immediateRender: false, onUpdate: () => (num.textContent = fmt(c.v)) }, land - 1.0);
+      tl.fromTo("#wo-val", { color: "#f2ede4", scale: 1 }, { color: ACC, scale: 1.12, duration: 0.12, ease: "power2.out" }, land);
+      tl.to("#wo-val", { scale: 1, duration: 0.35, ease: "back.out(2)" }, land + 0.12);
+      tl.fromTo("#wo-title span", { opacity: 0, filter: "blur(8px)", y: 20 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.18, stagger: 0.06, ease: "power4.out" }, 0);
+      // zoom-through in and out (reference recipe 4): the graphic arrives from close and blurred, leaves the same way;
+      // the overlay fades its alpha over the video at both ends, so the cut reads as a move through the frame
+      const DUR = Math.max(2, Number(V.dur ?? 3));
+      tl.fromTo("#woche-zt", { scale: 1.2, filter: "blur(14px)" }, { scale: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, 0);
+      tl.to("#woche-zt", { scale: 1.25, filter: "blur(16px)", duration: 0.22, ease: "power3.in" }, DUR - 0.22);
+      window.__timelines["woche"] = tl;
+    })();
+  </script>
+</template>

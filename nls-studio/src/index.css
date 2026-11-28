@@ -1,0 +1,856 @@
+@import "tailwindcss";
+
+/* Core tokens: only what all four reference clusters share. */
+@import "./tokens.css";
+
+/* Exactly one theme. Mixing two produces the generic result the system avoids. */
+@import "./themes/f-dark-kinetic.css";
+
+/* ── App components on f-dark-kinetic, glass surfaces ─────────────────────
+   Shape rule: panels 24px, cards and inputs 16px, buttons/chips/badges pill.
+   Glass is a web approximation (backdrop-filter + white fill + lit edge), not
+   Apple's Liquid Glass material. Every glass surface falls back to a solid
+   fill where backdrop-filter is missing or reduced transparency is asked for. */
+
+/* The wallpaper behind the glass: a pre-blurred still from NLS's own footage
+   (no runtime filter), under a scrim of at least 78 %: measured over the brightest
+   pixel, ink-300 keeps 5.4:1 and ink-100 7.6:1, so text never depends on the photo. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* own compositor layer: scrolling never repaints the backdrop */
+  transform: translateZ(0);
+  background:
+    radial-gradient(60rem 32rem at 12% -8%, oklch(0.695 0.159 248.6 / 0.16), transparent 70%),
+    radial-gradient(48rem 30rem at 100% 110%, oklch(0.559 0.131 249 / 0.12), transparent 70%),
+    linear-gradient(180deg, rgb(12 12 15 / 0.9) 0%, rgb(12 12 15 / 0.93) 50%, rgb(12 12 15 / 0.97) 100%),
+    url("/media/wallpaper-sunset.jpg") center / cover no-repeat;
+  background-color: var(--color-ground);
+}
+
+/* Glass without a live blur. The wallpaper behind is pre-blurred and near-black, so a backdrop-filter added
+   nothing you could see, but repainted every panel on every scrolled frame: that was the lag. The glass now
+   comes from a top-lit fill, a hairline edge and a lit top rim. */
+@utility panel {
+  position: relative;
+  border-radius: var(--radius-section);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015) 55%),
+    rgb(19 19 23 / 0.7);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-100),
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 12px 32px -8px rgb(0 0 0 / 0.45);
+}
+
+/* Small controls: a piece of glass with a lit edge, lighter blur than the panel. */
+@utility btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  border-radius: var(--radius-pill);
+  /* no live blur on small controls: dozens of them scrolled with a backdrop-filter each made the page lag,
+     and the wallpaper behind is pre-blurred anyway */
+  background-color: rgb(255 255 255 / 0.09);
+  color: var(--color-ink-000);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-200),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  transition:
+    background-color var(--duration-feedback) var(--ease-out-quick),
+    transform var(--duration-feedback) var(--ease-out-quick);
+
+  &:hover:not(:disabled) {
+    background-color: rgb(255 255 255 / 0.12);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* The filled action: light blue with dark ink (white on it measures 2.71:1). */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  color: var(--color-ground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 6px 18px rgb(0 0 0 / 0.25);
+  transition:
+    background-color var(--duration-feedback) var(--ease-out-quick),
+    transform var(--duration-feedback) var(--ease-out-quick);
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--color-accent) 85%, white);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* Labels above fields and panel titles: sentence case, quiet.
+   Recolour through [--label-ink:…], not text-*. */
+@utility field-label {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--label-ink, var(--color-ink-300));
+  font-variant-numeric: tabular-nums;
+}
+
+@utility tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 0.75rem;
+  background-color: rgb(255 255 255 / 0.07);
+  color: var(--tile-ink, var(--color-ink-000));
+  box-shadow: inset 0 0 0 1px var(--color-line-100);
+}
+
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 0.875rem;
+  background-color: rgb(0 0 0 / 0.22);
+  color: var(--color-ink-000);
+  font-size: var(--text-base); /* 16px: no zoom-on-focus in iOS Safari */
+  padding: 0.6rem 0.85rem;
+  box-shadow: inset 0 0 0 1px var(--color-line-200);
+  transition: box-shadow var(--duration-feedback) var(--ease-out-quick);
+
+  &::placeholder {
+    color: var(--color-ink-300);
+  }
+  &:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--color-line-300);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding-inline: 0.95rem;
+  border-radius: var(--radius-pill);
+  background-color: rgb(255 255 255 / 0.05);
+  color: var(--color-ink-100);
+  font-size: var(--text-sm);
+  box-shadow: inset 0 0 0 1px var(--color-line-100);
+  transition:
+    background-color var(--duration-feedback) var(--ease-out-quick),
+    box-shadow var(--duration-feedback) var(--ease-out-quick),
+    transform var(--duration-feedback) var(--ease-out-quick);
+
+  &:hover:not(:disabled) {
+    background-color: rgb(255 255 255 / 0.09);
+  }
+  &[aria-selected="true"],
+  &[aria-pressed="true"] {
+    color: var(--color-ink-000);
+    background-color: oklch(0.3 0.059 247.5 / 0.7);
+    box-shadow:
+      inset 0 0 0 1px oklch(0.791 0.11 243.3 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+@utility badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.5rem;
+  padding-inline: 0.6rem;
+  border-radius: var(--radius-pill);
+  background-color: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px var(--color-line-100);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility row {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-card);
+  background-color: rgb(255 255 255 / 0.035);
+  box-shadow: inset 0 0 0 1px var(--color-line-100);
+  transition:
+    background-color var(--duration-feedback) var(--ease-out-quick),
+    transform var(--duration-feedback) var(--ease-out-quick);
+
+  &:hover {
+    background-color: rgb(255 255 255 / 0.075);
+  }
+}
+
+@utility navlink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.85rem;
+  border-radius: 0.875rem;
+  color: var(--color-ink-300);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition:
+    color var(--duration-feedback) var(--ease-out-quick),
+    background-color var(--duration-feedback) var(--ease-out-quick);
+
+  & > svg {
+    position: relative;
+  }
+  &:hover {
+    color: var(--color-ink-000);
+    background-color: rgb(255 255 255 / 0.04);
+  }
+  &[aria-current="page"] {
+    color: var(--color-ink-000);
+  }
+  &[aria-current="page"] > svg {
+    color: var(--color-accent);
+  }
+}
+
+@utility tablink {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 3.25rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-300);
+  font-size: var(--text-label);
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duration-feedback) var(--ease-out-quick);
+
+  & > svg {
+    position: relative;
+  }
+  &[aria-current="page"] {
+    color: var(--color-ink-000);
+  }
+  &[aria-current="page"] > svg {
+    color: var(--color-accent);
+  }
+}
+
+/* The active marker under the current nav item. It glides between items (motion layoutId, transform only). */
+.nav-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.07));
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-100),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 6px 14px -6px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+/* Phone tab bar: the one small fixed surface that keeps a live blur, with a dense fill underneath. */
+.dock {
+  background-color: rgb(20 20 24 / 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-200),
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 2px 6px rgb(0 0 0 / 0.35),
+    0 18px 40px -10px rgb(0 0 0 / 0.6);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dock {
+    background-color: rgb(20 20 24 / 0.97);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .dock {
+    background-color: var(--color-ground-alt);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Brand mark: a lit tile in the accent, dark ink on it. */
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: linear-gradient(160deg, color-mix(in oklab, var(--color-accent) 70%, white), var(--color-accent));
+  color: var(--color-ground);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(0 0 0 / 0.15),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 6px 16px -4px oklch(0.695 0.159 248.6 / 0.45);
+}
+
+@utility textlink {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-color: rgb(122 195 252 / 0.4);
+  text-underline-offset: 3px;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Press feedback lands with pointerdown, releases in 150ms. */
+@utility press {
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+/* One-shot entrances: transform and opacity only (a blur on panel-sized layers cost frames on phones).
+   Every entrance keyframe has only a `from`, so fill `backwards` looks the same as `both` and lets the browser drop
+   the finished animation (with `both`, 200 finished card animations stayed attached to the style of every card). */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes toast-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.enter {
+  animation: enter-up var(--duration-entrance) var(--ease-out-quick) backwards;
+}
+.toast-in {
+  animation: toast-up var(--duration-transition) var(--ease-out-quick) backwards;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The sheet is the one elevated surface: heavier glass, layered shadow. */
+.sheet {
+  background-color: rgb(24 24 27 / 0.78);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 1px 0 0 var(--color-line-200),
+    -2px 0 6px rgb(0 0 0 / 0.3),
+    -18px 0 48px rgb(0 0 0 / 0.45);
+}
+
+/* Without backdrop-filter, or when reduced transparency is asked for: solid fills. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel,
+  .sheet,
+  .backdrop-blur-md,
+  .backdrop-blur-xl {
+    background-color: var(--color-ground-card);
+  }
+  .btn-quiet {
+    background-color: var(--color-ground-alt);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel,
+  .sheet,
+  .backdrop-blur-md,
+  .backdrop-blur-xl {
+    background-color: var(--color-ground-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: toast-up var(--duration-transition) linear backwards;
+  }
+}
+
+/* Sticky header and bottom tab bar must not hide the focused element on small screens. */
+@media (width < 64rem) {
+  html {
+    scroll-padding-block: 4.5rem calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Stagger for the sections of a page: 100 ms apart, inside the 900 ms budget. */
+.stagger > * {
+  animation: enter-up var(--duration-entrance) var(--ease-out-quick) backwards;
+}
+.stagger > :nth-child(2) { animation-delay: 100ms; }
+.stagger > :nth-child(3) { animation-delay: 200ms; }
+.stagger > :nth-child(4) { animation-delay: 300ms; }
+.stagger > :nth-child(5) { animation-delay: 400ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > * {
+    animation: toast-up var(--duration-transition) linear backwards;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* Native checkboxes, radios and sliders in the one accent instead of the browser blue. */
+:root {
+  accent-color: var(--color-accent);
+  color-scheme: dark;
+}
+
+/* ================================================================ Motion graphics
+   Everything below animates transform or opacity only, never blur, and stands still for reduced motion. */
+
+/* Fullscreen video: never cropped or zoomed, whatever the card around it does (9:16 stays 9:16). */
+video:fullscreen {
+  object-fit: contain !important;
+  transform: none !important;
+  background-color: #000;
+}
+video:-webkit-full-screen {
+  object-fit: contain !important;
+  transform: none !important;
+  background-color: #000;
+}
+
+/* Ambient light: three fields drifting on long, offset loops behind the content. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora > span {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  will-change: transform;
+}
+.aurora > span:nth-child(1) {
+  top: -38vmax;
+  left: -22vmax;
+  background: radial-gradient(closest-side, oklch(0.695 0.159 248.6 / 0.2), transparent);
+  animation: drift-a 38s ease-in-out infinite alternate;
+}
+.aurora > span:nth-child(2) {
+  right: -30vmax;
+  bottom: -40vmax;
+  background: radial-gradient(closest-side, oklch(0.559 0.131 249 / 0.2), transparent);
+  animation: drift-b 46s ease-in-out infinite alternate;
+}
+.aurora > span:nth-child(3) {
+  top: 30%;
+  left: 35%;
+  width: 45vmax;
+  height: 45vmax;
+  background: radial-gradient(closest-side, oklch(0.791 0.11 243.3 / 0.07), transparent);
+  animation: drift-c 31s ease-in-out infinite alternate;
+}
+/* fixed grain: a tiny noise tile, drawn once */
+.aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes drift-a {
+  to {
+    transform: translate3d(18vmax, 14vmax, 0) scale(1.15);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-16vmax, -12vmax, 0) scale(0.9);
+  }
+}
+@keyframes drift-c {
+  to {
+    transform: translate3d(-20vmax, 10vmax, 0) scale(1.25);
+  }
+}
+
+/* Spotlight on the panel under the pointer (desktop). */
+@media (hover: hover) and (pointer: fine) {
+  .panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.045), transparent 70%);
+    transition: opacity var(--duration-transition) var(--ease-out-quick);
+  }
+  .panel:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Page titles: each word rises out of a line mask. */
+.word-mask {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.2em;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+}
+.word {
+  display: inline-block;
+  animation: word-up 0.8s var(--ease-out-quick) backwards;
+}
+@keyframes word-up {
+  from {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+}
+
+/* Start button: a band of light crosses it every few seconds. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: shine 4.5s var(--ease-standard) 1.2s infinite;
+}
+.btn-shine:disabled::after {
+  animation: none;
+}
+@keyframes shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  28%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora > span:nth-child(n) {
+    animation: none;
+  }
+  .btn-shine::after {
+    display: none;
+  }
+  .word {
+    animation: toast-up var(--duration-transition) linear backwards;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* ================================================================ Lean UI (2026-11-23)
+   Visual ordering: format tiles with a looping preview, progress rings, live sweep. Transform/opacity only. */
+
+/* The light segment running round a progress ring while a video renders. It spins on an HTML wrapper: Chrome
+   never runs an animation on an SVG element on the compositor, so a spinning <svg> re-ran style, layout and
+   paint of the whole page on the main thread every frame for as long as a video rendered. */
+.ring-sweep {
+  transform-origin: 50% 50%;
+  animation: ring-spin 2.4s linear infinite;
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A format to order: its real preview fills the tile, the label sits on a dark scrim at the bottom
+   (ink-000 on the 90 % scrim, never on the bare video). */
+.order-tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  aspect-ratio: 9 / 14;
+  border-radius: 1.25rem;
+  padding: 0.85rem;
+  background-color: var(--color-ground-card);
+  text-align: left;
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-200),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 14px 30px -12px rgb(0 0 0 / 0.6);
+  transition:
+    transform var(--duration-feedback) var(--ease-out-quick),
+    box-shadow var(--duration-feedback) var(--ease-out-quick);
+}
+.order-tile > .media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.order-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(8 8 10 / 0.9) 0%, rgb(8 8 10 / 0.55) 30%, transparent 58%);
+}
+.order-tile:hover:not([aria-disabled="true"]) {
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-accent),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 18px 36px -12px oklch(0.695 0.159 248.6 / 0.45);
+}
+.order-tile:active:not([aria-disabled="true"]) {
+  transform: scale(0.96);
+}
+.order-tile:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.order-tile[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* A video in the folder: poster or frame, status mark top left. */
+.video-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--color-ground-deep);
+  box-shadow: inset 0 0 0 1px var(--color-line-200);
+}
+.video-tile > .shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: rgb(8 8 10 / 0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-sweep {
+    display: none;
+  }
+}
+/* The fifth tile spans both columns on a phone: landscape there, so it does not tower over the rest. */
+@media (width < 40rem) {
+  .tile-wide > .order-tile {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/* ---------------------------------------------------------------- Round 2 motion (2026-11-23)
+   Entrance only: rise (transform + opacity, 1000 ms), blur on the five format tiles alone (single digits per view).
+   Charts grow from their baseline once. Reduced motion: a plain opacity fade, no translate, no blur, no growth. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes rise-blur {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    filter: blur(6px);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+}
+.rise {
+  animation: rise var(--duration-entrance) var(--ease-out-quick) backwards;
+}
+.rise-blur {
+  animation-name: rise-blur;
+}
+.grow-x {
+  transform-origin: left center;
+  animation: grow-x var(--duration-entrance) var(--ease-out-quick) backwards;
+}
+.grow-y {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grow-y var(--duration-entrance) var(--ease-out-quick) backwards;
+}
+
+/* Active nav item: one pill that slides to the current item (transform only, 350 ms). */
+.nav-slider {
+  position: absolute;
+  pointer-events: none;
+  transition: transform var(--duration-transition) var(--ease-out-quick);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .rise-blur {
+    animation: fade-only var(--duration-transition) linear backwards;
+    animation-delay: 0ms !important;
+  }
+  .grow-x,
+  .grow-y {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Phone performance (2026-11-23)
+   The customer saw "2 fps" on a phone. A phone (coarse pointer) gets the same look with the per-frame work taken
+   out: a still backdrop instead of three drifting layers, solid fills instead of live blur (a blur over animated
+   content is recomputed every frame), entrances without blur. Desktop keeps the full motion. */
+@media (pointer: coarse) {
+  /* nth-child(n): as specific as the per-field rules above, so this wins */
+  .aurora > span:nth-child(n) {
+    animation: none;
+    will-change: auto;
+  }
+  .dock {
+    background-color: rgb(20 20 24 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .sheet {
+    background-color: var(--color-ground-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .rise-blur {
+    animation-name: rise;
+  }
+  /* Any smooth endless animation keeps the main thread rendering a frame 60 times a second (measured at 4x CPU:
+     ~60 % of the main thread for one spinning ring). Stepped at 12 a second the sweep costs next to nothing. */
+  .ring-sweep {
+    animation-timing-function: steps(30);
+  }
+  /* decoration only: the light band over the order button is left out on a phone */
+  .btn-shine::after {
+    display: none;
+  }
+}
+
+/* Long video lists: cards off screen are not laid out or painted, and their animations stand still. */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
+}
+
+/* The play control over a finished video's still: the whole tile is the hit area, the badge marks it. */
+.play-hit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  &:disabled {
+    cursor: progress;
+  }
+}
+.play-badge {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-pill);
+  background-color: rgb(12 12 15 / 0.72);
+  color: var(--color-ink-000);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-200),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 6px 16px -6px rgb(0 0 0 / 0.5);
+  transition: transform var(--duration-feedback) var(--ease-out-quick);
+}
+.play-hit:active:not(:disabled) .play-badge {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .play-hit:hover .play-badge {
+    transform: scale(1.06);
+  }
+}

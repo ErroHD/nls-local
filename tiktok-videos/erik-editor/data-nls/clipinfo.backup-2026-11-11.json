@@ -1,0 +1,1212 @@
+{
+ "1-hGdZYF3yv4tS_C2zn4UiogSvFNUhM2f__copy_3032B1FF-A16E-490B-BA89-891E35BB001E.mov": {
+  "id": 0,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 12.77,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "10QkCv6AWXD4eCqEQrB0KlnPkzZ4WPy7d__IMG_4366.mov": {
+  "id": 1,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 8.2,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "11DUwIESFNs_vWC7JSTVa9-1hBVx6Pa-G__copy_F73D2585-94A7-4F49-B21F-3B51A8F07B29.mov": {
+  "id": 2,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 7.0,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "12CmWCD4yWhOEYHn9E2vG-cTzE9iHIOy6__IMG_5184.mov": {
+  "id": 3,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 16.93,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "13rFT41U9oC_bsBSIsqkgF5QvnwzZWVUL__B08BF0BE-EB6A-434F-B332-688059424530.mp4": {
+  "id": 4,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 4.76,
+  "codec": "h264",
+  "fps": "150/1",
+  "transfer": "bt709"
+ },
+ "15JiVYvud3jWKxBDl3cR0b8fCm11BoA3n__IMG_8845.mov": {
+  "id": 5,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 9.23,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "166IFRtlBYHetd4SYQPONLVBPfdbkhvk-__50150e413ddf4bd49401ea4f67c6aa39.mov": {
+  "id": 6,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 7.23,
+  "codec": "hevc",
+  "fps": "500000/8333",
+  "transfer": "arib-std-b67"
+ },
+ "16wtaZGlJYZG7y9OpFcdHCwNcw-yo3zsQ__ScreenRecording_08-25-2026 19-36-59_1.mp4": {
+  "id": 7,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 2.33,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "17FfmTUAHPrtthJaV8FHfqKWEDjgmJ6nd__copy_69734AF1-1F70-4845-876A-DA989E90E18A.mov": {
+  "id": 8,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 9.17,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "17_xXxv65x4xpDBET5OyhyOON4Bp04jQ2__IMG_4221.mov": {
+  "id": 9,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 5.43,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "17m7Ep5ylAkWYxYYFzrkF1Xm33KIMXn3v__Alter Clip von mir.mov": {
+  "id": 10,
+  "w": 2160,
+  "h": 3840,
+  "rot": 90,
+  "dur": 2.93,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "17smIzIybS_edKyZjsSkrzDpxEbMPho15__IMG_5445.mov": {
+  "id": 11,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 4.82,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "18LnT8VH2QY_HqTSxj5qGABRssV4UpNIK__IMG_0063.mov": {
+  "id": 12,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 3.34,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "191e4JtZm1k9PelP2IT_AjIzw2weT3ldP__IMG_3647.mov": {
+  "id": 13,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 3.37,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "19tUcCxvusK2IMThmSJtm_EC0fmxBNfqL__IMG_8712.mov": {
+  "id": 14,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 2.81,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1AKJze4zZKMrM-l8f1O8Z6Cdc0vig6rD7__IMG_2142.mov": {
+  "id": 15,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 7.16,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1BWqyD0aA1o2TsdGs4YXkZKYz3IbrKNYF__IMG_5169.mov": {
+  "id": 16,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 10.63,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1BkJ8WcLjRbakXieF0Ykupf77mr1iifcx__IMG_1012.mov": {
+  "id": 17,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 2.5,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1Cy41-rBzvmIcs_mM5-WP56s0vpJrWO9-__ScreenRecording_08-19-2026 18-35-42_1.mp4": {
+  "id": 18,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 8.44,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "1EZXiH-MtawJKiuEI_V-lC3Must1CF9cV__ScreenRecording_09-03-2026 21-17-41_1.mp4": {
+  "id": 19,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 8.45,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "1EidYhaq8BjQJbMRYjp9EVw1cS-CuKeS7__ScreenRecording_08-15-2026 15-18-02_1.mp4": {
+  "id": 20,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 3.7,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "iec61966-2-1"
+ },
+ "1LX3oFgjBECfnVTUW-BU03SrtP9Kec9ye__filtered-2C42E615-3A0A-4B8F-A01F-B81E3EC10F5F.mp4": {
+  "id": 21,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 3.62,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1LmG-ARo-hlX7-imH8xrybZsEF4uQ6XK4__IMG_0158.mov": {
+  "id": 22,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 7.12,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1NTImkDYfkD1ous5OaeZwwRsyFOv5EnaH__ED28F29A-A792-4A31-B6A5-7FD38E45E643.mp4": {
+  "id": 23,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 7.56,
+  "codec": "h264",
+  "fps": "60000/1001",
+  "transfer": "bt709"
+ },
+ "1OSf_BaHDfWGKASOiOFvpSiNG8KKj0Or8__ScreenRecording_08-24-2026 22-53-15_1.mp4": {
+  "id": 24,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 3.58,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "1OWsJU5T22FW5jME30vbjy7CIdVu_AKJg__IMG_1614.mov": {
+  "id": 25,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 4.65,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "bt709"
+ },
+ "1PrGwtg95mGt_l1Tfp0CvpRYOlymX4l4n__Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mp4": {
+  "id": 26,
+  "w": 540,
+  "h": 960,
+  "rot": 0,
+  "dur": 2.07,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1S1CQyIE3dDkeW9L1we9G_dUPkkRKPSWC__IMG_1786.mov": {
+  "id": 27,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 11.84,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1TVUaSkgiZ7d3aEfILkSxZD0ZVACW6WGs__1E9127BE-DE8A-45A6-987F-16E2BCDEFFE7.mp4": {
+  "id": 28,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 7.37,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1TnSwQliH26gYJpS_Efe_W4J-60DJ-R1p__IMG_4176.mov": {
+  "id": 29,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 5.71,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1VouScBT5TSC7mOHpiWt8mD1-QkidVSwn__ScreenRecording_06-02-2026 19-57-49_1.mp4": {
+  "id": 30,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 13.45,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "1WG2HNQ-m1QJ5tLasVo_ZpYuIL_w0-lb4__IMG_5189.mov": {
+  "id": 31,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 13.87,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1WM4Kb-vzZIYGZRb4_5vVLf5zRqFAfDAH__Alter Clip von mir.mov": {
+  "id": 32,
+  "w": 480,
+  "h": 854,
+  "rot": 0,
+  "dur": 1.94,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1XP1HJuvVIj3f2n8-_AlmB39ldGQWRoJM__IMG_0773.mov": {
+  "id": 33,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 1.01,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "arib-std-b67"
+ },
+ "1XaXv7nNIRg6AP1nTGMVOTg_AmWkXyzuE__IMG_9202.mov": {
+  "id": 34,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 6.66,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1XioP1BWYwmRdZcwjFFYclBF3FtELViwC__IMG_5911.mov": {
+  "id": 35,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 5.07,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1YQEwv8PfGSes6i919zMWTPHDi3tEW_K6__IMG_6103.mov": {
+  "id": 36,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 9.51,
+  "codec": "hevc",
+  "fps": "24000/1001",
+  "transfer": "arib-std-b67"
+ },
+ "1Yr7QwJiBQztjhKC1CRT5NUZr5o9h6dCq__IMG_0173.mov": {
+  "id": 37,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 7.12,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1_48_Ht_Opq1Ha02-aUVmey8m1B5nFA-H__IMG_1791.mov": {
+  "id": 38,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 9.64,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1_T7E4PFjUcueXb8-YfsIT-U3vgt2J3LU__IMG_0730.mov": {
+  "id": 39,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 5.03,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1btiTodl4MDGFQLi3FeZHnZNQcigYVC1H__IMG_0663.mov": {
+  "id": 40,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 3.93,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1c6blTbTz-Xnq2eaLPlAzl4KZFjZaFpiV__IMG_9212.mov": {
+  "id": 41,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 3.45,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1c81V0SCci9QoLfhGsugJr3w7yrLF7P2t__IMG_5351.mov": {
+  "id": 42,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 12.9,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1cQNuQzW-rwHdNvy1Z7IEwUT1MUhyyoUU__27E3E8AF-4639-41E2-A9CB-56DE41F20823.mp4": {
+  "id": 43,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 3.04,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1cyNuO0H1-FrVGyf4jcWI1q8oIUOmnZC2__Alter Clip von mir.mov": {
+  "id": 44,
+  "w": 370,
+  "h": 494,
+  "rot": 0,
+  "dur": 2.4,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1dTITd21poHLWJbktgMgssvfFapxyCzFB__IMG_5181.mov": {
+  "id": 45,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 16.87,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1eioplMo_kYsBLbuZBIIg57snkg0dhDn3__IMG_2153.mov": {
+  "id": 46,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 6.33,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1h1FmXPTJD18NtSIuTLR7_dHDRpAp7dFy__6CFC3338-EA49-485F-B690-01F04FB3C6B9.mp4": {
+  "id": 47,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 4.09,
+  "codec": "h264",
+  "fps": "150/1",
+  "transfer": "bt709"
+ },
+ "1hRthfAKj7MJ5rU-ft6cd9BeAD-GkWW8___53E31E6F-0479-4488-AAAC-9FEAC10E2349.mp4": {
+  "id": 48,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 2.37,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1hhH0PLUEuMjuO4xWYZHkUJeNUN9a8V4r__153F6885-641C-44D4-A379-FE7F83735DDD.mp4": {
+  "id": 49,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 3.58,
+  "codec": "h264",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "1ovs0m46OUo_FW52ORARM54hes0WGxpJ2__ScreenRecording_10-07-2026 20-10-19_1.mp4": {
+  "id": 50,
+  "w": 1206,
+  "h": 2622,
+  "rot": 0,
+  "dur": 12.43,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "1p2RN0LJHXIo4BZI0PriPYvoSE_Fhyb58__Alter Clip von mir.mp4": {
+  "id": 51,
+  "w": 540,
+  "h": 960,
+  "rot": 0,
+  "dur": 4.56,
+  "codec": "h264",
+  "fps": "30000/1001",
+  "transfer": "bt709"
+ },
+ "1p5n2apRvYaAUjKcueUM5mbPMqqToMlGM__IMG_5425.mov": {
+  "id": 52,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 4.07,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1pJZ9Sgb_PKpIzHCvVfFfOykFU237INBA__copy_D6F27713-20EC-4FAA-B9F9-C791BBC2812A.mov": {
+  "id": 53,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 5.5,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1pZLmoPlkWdmXoyjEXRYhD9kJob6ebAJg__IMG_6871.mov": {
+  "id": 54,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 3.96,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "1rifxs_Uz1h9VE0KFDpxYOVAXHK0x5mrj__IMG_6778.mov": {
+  "id": 55,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 4.24,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "1tFNT9RBWLZuPlnkkh-EQnaig0p_U7o7J__IMG_0680.mov": {
+  "id": 56,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 11.26,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "arib-std-b67"
+ },
+ "1ts_NyXsn7CUrt5GDu9T-OBZYCkkCbRLP__IMG_5523.mov": {
+  "id": 57,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 7.31,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1uDTHAmUoNpup_rV8b76ectPwVgZcQjIO__IMG_4275.mov": {
+  "id": 58,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 7.06,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1vgqCWjRs2gddYtICuUoWMIvH9A5XosYP__IMG_4497.mov": {
+  "id": 59,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 4.97,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1wEaiSx-AIIOKs9HbDwD90T8gEfzKr6df__copy_818D36E8-B16E-4075-AA1E-0C26A7B00DD1.mov": {
+  "id": 60,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 2.9,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1xCKCR0MKHbYG-Ebm5h8cVY0v_R5hXZPL__IMG_9076.mov": {
+  "id": 61,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 12.09,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1yMnTS4f1DLSJVViLwTtGdpqA5TvRuT7___ScreenRecording_08-27-2026 00-06-46_1.mp4": {
+  "id": 62,
+  "w": 884,
+  "h": 1920,
+  "rot": 0,
+  "dur": 8.23,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "iec61966-2-1"
+ },
+ "1z1WreNylUFpwb3c9r1akjG4F1LJ4kPey__ef6fc49db67f410ba1adc1727a296ed0.mov": {
+  "id": 63,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 6.81,
+  "codec": "hevc",
+  "fps": "359/12",
+  "transfer": "bt709"
+ },
+ "1zX0EFIjdj6FKkAQHUJ1adNuhKWOKna7s__ScreenRecording_10-06-2026 18-23-53_1.mp4": {
+  "id": 64,
+  "w": 1206,
+  "h": 2622,
+  "rot": 0,
+  "dur": 8.05,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "115SvT44ryElVVeNdB-feSTIekgFv9yIh__0D9CED02-FAFD-4975-BFC7-F0363D22E436.mp4": {
+  "id": 65,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 5.94,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "14a_TPkytFL883Ld30fW1mDUiyI3-k64l__141C7958-B346-456D-9F77-6601B94CCA50.mp4": {
+  "id": 66,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 2.67,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "16FAY2xpbRVYS-t4BtHxx0OkFoCvsay3N__Alter Clip von mir.mov": {
+  "id": 67,
+  "w": 480,
+  "h": 854,
+  "rot": 0,
+  "dur": 3.44,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "17lPtdLmZfR-uqUVOzQonCR1v_PfmEu0k__Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mp4": {
+  "id": 68,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 1.47,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1EoDi0IHKjTpsgaIXkgSQlLI1GdGrw3qO__01216fc093a04c55a084294e48e5aed7.mov": {
+  "id": 69,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 8.08,
+  "codec": "hevc",
+  "fps": "300/1",
+  "transfer": "bt709"
+ },
+ "1GZCJay9fw1msTab0uC5xkz7lsmAp_LlS__73F335BE-898C-4CE1-B829-D4CE1CF81EB0.mp4": {
+  "id": 70,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 5.37,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1KhZUWvlkDVY04r_OoVQZiftb1RuRx1RT__C8AD67E0-B18D-4D29-90D6-F782855AC020.mp4": {
+  "id": 71,
+  "w": 540,
+  "h": 960,
+  "rot": 0,
+  "dur": 5.13,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1Klsoxnv4vB9R4Z7VECtRyiAG_Po3XFdQ__0133b31f8488479fab06e16fe170b7d4.mov": {
+  "id": 72,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 14.42,
+  "codec": "hevc",
+  "fps": "1000000/33333",
+  "transfer": "arib-std-b67"
+ },
+ "1NCp29q0iLzgXrL0Nz3z9ORdS4nV6CV5G__Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mp4": {
+  "id": 73,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 2.48,
+  "codec": "h264",
+  "fps": "150/1",
+  "transfer": "bt709"
+ },
+ "1Qhyk9h7K7fSNiFpW5KeCtcYM5eUW1v3z__CDB6BA5A-2A94-44F5-9B0A-6D5665B53643.mov": {
+  "id": 74,
+  "w": 1440,
+  "h": 1920,
+  "rot": -90,
+  "dur": 2.1,
+  "codec": "hevc",
+  "fps": "30000/1001",
+  "transfer": "bt709"
+ },
+ "1UqLSQH7RzoMVMkulko5Mf3shtw0iQk-4__E77E5C4B-069E-4604-A9B5-A66F69868132.mp4": {
+  "id": 75,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 11.36,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1bMg4Szm4jrsrZboAEdr9GCzoeB17soJ8__Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mp4": {
+  "id": 76,
+  "w": 884,
+  "h": 1636,
+  "rot": 0,
+  "dur": 2.48,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "1g1YnocTblMZ7PLUJuD9U0FvkqHubC3hT__Alter Clip von mir.mov": {
+  "id": 77,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 4.87,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1ghF_RO6czgo9rI29XaScESJgOmoWNSMY__57a520b2-44b2-4485-9670-61a9ae130392.mp4": {
+  "id": 78,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 14.1,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1oVmevJVhoc921LMe4CdogX6WyQAY4IAc__IMG_0063.mov": {
+  "id": 79,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 3.43,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1pnBuyV4UPeHFuUx7j6ljQkHmImTFxZEO__Alter Clip.mp4": {
+  "id": 80,
+  "w": 464,
+  "h": 832,
+  "rot": 0,
+  "dur": 2.91,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1qVfi7jZbOJJUinhUpsCRtzWfNfx6J779__Alter Clip von mir.mov": {
+  "id": 81,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 2.1,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1w0qvHLnHpsS67ESd5bzfRGvcJHLpJFx3__36cb4030dd1847f481beb544fbf71f5c.mov": {
+  "id": 82,
+  "w": 720,
+  "h": 1280,
+  "rot": 0,
+  "dur": 10.48,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1wwakqpjzHS-FIKEa4AgXXLrIW-xC98fR__Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mov": {
+  "id": 83,
+  "w": 354,
+  "h": 768,
+  "rot": 0,
+  "dur": 3.5,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "iec61966-2-1"
+ },
+ "1xQQT5yPg3LoJELQxhnDmmvvriZL6GBMV__d3f87456aa404ad48bb0fa2aff1580fc.mov": {
+  "id": 84,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 8.39,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "bt709"
+ },
+ "14j1DEgWt0s1ysGyGB3YBZZW58lsCl66j__IMG_4199.mov": {
+  "id": 85,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 25.79,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "14v0WnIEq4PVKb8u9t5BJc9Otu087Atcn__IMG_4466.mov": {
+  "id": 86,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 3.13,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "17RRQ9NkLJI8EbJcgqnDb4McxOIhYL6iA__IMG_0158.mov": {
+  "id": 87,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 7.12,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "18vCuUNtbBoAn56sLvtfBj9dutjmbjyGd__IMG_3980.mov": {
+  "id": 88,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 1.38,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "198Od2LDID2n9wfA0HGeHBOGF9dcntPmJ__IMG_2362.mov": {
+  "id": 89,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 2.9,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1AVh44YE4t5ksbxxmRgHz40S4QCIebZN5__IMG_4039.mov": {
+  "id": 90,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 6.6,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1CnnyjKwoIoUujw6nZZbNahM1326No25J__IMG_0694.mov": {
+  "id": 91,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 6.65,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1DAIBzdxDwYeW4mDL7Aq7bP_sJf5EiMvJ__IMG_4398.mov": {
+  "id": 92,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 7.67,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1DiGVtBAbqzWbVimrrqaF-Nq7vffID5dd__IMG_0763.mov": {
+  "id": 93,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 4.34,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1FE_JlX8NsPbDmmX2Gto9HxyrzSb5kpD2__IMG_0693.mov": {
+  "id": 94,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 10.51,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1IrxXuRVIqOO_HCqKlRiXDyvBMrX2eafC__IMG_4502.mov": {
+  "id": 95,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 6.64,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1TBDFJ1ACs0mUNemzoogpiGl5NvDhH655__IMG_4622.mov": {
+  "id": 96,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 3.05,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1ToQf-tdZ9r90oB8W1Wk7HAruiJyJe0oS__IMG_0677.mov": {
+  "id": 97,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 11.32,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1Z5q8jufrVmVwEopD0tWQ5lxjjdwjdcF4__IMG_1406.mov": {
+  "id": 98,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 8.85,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1_1KROJ7E8k4cbKeITvKzMOwur4IhEQrU__IMG_1240.mov": {
+  "id": 99,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 13.76,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1sdQt9DPhWhPX3x5XHqYTjFzFvJ4AnKwP__IMG_0760.mov": {
+  "id": 100,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 9.3,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "arib-std-b67"
+ },
+ "1skPLi-XpxMvLSTQg0fbGSdRvmAf7BtSA__IMG_4242.mov": {
+  "id": 101,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 5.3,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1ujJGGxR4vyauqpTGmK5u36sXqvtjbs2C__IMG_4109.mov": {
+  "id": 102,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 2.73,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "1zLMZPgBZoD7D4CMhCgQn9AjF9QMDWJwO__IMG_0953.mov": {
+  "id": 103,
+  "w": 1080,
+  "h": 1920,
+  "rot": -90,
+  "dur": 5.62,
+  "codec": "h264",
+  "fps": "30/1",
+  "transfer": "bt709"
+ },
+ "1zZYBB1MtF5jO-hDmx4vBRMJ8Cr8V5yd4__IMG_1216.mov": {
+  "id": 104,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 8.84,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "10mu0wxu9GZPL3xXPbkXNw3aOpPu7Lwdz__IMG_6857.mov": {
+  "id": 105,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 6.27,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "bt709"
+ },
+ "13Pn2gs23o1_511gCVVlVzu1XPVT0sNTJ__IMG_6180.mov": {
+  "id": 106,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 4.0,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "arib-std-b67"
+ },
+ "175vx6gzodA-sARQ1KoprtmyH1mC320cW__IMG_5194.mov": {
+  "id": 107,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 11.37,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "18NHO4KEjlLmfHIxLXwBgvH9hjwU5P9D-__IMG_5195.mov": {
+  "id": 108,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 10.43,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1BeWGeJlxWH0W_8-TnWs0LMifMrXU6rQy__IMG_5130.mov": {
+  "id": 109,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 5.46,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1XsYQTZuz3FjR4xriMDkuyF56JerstBGk__v26044gc0000db5tcvfog65g280l13k0.mp4": {
+  "id": 110,
+  "w": 1080,
+  "h": 1920,
+  "rot": 0,
+  "dur": 8.61,
+  "codec": "hevc",
+  "fps": "150/1",
+  "transfer": "bt709"
+ },
+ "1_2wKSr8SqG5U6t-Orm13THIUb-Bs0v9N__IMG_5181.mov": {
+  "id": 111,
+  "w": 1920,
+  "h": 1080,
+  "rot": 0,
+  "dur": 36.6,
+  "codec": "hevc",
+  "fps": "30/1",
+  "transfer": "arib-std-b67"
+ },
+ "1bms-5aAMIye8v3y6-h-LdLnQl2U-XsKi__IMG_8795.mov": {
+  "id": 112,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 7.84,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1epdBPimKnvxeXM8isoE8C9DKI6LTLSo4__IMG_6193.mov": {
+  "id": 113,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 4.12,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "arib-std-b67"
+ },
+ "1iWH6FN2RMTcW9kg6GbXiumMUL-PEuG14__IMG_9078.mov": {
+  "id": 114,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 13.21,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "arib-std-b67"
+ },
+ "1lmL65FUr9fuUJGy2DY4oCM03I16NxLNS__IMG_9319.mov": {
+  "id": 115,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 6.1,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1qzlqs_DJpJYS48ucK_AutcES96bctH9D__IMG_7566.mov": {
+  "id": 116,
+  "w": 3840,
+  "h": 2160,
+  "rot": 0,
+  "dur": 12.57,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "arib-std-b67"
+ },
+ "1tfO0JTLphfYCmesXwZtWXXpA4Ch38D1D__IMG_4797.mov": {
+  "id": 117,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 6.08,
+  "codec": "hevc",
+  "fps": "120/1",
+  "transfer": "bt709"
+ },
+ "1uk05Os4jjalTi5_9JnKpIoCxQ3zjclbS__ScreenRecording_10-22-2026 22-54-47_1.mp4": {
+  "id": 118,
+  "w": 1206,
+  "h": 2622,
+  "rot": 0,
+  "dur": 11.26,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "1vTqBU0uulaYH8RenkAK-adahroA4zlTp__IMG_5789.mov": {
+  "id": 119,
+  "w": 2160,
+  "h": 3840,
+  "rot": -90,
+  "dur": 7.14,
+  "codec": "hevc",
+  "fps": "60/1",
+  "transfer": "bt709"
+ },
+ "12R3ORWuUEtJmlT08GqXx23w5h6ya67_I__ScreenRecording_11-09-2026 17-57-45_1.mp4": {
+  "id": 120,
+  "w": 1206,
+  "h": 2622,
+  "rot": 0,
+  "dur": 9.71,
+  "codec": "hevc",
+  "fps": "60000/1001",
+  "transfer": "bt709"
+ }
+}

@@ -1,0 +1,268 @@
+/*
+ * tokens.css – Video-Tokens für HyperFrames-Kompositionen (Nazareth-Grammatik)
+ * Quelle der Werte: docs/style_guide.md (Phase 0, gemessen an ./refs).
+ * Farben in OKLCH, gemessener Hex-Wert als Kommentar. Alle Farben liegen im sRGB-Raum.
+ *
+ * Einbinden in einem HyperFrames-Projekt (tools/sync-nls.mjs kopiert nach assets/nls/):
+ *   <style> …Inhalt von docs/fonts.css… </style>
+ *   <link rel="stylesheet" href="assets/nls/tokens.css">
+ *   Formatklasse fmt-a | fmt-b | fmt-c auf <body> setzen (nicht auf #root einer Szene):
+ *   sie setzt die Größen-Variablen für alle Szenen.
+ */
+
+/* ---------- Schriften ----------
+ * @font-face steht NICHT hier, sondern in docs/fonts.css: HyperFrames verlangt die Deklaration
+ * inline in der Datei, die die Schrift nutzt, mit Pfaden ab Projektwurzel (assets/fonts/…).
+ * Eigene Familiennamen mit „NLS“-Präfix, weil „Inter“ im Renderer gebündelt ist und sonst
+ * dessen Version statt unserer Datei greift.
+ */
+
+:root {
+  /* ---------- Farben: Text ---------- */
+  --c-ink: oklch(100% 0 0);                          /* #FFFFFF  Text auf Footage und Blau */
+  --c-ink-dim: oklch(100% 0 0 / 0.4);                /* Satz-Modus, inaktive Wörter [E 40 %] */
+  --c-light-ink: oklch(56% 0.105 255.8);             /* #4976B1  Text auf heller Karte (Ref #6391CE, nur L gesenkt; ≥ 3,22:1 / Lc ≥ 49 auch in 9:16) */
+  --c-light-ink-dim: oklch(56% 0.105 255.8 / 0.4);   /* Satz-Modus auf heller Karte (gedimmt = bewusst zurückgenommen) */
+  --c-light-ink-strong: oklch(42.6% 0.180 261.1);    /* #0444AF  aktives Wort / Akzent auf heller Karte */
+  --c-strike: oklch(58.5% 0.229 25.6);               /* #E41728  Durchstreichen – nur diese Funktion */
+  --c-black: oklch(0% 0 0);                          /* #000000  Format-B-Balken, Endschwarz */
+
+  /* ---------- Farben: blaue Karte (Ecken gemessen) ---------- */
+  --c-blue-tr: oklch(43.6% 0.175 259.7);             /* #0049AF  oben rechts, dunkelste Stelle */
+  --c-blue-br: oklch(50.8% 0.151 257.6);             /* #2463BA  unten rechts */
+  --c-blue-tl: oklch(53.9% 0.135 257.0);             /* #366EBB  oben links */
+  --c-blue-bl: oklch(62.9% 0.113 257.0);             /* #5B8ACC  unten links, hellste Stelle */
+  --c-blue-deep: var(--c-blue-tr);                   /* Akzentfarbe für UI-Glow, Logo-Karte */
+
+  /* ---------- Farben: helle Karte (Ecken gemessen) ---------- */
+  --c-light-tr: oklch(84.2% 0.045 256.8);            /* #B9CDE9  oben rechts, kräftigste Tönung */
+  --c-light-br: oklch(86.4% 0.039 255.6);            /* #C2D4EC  unten rechts */
+  --c-light-tl: oklch(89.6% 0.027 255.1);            /* #D1DEEF  oben links */
+  --c-light-bl: oklch(100% 0 0);                     /* #FFFFFF  unten links, Weißpunkt */
+
+  /* ---------- Farben: Varianten ---------- */
+  --c-window-tr: oklch(31.4% 0.119 258.6);           /* #002D6C  blaue Karte mit Fensterschatten */
+  --c-ui-ground: oklch(97% 0.003 264.5);             /* #F4F5F7  Grund hinter schwebenden Screens */
+  --c-nls-navy: oklch(23.2% 0.119 270.2);            /* #0C1054  Markenfarbe aus dem NLS-Logo (nur Logo/Marke) */
+
+  /* ---------- Kartenverläufe ----------
+   * Radial ab unten links; Stops 0 / 49 / 87 / 100 % treffen die gemessenen Ecken
+   * (oben links / unten rechts / oben rechts) bei 16:9. Für 9:16 dieselben Stops.
+   */
+  --card-blue: radial-gradient(circle farthest-corner at 0% 100%,
+      var(--c-blue-bl) 0%, var(--c-blue-tl) 49%, var(--c-blue-br) 87%, var(--c-blue-tr) 100%);
+  --card-light: radial-gradient(circle farthest-corner at 0% 100%,
+      var(--c-light-bl) 0%, var(--c-light-bl) 12%, var(--c-light-tl) 49%, var(--c-light-br) 87%, var(--c-light-tr) 100%);
+  --card-window: radial-gradient(circle farthest-corner at 0% 100%,
+      oklch(64% 0.110 256) 0%, oklch(40% 0.095 258) 49%, oklch(34% 0.110 258) 87%, var(--c-window-tr) 100%);
+  /* Lichtfleck, der über die Karte wandert (motion.js: cardLight) */
+  --card-light-spot: radial-gradient(circle at center, oklch(100% 0 0 / 0.18) 0%, oklch(100% 0 0 / 0) 60%);
+
+  /* ---------- Schriftfamilien ---------- */
+  --font-key: "NLS Inter Display", "NLS Inter", sans-serif;
+  --font-filler: "NLS Inter", sans-serif;
+  --font-punch: "NLS Archivo Punch", sans-serif;
+  --font-serif: "NLS Instrument Serif", serif;
+
+  --fw-key: 700;
+  --fw-filler: 600;
+  --fw-punch: 800;
+  --track-key: -0.03em;
+  --track-filler: -0.01em;
+  --track-caps: 0em;
+  --track-punch: -0.02em;
+  --lh-tight: 0.9;
+
+  /* ---------- Schatten (mehrlagig, von unten beleuchtet) ---------- */
+  --shadow-text: 0 1px 2px oklch(0% 0 0 / 0.22), 0 4px 18px oklch(0% 0 0 / 0.28);
+  --shadow-text-card: none;                          /* auf Karten gemessen: kein Schatten */
+  --shadow-window: 0 2px 6px oklch(0% 0 0 / 0.10), 0 18px 48px oklch(0% 0 0 / 0.18), 0 48px 120px oklch(0% 0 0 / 0.14);
+  --glow-ui-word: 0 0 18px color-mix(in oklch, currentColor 55%, transparent), 0 0 42px color-mix(in oklch, currentColor 30%, transparent);
+
+  /* ---------- Radien ---------- */
+  --r-window: 20px;                                  /* schwebender Screen (16–24 px) */
+  --r-block: 6px;                                    /* Block-Platzhalter */
+  --r-image-card: 4px;                               /* S/W-Bild auf Bild-Karte */
+
+  /* ---------- Strich ---------- */
+  --strike-thickness: 0.029;                         /* × kurze Bildseite */
+  --freeze-border: 4px;                              /* weißer Rahmen Freeze-Foto (bei 1080) */
+
+  /* ---------- Bewegung (Dauern in s; Kurven als GSAP-Namen, siehe motion.js) ---------- */
+  --t-frame30: 0.0333;
+  --t-blockout: 0.067;          /* 2 Frames */
+  --t-rise: 0.18;               /* expo.out */
+  --t-settle: 0.45;             /* expo.out */
+  --t-whip-out: 0.10;           /* power2.in */
+  --t-whip-in: 0.13;            /* expo.out */
+  --t-blur-in: 0.25;
+  --t-blur-out: 0.20;
+  --t-freeze-grow: 0.60;        /* expo.out, Skalierung 1 → 1.12 */
+  --t-strike: 0.20;
+  --t-scramble: 0.40;
+  --t-year-step: 0.133;         /* expo.inOut */
+  --t-giant-zoom: 0.25;         /* expo.out, 4.5 → 1 */
+  --t-word-wheel: 0.27;         /* power3.out */
+  --t-band-open: 0.50;          /* Format B: Band wächst in Frame 1 auf volle Breite */
+  --zoom-rate: 0.026;           /* Kamera: 2,6 % Skalierung pro Sekunde (2,3–3,8 %) */
+  --dim: 0.4;                   /* Deckkraft inaktiver Wörter im Satz-Modus */
+}
+
+/* ---------- Format-Klassen: Größen bezogen auf die kurze Bildseite ---------- */
+/* A – 1080 × 1920 Vollbild */
+.fmt-a {
+  --short: 1080px;
+  --fs-key: 140px;              /* 13 % (130–200 px) */
+  --fs-filler: 58px;            /* 3 % Bildhöhe = Untergrenze */
+  --fs-caps: 60px;              /* Satz-Modus */
+  --fs-number: 180px;
+  --safe-top: 154px;            /* 8 % */
+  --safe-bottom: 384px;         /* 20 % */
+  --safe-right: 130px;          /* 12 % */
+  --safe-left: 54px;            /* 5 % */
+  width: 1080px;
+  height: 1920px;
+}
+/* B – 16:9-Band 1080 × 608 mittig in 1080 × 1920 */
+.fmt-b {
+  --short: 608px;
+  --fs-key: 80px;
+  --fs-filler: 44px;            /* Entscheidung 2026-11-04: Kompromiss (Ref-Proportion wäre 30 px) */
+  --fs-caps: 34px;
+  --fs-number: 104px;
+  --band-top: 656px;
+  --band-height: 608px;
+  --safe-top: 154px;
+  --safe-bottom: 384px;
+  --safe-right: 130px;
+  --safe-left: 24px;            /* 4 % des Bands */
+  width: 1080px;
+  height: 1920px;
+  background: var(--c-black);
+}
+/* C – 1920 × 1080 quer */
+.fmt-c {
+  --short: 1080px;
+  --fs-key: 140px;
+  --fs-filler: 54px;
+  --fs-caps: 60px;
+  --fs-number: 180px;
+  --safe-top: 54px;
+  --safe-bottom: 54px;
+  --safe-right: 96px;
+  --safe-left: 96px;
+  width: 1920px;
+  height: 1080px;
+}
+
+/* ---------- Textrollen ---------- */
+.t-key {
+  font-family: var(--font-key);
+  font-weight: var(--fw-key);
+  font-size: var(--fs-key);
+  letter-spacing: var(--track-key);
+  line-height: var(--lh-tight);
+  color: var(--c-ink);
+  text-shadow: var(--shadow-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.t-filler {
+  font-family: var(--font-filler);
+  font-weight: var(--fw-filler);
+  font-size: var(--fs-filler);
+  letter-spacing: var(--track-filler);
+  line-height: var(--lh-tight);
+  color: var(--c-ink);
+  text-shadow: var(--shadow-text);
+  white-space: nowrap;
+}
+.t-caps {
+  font-family: var(--font-filler);
+  font-weight: var(--fw-filler);
+  font-size: var(--fs-caps);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.t-punch {
+  font-family: var(--font-punch);
+  font-weight: var(--fw-punch);
+  letter-spacing: var(--track-punch);
+  text-transform: uppercase;
+  line-height: 0.86;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.t-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--fs-key);
+  color: var(--c-ink);
+  text-shadow: var(--shadow-text);
+}
+.t-number {
+  font-family: var(--font-key);
+  font-weight: var(--fw-key);
+  font-size: var(--fs-number);
+  letter-spacing: var(--track-key);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  text-shadow: var(--shadow-text);
+}
+
+/* ---------- Karten ---------- */
+.card { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+.card--blue { background: var(--card-blue); }
+.card--light { background: var(--card-light); }
+.card--window { background: var(--card-window); }
+.card .t-key, .card .t-filler, .card .t-number { text-shadow: var(--shadow-text-card); }
+.card--light .t-key, .card--light .t-filler, .card--light .t-caps,
+.card--light .t-number, .card--light .t-punch { color: var(--c-light-ink); }
+.card--light .is-active { color: var(--c-light-ink-strong); }
+.card__spot {
+  position: absolute; width: 90%; aspect-ratio: 1; left: -10%; bottom: -30%;
+  background: var(--card-light-spot); pointer-events: none;
+}
+
+/* ---------- Satz-Modus ---------- */
+.sentence { white-space: normal; text-wrap: balance; text-align: center; line-height: 1.15; }
+.sentence .w { opacity: var(--dim); }
+.sentence .w.is-active { opacity: 1; }
+
+/* ---------- Block-Platzhalter ---------- */
+.w { position: relative; display: inline-block; }
+.w > .blk {
+  position: absolute; inset: 0.12em 0.02em 0.08em; border-radius: var(--r-block);
+  background: currentColor; opacity: 0;
+}
+
+/* ---------- Durchstreichen ---------- */
+.strike {
+  position: absolute; left: -3%; right: -3%; top: 52%;
+  height: calc(var(--short) * var(--strike-thickness));
+  background: var(--c-strike); transform-origin: left center;
+  /* Neigung −1,5° setzt motion.strike() im Tween: kein CSS-transform auf GSAP-Elementen */
+}
+
+/* ---------- Schwebender Screen ---------- */
+.window {
+  border-radius: var(--r-window); overflow: hidden;
+  box-shadow: var(--shadow-window); background: var(--c-ui-ground);
+}
+
+/* ---------- Kamera-Ebene: Footage + Text zoomen gemeinsam ---------- */
+/* Kein will-change: sonst cached Chrome die Ebene als Bitmap und der Text wird beim Zoom weich
+   (Phase-0-Test: Laplace-Schärfe 1000 vs. 1135 je nach Seek-Richtung). */
+.cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.cam > video, .cam > img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Logo-Karte (nur NLS) ---------- */
+.logo { width: calc(var(--short) * 0.45); max-width: 600px; aspect-ratio: 1; object-fit: contain; }
+
+/* ---------- Finish ----------
+ * Korn, Vignette, Grading und Unschärfe auf Footage laufen über
+ * `npx hyperframes media-treatment` (HyperFrames-Vertrag Regel 11), nicht über CSS.
+ */

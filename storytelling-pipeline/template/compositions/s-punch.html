@@ -1,0 +1,25 @@
+<template>
+  <style>
+    @font-face { font-family: "NLS Archivo Punch"; src: url("assets/fonts/Archivo-ExtraCondensed-ExtraBold.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .punch-center { position: absolute; left: 54px; right: 130px; top: 0; bottom: 384px;
+      display: flex; align-items: center; justify-content: center; }
+    /* Pointe: Größe pro Wort so, dass sie in 54–950 px passt (style_guide §4.2) */
+    #punch-w { font-size: 280px; }
+  </style>
+  <div id="root" data-composition-id="s-punch" data-width="1080" data-height="1920">
+    <section id="punch-card" class="card card--blue">
+      <div class="punch-center"><span id="punch-w" class="t-punch">WARUM?</span></div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      const M = window.NLSMotion;
+      const tl = gsap.timeline({ paused: true });
+      M.hide("#punch-w");
+      M.giantZoomOut(tl, "#punch-w", 0);
+      M.cam(tl, "#punch-card", 0, 0.6);
+      window.__timelines["s-punch"] = tl;
+    })();
+  </script>
+</template>

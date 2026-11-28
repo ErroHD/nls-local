@@ -1,0 +1,134 @@
+0:00 In this video, I'm going to show you how you can use Claude to turn this raw, boring clip into a premium viral edit just like this one. And yes, you don't
+0:07 need Hicksfield and you don't need any editing programs. You just need Claude.
+0:11 See, Claude just released Opus 5.5. It's faster, it's cheaper, and everyone is saying it's even better at design. So, I trained it on how I edit viral videos,
+0:19 and it created all three of these viral edits. So, don't worry if you've never edited anything with AI before. By the end of this video, you'll be able to do
+0:28 this all by yourself. First, I'll show you exactly how we trained Claude to edit like this. Then, I'll walk you through every step of the edit, the cutting, the planning, the animations,
+0:36 and the sound design. And finally, we'll watch the final edit, and I'll show you exactly how long it took and what it cost. By the way, if you're new to video editing and you want to learn AI video
+0:45 editing at a professional level and the viral editing styles of 2026, check out Ultimate Editors. The link is going to be down below. So, without further ado, let's grab the raw footage and dive right in.
+0:55 Now, before we let Claude touch our video, we first need to teach it what a good edit actually looks like. Because here's the thing. If you've been getting bad results editing with AI, it's almost
+1:03 never the AI. It's just the training that you gave it. There are two kinds of training that you need to give Clot. The first kind is the visual training. The visual training is one big guide that
+1:12 tells Claude exactly how to edit your video. And it has three parts. The captions, the animations, and the on-screen animations. In a minute, I'll
+1:19 tell you exactly where you can download this exact guide. But first, let me show you how to build one. Part one is the captions. First, I dropped a reference
+1:26 of the caption style that I liked so Claude [music] can see exactly what we're going for. Then, I listed out the fonts. One medium sand font for most of the words, and one script font for the
+1:35 special words. And then, the colors, white for the normal words, and one accent color for the words we want to pop. Then, where the text sits on the
+1:42 screen, the effects on it, and how it animates, which is a word-by-word pop-up faded. And I added a bunch of examples of what the text should look like so
+1:49 that Claude isn't guessing. Then I added a breakdown of how the hook should be edited. The speaker is always on the screen, the subtitles sit in the lower half, and the captions highlight the one
+1:58 word that makes you keep watching. So now Claude knows exactly how to design and animate the [music] text. Which brings us to part two, the animations.
+2:05 And this is the big one. I started with three examples of the kinds of animations that I wanted. A white one, one with casted shadows, and a yellow one. But then I split every animation
+2:12 into four types. Textcentric, where the text is the star of the scene. Personcentric, built around a character.
+2:17 object-centric, built around an object, and graphiccentric, built around graphic-like charts and UIs. And under each type, I wrote a short description of what those scenes look like. But now,
+2:26 it was time to teach Claude how to actually build them. First, the background, how to build it step by step. Then, what I call the three object rules. One, a main object in the center.
+2:34 Two, supporting elements on the edges, and three, [music] depth elements around the outside. Then, I gave it the design basics, a few color options, the fonts, and how the text, the objects, and the
+2:43 backgrounds should look. And finally, I added over 100 inspiration pieces, UIs, graphs, and full scene designs for Claude to use as references. So now
+2:51 Claude knows the types of animations, how to build them, and it has a whole board of inspiration to pull from. And finally, part three, the on-screen animations. This is the last one, I
+2:59 [music] promise. These are the small animations that pop up while I'm talking on the screen. I gave Claude a reference and explained the two rules. The background behind it darkens and blurs,
+3:07 and the animation sits in the lower half of the screen. Then I gave it some UI inspiration it could use to build that.
+3:12 This whole entire guide is the full visual [music] training. If you want to train Claude on how to edit your videos, you should build visual training similar to this one. You don't have to get into
+3:20 the details that I went into, but the more specific you can get, the better your results will be. Now, I promised I'd tell you where you can download this visual training for CLA. This exact
+3:28 training is inside my AI editing fundamentals masterass in Ultimate Editors, which is just one of the many master classes that we offer. If you're new to video editing and you want to
+3:37 learn the editing programs, the viral editing styles of 2026, or how to edit viral videos with AI, click the link down below and join Ultimate Editors.
+3:44 But once you've built your guide, drop it into Claude and ask it to analyze it.
+3:48 The prompt that I used was long and complex. I'm going to leave it in the description if you guys want it. Then, and this is the important part, ask Claude to turn it into a skill. This
+3:56 will make it so that you don't have to train Claude every single time you want to edit. All right, Claude is now a trained editor. So, let's grab the raw footage and get straight into editing the frame.
+4:06 First, open up Claude, set the model to Opus 5.5, and put it on high effort for the best results. Then, start by sending in this prompt. I have a short form
+4:14 video I want you to edit. Use the viral talking head editor skill we just trained you on to edit this video.
+4:19 First, here is the raw video. I want you to cut the video by creating a word level transcript and removing every silence and every bad take. Keep the padding around 20 milliseconds and hand
+4:27 me back the fully cut up video. So, we're basically asking Claude to use the skill that we just built. Write a word-by-word transcript of the video.
+4:33 Cut out every silence and bad take and hand us a clean cut video. And then, don't forget to give Claude the actual raw footage. Click add folder down here.
+4:40 Pick the folder with your raw video in it and click on open. Then, click on continue and let Claude do the work.
+4:46 Now, here's what's happening in the background. First, Claude writes every word that you set exactly when you set it. Then, it cuts out every gap where nothing is being said. Then, it finds
+4:53 the sentences that you repeated and cuts out the bad takes. That's why an accurate transcript is so important.
+4:59 Now, I'll be honest, this [music] part is slow. It took me 24 minutes for just a 1 minute video. That's why I recommend doing the cutting either manually or
+5:06 using a faster third party app like Glink. But since I promised to make this entire video inside of Claude, we're going to stick to Claude for now. Now, after processing, this is the result
+5:13 that we get. 76 seconds of raw footage cut down to 50 seconds with every silence and every bad take. But cutting is only step one. Now, we need to plan
+5:22 what the edit is actually going to look like.
+5:25 Here's a quick thing before we plan the animations, just so you're not surprised later. Claude does all the thinking and planning, but to actually build the animations, we use a program called
+5:33 Remotion. Think of it like this. Claude is the brain and Remotion is the hands. Now, Remotion is completely free to use.
+5:38 And to set it up, you just need to ask Claude to download and set up Remotion for you. That's it. And by the way, Claude can now create some animations on its own, too. But I haven't tested it
+5:47 enough yet to know if it's as good as Remotion. But let's get into the plan.
+5:52 Now, this is the most important step, so stay with me. Before Claude even finishes the cutting, I asked it to build me a simple planning page with two sections. A section where I can choose
+6:00 the main color, fonts, and font colors of the edit, and a section where I can see the script on the left side, and an empty text box on the right side where I can write the full plan for my edit.
+6:09 Now, Claude uses the transcript to build you a page like this. At the top, I can pick the accent color, the two main fonts, and the font colors. Below that,
+6:16 every line of my script is on the left with an empty box on the right to type what I want. And for every line, I pick one of four scene types. Captions, which is just me talking with text on screen.
+6:25 Captions with a UI, which is text plus a small animation in the lower half. Half screen, the animation on the top half, and me on the bottom half. And full screen, where the animation takes over
+6:33 the whole screen. But why are we doing it this way? Because I know what needs to pop up on the screen and when in the edit in order to keep the viewer watching. So Claude will simply get
+6:42 better results by following my taste. So here's how I planned it. First, there's the hook. These three mistakes make your edits look like an amateur. I chose
+6:50 normal captions, three mistakes in blue, and a UI with three numbered circles, one for each mistake. Then there's the next line. Here's what you should do to
+6:58 take your animation from beginner to professional. We zoom in on my face, and the cursor drags a slider from beginner to professional. And this is where we get to chapter one. Number one, stop
+7:06 oversizing everything. The first circle fills in with the chapter title right under it. Then we get to the explanation. The biggest thing that screams beginner editor is huge icons
+7:15 and huge shape layers where we have a full screen animation. A lowquality edit pops up in the center and the camera tracks the text writing in the top left and then in the bottom right. Then we
+7:23 have this section. As a rule of thumb, the next time you're creating an animation, make every element 25% smaller and just watch how much better
+7:31 it looks. A halfcreen animation, a play icon starts way too big, then snaps to 25% smaller, which moves us into chapter 2. Number two, stop overusing effects.
+7:40 This is where we're going to use the same chapter UI animation, but the number two fills in. After that, we've got this clip. Less is more. The less you use an effect, the more special it
+7:49 is. This is where we're using a half-screen animation with a loading bar where only one segment lights up. Then we have this clip. Reserve your visual
+7:56 effects for elements that you really need to grab attention. That's where we're going to be using a full screen animation with an eyeball that pops in and spins with editing timeline cards
+8:04 sliding in and around it. Which brings us into chapter number three. And number three, use more dull colors. We're bringing back the chapter UI animation
+8:11 again where number three fills in. Then we've got this clip after it. Beginner editors always use harsh blacks, harsh whites, and bright reds. Here we're
+8:19 going to be using a half screen with three colored boxes that pop up. A pure black, a pure white, and a bright red. And after that, we've got this clip.
+8:26 Luxurious brands always use dull colors, dull blues, and dull greens. Duller colors always look more high-end where we're going to be using a full screen
+8:33 animation with luxury brand logos spinning in a circle. Then they fade out as a new text writes out. And then finally, we've got the ending. So, now
+8:40 that you know that, change these three things about your edits and watch your animations go from beginner to professional. This is where we're going to be going back to captions with the
+8:48 chapter UI filling in 1, 2, and three to show that we covered everything. Now, there's a lot of content psychology that went into this plan. I was intentional
+8:56 with where I used my full screen animations and my half and half animations. I was even intentional with the kinds of animations that we're creating. But, this all in all took me
+9:04 about 15 minutes. Then, I just told Claude, "Here's the full plan. Now, use Remotion to build these animations.
+9:11 Now, Claude opens up Remotion and builds every single animation using our training and the plan that we just made.
+9:16 And here's a very important tip. You need to ask Claude to tell you if it needs any assets from you. For example, I had to give it a screenshot of a bad edit and a picture of an eyeball. So, I
+9:25 just dropped both into the chat. And sometimes Claude even gets its own. For the luxury logo scene, it went into Chrome on its own and grabbed the logos all by itself. Now, this is the big
+9:33 part. It takes about 40 minutes. So, while Claude is working, let me [music] tell you about something. If you've been watching me create this edit and found
+9:40 yourself learning a thing or two, you're probably an editor that wants to edit viral videos in 2026 and start making money with it. The problem is you're trying to learn it all on YouTube.
+9:49 There's thousands of videos, millions of questions, and way more confusion than answers. That's exactly why we built Ultimate Editors 2.0. It's the step-by-step program that teaches
+9:58 beginners to edit viral videos in 2026 and make $2,000 a month as a video editor. Our students join as complete beginners and graduate as professionals
+10:06 making viral edits and even make thousands of dollars with video editing.
+10:10 So, what's inside? First, there's the Premier Pro and After Effects Master Class where you learn the editing program step by step. Then, there's the four viral editing styles of 2026, the
+10:18 cinematic short film style, the editing fundamentals, the minimal animation style that's dominating right now, and the SAS motion design style that clients are paying thousands for. And since
+10:25 you're watching Claude edit this video right now, our AI editing fundamentals masterass covers everything about AI video editing, including the ultimate editors plug-in, where we teach you how
+10:34 to edit videos like Imani and Vox documentaries using nothing but AI and the $2,000 per month editor blueprint, which is the exact strategies [music]
+10:41 that editors are using in 2026 to land clients and make $2,000 a month. All of this in one place, Ultimate Editors.
+10:48 Click the link down below and join Ultimate Editors and let's make you a viral editor making $2,000 per month in no time. Now, after about 40 minutes, you're going to get a message like this with the finished edit ready to watch.
+10:59 This is where you need to actually watch it. The animations, the text, and the timing. If there's anything that you don't like, you just need to tell Claude, "Change X, Y, and Zed, and it's
+11:07 going to rebuild it." And now, by this point, our video is fully animated, and it looks amazing. But there's just one problem. It doesn't sound like anything yet. And that's where the second kind of training comes in.
+11:18 The second kind of training is the sound design training. And it's what teaches Claude on how to create high-end sound design. To sound designign a video, Claude needs two [music] things. A
+11:25 library of sound effects and a guide on how to use them. So, let's start with the library. Over the last two years, I've collected sound effects from all my favorite edits into this library, the
+11:33 ultimate sound effects pack. It's got wishes for zooms and movements, clicks, UI, and sci-fi sound effects for all kinds of animations and risers and hits
+11:41 to build up and drop anticipation. And if you're building your own, here's the checklist that you need to follow.
+11:45 You're going to need five whooes, long ones, short ones, and textured ones. You need two or three mechanical clicks, short, metallic, and retro. You need two or three sci-fi sound effects, impacts,
+11:54 clicks, and shots. You need two or three UI sound effects, a UI click, a UI success, and a UI fail. And you need two risers and two hits, a bass riser, a
+12:01 metallic riser, a bass hit, and a heavy hit. Now, that gives you a solid foundation, and you can always add more later. But for the best quality, I recommend getting them from paid sound
+12:09 effect sites. But as for the sound design guide, how do you actually teach an AI to sound design? I wrote a full document that breaks down everything I do to sound design a video from scratch
+12:17 based on this exact library. It starts by telling Claude who it is and what we wanted to do. Then it explains how [music] I sound design. The philosophy, which is all about the motion, the three
+12:25 families of sound effects, how loud they should be, and where to place them. Then [music] it goes through the library in three different sections. Section one, the whooshes, when to use them, and which whoosh fits which movement.
+12:35 Section two, the textures, the clicks, pops, and UI sounds, and exactly when I use each one. And section three, the risers and hits, and when to use them to
+12:42 build up and drop anticipation, and how to place them. In order to train Claude, you just need to upload the guide and add your sound effects library. in the same way that we added the raw video
+12:50 with the add folder feature. Now, Claude has these sound effects and the training on how to use that. And just like before, don't forget to ask Claude to turn it into a skill so that you don't
+12:57 have to train it every single time you want to create an edit. Now that Claude has been trained on sound design, let's go ahead and put it to test.
+13:05 Now, we go back to Claude and type use the sound design guide and my sound effects library to sound design the video you just edited and click continue. This is where it gets really cool. Claude goes through the entire
+13:13 edit and writes down everything that happens on the screen and plans where every single sound effect goes. Whooshes for movements, clicks and pops for things appearing and risers and hits to
+13:21 build and drop the anticipation. In total, it took about 25 minutes to place all the sound effects. Then I just dragged in the song and I told Claude to add it at minus 20 dB and that was it.
+13:30 So to give you a quick recap, we trained Claude on the visuals and the sound. It cut the raw video. We planned every single scene together and Claude built the animations and sound designed the whole thing. So is it actually good?
+13:41 Let's go ahead and take a look. These three mistakes make your edits look like an amateur. Here's what you should do to take your animation from beginner to professional. Number one, stop
+13:49 oversizing everything. The biggest thing that screams beginner editor is huge icons and huge shape layers. As a rule of thumb, the next time you're creating
+13:57 an animation, make every element 25% smaller and just watch how much better it looks. Number two, stop overusing effects. Less is more. The less you use an effect, the more special it is.
+14:08 Preserve your visual effects for elements that you really need to grab attention. And number three, use more dull colors. Beginner editors always use
+14:16 harsh blacks, harsh whites, and bright reds. Luxurious brands always use dull colors, dull blues, and dull greens. Duller colors always look more high-end.
+14:25 So, now that you know that, change these three things about your edits and watch your animations go from beginner to professional. So, now for the big question. How long did this actually
+14:34 take and what did it cost? This is my full screen recording of the entire edit. At minute 1, I asked Claw to cut the video. And at minute 25, the cuts
+14:42 were done. That's 24 minutes for a 1 minute video. In my opinion, that's way too slow. And that's why I would use Glink or just cut it manually. From minute 25 to 40, we planned the edit and
+14:50 it took 15 minutes, which is really solid. And this is where it gets crazy.
+14:54 At minute 40, Claude started animating and by minute 80, it was completely done. 40 minutes for the captions, 12 animations, full screens, half screens, UIs, and even zooms and camera movement.
+15:06 That's insane. At minute 85, I started this sound design. And by minute 110, it was completely done. 25 minutes, which is about how long a normal editor would
+15:14 take. So, in total, about 1 hour and 50 minutes. But out of those 110 minutes, I was only actually working for about 20
+15:22 minutes. I was just planning the edit and prompting. The other 90, Claude was doing all the work. But now for the cost, we only used Claude. So the only
+15:29 cost is your Claude plan. $20 a month for Pro or $100 for Max. And honestly, either one of them works. Pro just gives you less usage. This whole edit used
+15:38 less than 10% of my Max plans weekly usage. So you could make dozens of these every single month, which works out to somewhere between $1 and $5 per edit. So
+15:47 what do I actually think? I've been editing for 8 years. And is this going to replace video editors, or is it all just one big lie? The truth is, it's not
+15:54 replacing editors. Without the visual training, the sound design training, and me planning every single scene, we wouldn't have gotten anywhere close to this, so don't worry. But for the
+16:03 editors that know how to use it, it's a massive tool. An edit like this that usually takes an editor around 6 hours, we were able to pull it off in like 2
+16:11 hours. And the best part is I only worked around 20 minutes of it. And I can already kind of see where this is going. A client wants 30 videos a month in this style, but he only has $1,000 to
+16:20 spend. You could be the editor that takes that deal, runs the videos through Claude, and keeps around $900 of profit.
+16:25 Cuz ladies and gentlemen, here's what this whole video comes down to. AI is not going to replace video editors yet.
+16:30 Editors who understand content psychology, design, and how to direct the AI, they are the ones who replace the editors who don't understand how to use AI. If you want to be in that first
+16:38 group, our AI editing fundamentals course inside of Ultimate Editors breaks it all down from A to Z. And it even gives you the Ultimate Editor plugin so
+16:45 that you can create viral AI edits just like this one. The link to Ultimate Editors is going to be down below. And real quick before I go, a huge shout out to sims.mmoff for giving me the
+16:54 inspiration for this video. Go and show him some support on Instagram. And with all this being said, thank you guys so much for watching all the way till the end of the video. Let me know what you guys think of this AI edit. Is it really
+17:02 cool? And is it also really cheap compared to the other AI edits. We've got so many cool videos lined up for you guys. So stay tuned. But in the meantime, feel free to check out one of
+17:09 these two videos. And thank you guys so much for watching all the way till the end of the video and for supporting the channel. I'll see you guys in the next video. Thank you so much.

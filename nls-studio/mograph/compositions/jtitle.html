@@ -1,0 +1,91 @@
+<template>
+  <style>
+    /* Joseph V3 468.1-475 s ("Chapter Two / How to Train Claude"): lower-left chapter title straight over the A-roll.
+       The serif italic is drawn as a white outline letter by letter, holds, then fills; a hand-drawn blue underline
+       follows, the sans subtitle blur-pops under it. No blur under it, only a soft dark corner for legibility. */
+    #jtitle { position: absolute; inset: 0; overflow: hidden; background: transparent; color: #fff; }
+    #jtitle .shade { position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 62% 58% at 0% 100%, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.42) 38%, rgba(0, 0, 0, 0.14) 66%, rgba(0, 0, 0, 0) 86%); }
+    #jtitle .bp { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    #jtitle .wrap { position: absolute; left: 5.5vw; top: 75vh; font-size: 7.4vh; transform-origin: 0 0; }
+    #jtitle svg.t { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+    #jtitle svg.t text { font-family: "Playfair Display", serif; font-style: italic; font-weight: 600; font-size: 1em; white-space: pre;
+      fill: #fff; stroke: #fff; stroke-width: max(1.5px, 0.14vh); stroke-linejoin: round; stroke-linecap: round; }
+    #jtitle svg.t path { fill: none; stroke: #3ca7e8; stroke-width: max(3px, 0.28vh); stroke-linecap: round; filter: drop-shadow(0 0 0.5vh rgba(60, 167, 232, 0.45)); }
+    #jtitle .sub { position: absolute; left: 0.05em; top: 3.7em; font-family: "Inter", sans-serif; font-weight: 500; font-size: 0.42em; line-height: 1.2; letter-spacing: -0.005em;
+      color: #fff; white-space: nowrap; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+    @media (orientation: portrait) {
+      #jtitle .wrap { left: 7vw; top: 70vh; font-size: min(5.2vh, 10.5vw); }
+      #jtitle .shade { background: radial-gradient(ellipse 95% 46% at 0% 82%, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.38) 40%, rgba(0, 0, 0, 0) 85%); }
+    }
+  </style>
+  <div id="jtitle" data-composition-id="jtitle" data-width="1920" data-height="1080">
+    <div class="bp" id="jtitle-bp">
+      <div class="shade" id="jt-shade" aria-hidden="true"></div>
+      <div class="wrap" id="jt-wrap">
+        <svg class="t" id="jt-svg" aria-hidden="true"><text id="jt-text" x="0" y="0.71em" fill-opacity="0"></text><path id="jt-ul" pathLength="1" d="M0 0"/></svg>
+        <div class="sub" id="jt-sub"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // vars: title, sub, dur (s)
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const root = document.getElementById("jtitle-bp").parentNode;
+      const host = root.parentElement && root.parentElement.closest("[data-duration]");
+      const DUR = Math.max(1.6, Number(V.dur ?? (host && host.getAttribute("data-duration")) ?? 4));
+      const F = 1 / 30;
+      const NS = "http://www.w3.org/2000/svg";
+      const title = String(V.title ?? "Kapitel Zwei");
+      const text = document.getElementById("jt-text");
+      const chars = [...title];
+      chars.forEach((c, i) => {
+        const s = document.createElementNS(NS, "tspan");
+        s.setAttribute("id", "jt-c" + i);
+        s.textContent = c;
+        text.appendChild(s);
+      });
+      document.getElementById("jt-sub").textContent = String(V.sub ?? "");
+      const wrap = document.getElementById("jt-wrap");
+      const ul = document.getElementById("jt-ul");
+      // geometry from the laid-out text: the underline follows its width, a long title scales down to fit
+      const layout = () => {
+        const fs = parseFloat(getComputedStyle(wrap).fontSize) || 80;
+        let w = 0;
+        try { w = text.getComputedTextLength(); } catch (e) {}
+        if (!(w > 0)) w = chars.length * fs * 0.46;
+        const sub = document.getElementById("jt-sub");
+        const max = window.innerWidth * (window.innerWidth > window.innerHeight ? 0.6 : 0.86);
+        const need = Math.max(w * 1.05, sub.scrollWidth);
+        wrap.style.transform = need > max ? "scale(" + (max / need).toFixed(4) + ")" : "";
+        const L = w * 1.04, y = fs * 1.02;
+        ul.setAttribute("d", "M" + (-0.01 * fs).toFixed(1) + " " + (y + 0.06 * fs).toFixed(1) + " C" + (L * 0.3).toFixed(1) + " " + (y + 0.01 * fs).toFixed(1) + " " + (L * 0.65).toFixed(1) + " " + (y - 0.03 * fs).toFixed(1) + " " + L.toFixed(1) + " " + (y - 0.01 * fs).toFixed(1));
+      };
+      layout();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+      // each glyph outline gets its own dash; letters start left to right, the whole draw takes 9 frames
+      const fsNow = parseFloat(getComputedStyle(wrap).fontSize) || 80;
+      const DASH = fsNow * 4.5;
+      const n = chars.length;
+      const per = 5 * F, stag = n > 1 ? (9 * F - per) / (n - 1) : 0;
+      const T0 = 2 * F;
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#jt-shade", { opacity: 0 }, { opacity: 1, duration: 6 * F, ease: "power2.out" }, 0);
+      chars.forEach((c, i) => {
+        tl.fromTo("#jt-c" + i, { attr: { "stroke-dasharray": DASH + " " + DASH, "stroke-dashoffset": DASH } }, { attr: { "stroke-dashoffset": 0 }, duration: per, ease: "power1.inOut" }, T0 + i * stag);
+      });
+      // outline complete: drop the dash so long glyph outlines close fully, hold 9 frames, then fill over 6
+      chars.forEach((c, i) => tl.set("#jt-c" + i, { attr: { "stroke-dasharray": "none" } }, T0 + 9 * F));
+      const TF = T0 + 18 * F;
+      tl.fromTo("#jt-text", { attr: { "fill-opacity": 0 } }, { attr: { "fill-opacity": 1 }, duration: 6 * F, ease: "power2.out" }, TF);
+      tl.set("#jt-ul", { opacity: 0 }, 0);
+      tl.set("#jt-ul", { opacity: 1 }, TF - 2 * F);
+      tl.fromTo("#jt-ul", { attr: { "stroke-dasharray": "1 1", "stroke-dashoffset": 1 } }, { attr: { "stroke-dashoffset": 0 }, duration: 9 * F, ease: "power2.inOut" }, TF - 2 * F);
+      tl.fromTo("#jt-sub", { opacity: 0, y: "0.5vh", filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 6 * F, ease: "power2.out" }, TF + 6 * F);
+      tl.to("#jtitle-bp", { opacity: 0, filter: "blur(8px)", duration: 4 * F, ease: "power2.in" }, DUR - 4 * F);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["jtitle"] = tl;
+    })();
+  </script>
+</template>

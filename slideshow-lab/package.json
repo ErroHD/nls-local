@@ -1,0 +1,7 @@
+{
+  "name": "slideshow-lab",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "emoji-datasource-apple": "16.0.0" }
+}

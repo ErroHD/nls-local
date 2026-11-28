@@ -1,0 +1,32 @@
+<template>
+  <style>
+    @font-face { font-family: "NLS Inter Display"; src: url("assets/fonts/InterDisplay-Bold.woff2") format("woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .cards-center { position: absolute; left: 54px; right: 130px; top: 0; bottom: 384px;
+      display: flex; align-items: center; justify-content: center; }
+  </style>
+  <div id="root" data-composition-id="s-cards" data-width="1080" data-height="1920">
+    <section id="cards-c1" class="clip card card--blue" data-start="0" data-duration="0.8" data-track-index="1">
+      <div class="cards-center"><span id="cards-w1" class="t-key">Deine Eltern,</span></div>
+    </section>
+    <section id="cards-c2" class="clip card card--light" data-start="0.8" data-duration="0.8" data-track-index="1">
+      <div id="cards-spot" class="card__spot"></div>
+      <div class="cards-center"><span id="cards-w2" class="t-key">deine Stadt,</span></div>
+    </section>
+    <section id="cards-c3" class="clip card card--blue" data-start="1.6" data-duration="0.8" data-track-index="1">
+      <div class="cards-center"><span id="cards-w3" class="t-key">dein Umfeld.</span></div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      const M = window.NLSMotion;
+      const D = M.dims(document.body);
+      const tl = gsap.timeline({ paused: true });
+      M.cardWhip(tl, "#cards-w1", "#cards-w2", 0.8, { W: D.W });
+      M.cardLight(tl, "#cards-spot", 0.8, 0.8, { W: D.W });
+      M.cardWhip(tl, "#cards-w2", "#cards-w3", 1.6, { W: D.W });
+      tl.set({}, {}, 2.4);
+      window.__timelines["s-cards"] = tl;
+    })();
+  </script>
+</template>

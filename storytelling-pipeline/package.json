@@ -1,0 +1,13 @@
+{
+  "name": "nls-storytelling-videos",
+  "version": "1.0.0",
+  "description": "NLS TikTok storytelling videos (HyperFrames + FFmpeg)",
+  "scripts": {
+    "hf": "hyperframes"
+  },
+  "type": "commonjs",
+  "private": true,
+  "devDependencies": {
+    "hyperframes": "0.8.214"
+  }
+}

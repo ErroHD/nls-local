@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0a0b0d; }
+      #main { position: relative; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="main" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920" data-motion-blur="on">
+      <div id="umsatz" class="clip" data-composition-id="umsatz" data-composition-src="compositions/umsatz.html" data-variable-values='{"accent":"#daab81","dur":3}' data-track-kind="graphics"
+        data-start="0" data-duration="3" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <div id="produkt" class="clip" data-composition-id="produkt" data-composition-src="compositions/produkt.html" data-variable-values='{"accent":"#daab81","dur":3}' data-track-kind="graphics"
+        data-start="3" data-duration="3" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <div id="ablauf" class="clip" data-composition-id="ablauf" data-composition-src="compositions/ablauf.html" data-variable-values='{"accent":"#daab81","dur":3,"s1":"Posten","i1":"post","s2":"DMs","i2":"chat","s3":"Kunde","i3":"user","t2":1.3,"t3":2.2}' data-track-kind="graphics"
+        data-start="6" data-duration="3" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <div id="woche" class="clip" data-composition-id="woche" data-composition-src="compositions/woche.html" data-variable-values='{"accent":"#daab81","dur":3,"days":"Woche","amount":3200,"land":1.2}' data-track-kind="graphics"
+        data-start="9" data-duration="3" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <div id="kommentar" class="clip" data-composition-id="kommentar" data-composition-src="compositions/kommentar.html" data-variable-values='{"accent":"#daab81","dur":3,"word":"Anleitung"}' data-track-kind="graphics"
+        data-start="12" data-duration="3" data-track-index="1" data-width="1080" data-height="1920"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

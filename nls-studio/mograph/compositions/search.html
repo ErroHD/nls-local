@@ -1,0 +1,119 @@
+<template>
+  <style>
+    #search { position: absolute; inset: 0; overflow: hidden; background: #f4f4f4; font-family: "Inter", sans-serif; color: #111; }
+    #search .bp { position: absolute; inset: 0; }
+    #search .blob { position: absolute; left: 50%; top: 50%; width: 80vw; height: 80vw; margin: -40vw 0 0 -40vw; border-radius: 50%; background: radial-gradient(circle, #dce3f0 0%, transparent 60%); }
+    #search .cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    #search .card { position: absolute; left: 50%; top: 50%; width: 46vw; transform-origin: 50% 50%; padding: 3.2vh 3vw 3.6vh; margin-left: -23vw; border-radius: 3vw; background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12), 0 30px 60px -20px rgba(0, 0, 0, 0.18); }
+    #search .head { font-size: 2.4vh; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8a8a; margin-bottom: 2.2vh; }
+    #search .field { position: relative; display: flex; align-items: center; gap: 1.6vw; height: 9vh; padding: 0 2vw; border-radius: 999px; border: 1.5px solid #dadce0; }
+    #search .field svg { width: 3.6vh; height: 3.6vh; flex: none; color: #5f6368; }
+    #search .q { font-size: 4.2vh; font-weight: 600; white-space: nowrap; letter-spacing: -0.01em; }
+    #search .caret { display: inline-block; width: 3px; height: 4.6vh; background: #1a73e8; vertical-align: middle; margin-left: 2px; }
+    #search .btn { position: absolute; right: 1vw; top: 50%; height: 6.6vh; margin-top: -3.3vh; padding: 0 2vw; border-radius: 999px; background: #1a73e8; color: #fff; font-size: 2.6vh; font-weight: 700; line-height: 6.6vh; }
+    #search .res { margin-top: 2.6vh; }
+    #search .res i { display: block; height: 1.6vh; border-radius: 1vh; background: #e8eaed; margin-top: 1.6vh; }
+    #search .arm { position: absolute; width: 0; height: 0; opacity: 0; }
+    #search .bone { position: absolute; left: 0; top: -7px; width: 16vh; height: 14px; border-radius: 7px; background: #111; transform-origin: 7px 7px; }
+    #search #se-b2 { left: calc(16vh - 14px); top: 0; width: 13vh; }
+    #search .tip { position: absolute; right: -6px; top: -6px; width: 26px; height: 26px; border-radius: 50%; background: #111; }
+    #search .tap { position: absolute; width: 6vw; height: 6vw; margin: -3vw 0 0 -3vw; border-radius: 50%; background: rgba(122, 162, 239, 0.45); }
+    @media (orientation: portrait) { #search .card { width: 86vw; margin-left: -43vw; border-radius: 6vw; } #search .q { font-size: 2.6vh; } #search .field { height: 5.6vh; } }
+  </style>
+  <div id="search" data-composition-id="search" data-width="1920" data-height="1080">
+    <div class="bp" id="search-bp">
+      <div class="blob"></div>
+      <div class="cam" id="se-cam">
+        <div class="card" id="se-card">
+          <div class="head" id="se-head">Suche</div>
+          <div class="field"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15 L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span class="q" id="se-q"></span><i class="caret" id="se-caret"></i><b class="btn" id="se-btn">Senden</b></div>
+          <div class="res" id="se-res"><i style="width:72%"></i><i style="width:58%"></i><i style="width:66%"></i></div>
+        </div>
+        <div class="tap" id="se-tap"></div>
+        <div class="arm" id="se-arm"><div class="bone" id="se-b1"><div class="bone" id="se-b2"><div class="tip"></div></div></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // reference 15.58.55 recipe 5 (search card) and 15.58.43 recipe 5 (typing): a white card pops in with a small
+      // overshoot, the text is typed at about 1 character per 1.6 frames with a blinking caret, then sent
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.5, Number(V.dur ?? 3));
+      const text = String(V.query ?? "skill");
+      const mode = V.mode === "comment" ? "comment" : "search";
+      document.getElementById("se-head").textContent = String(V.head ?? (mode === "comment" ? "Kommentar" : "Suche"));
+      document.getElementById("se-btn").textContent = mode === "comment" ? "Posten" : "Suchen";
+      if (mode === "comment") document.getElementById("se-res").style.display = "none";
+      const q = document.getElementById("se-q");
+      const tl = gsap.timeline({ paused: true });
+      gsap.set("#se-card", { yPercent: -50 });
+      gsap.set("#se-card", { yPercent: -50 });
+      tl.set("#se-card", { yPercent: -50 }, 0);
+      tl.fromTo("#se-card", { scale: 0.07 }, { scale: 1, duration: 12 / 30, ease: "back.out(1.8)" }, 0.05);
+      const t0 = Math.max(0.5, Number(V.typeAt ?? 0.55));
+      const cps = 30 / 1.6;
+      const typed = { n: 0 };
+      tl.fromTo(typed, { n: 0 }, { n: text.length, duration: text.length / cps, ease: "none", immediateRender: false, onUpdate: () => (q.textContent = text.slice(0, Math.round(typed.n))) }, t0);
+      // caret: on 8 frames, off 8 frames (timeline sets, no loop)
+      for (let t = 0.1, on = true; t < DUR; t += 8 / 30, on = !on) tl.set("#se-caret", { opacity: on ? 1 : 0 }, t);
+      const tSend = t0 + text.length / cps + 0.2;
+      const btn = document.getElementById("se-btn").getBoundingClientRect();
+      gsap.set("#se-tap", { left: btn.left + btn.width / 2, top: btn.top + btn.height / 2 });
+      tl.fromTo("#se-tap", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 6 / 30, ease: "power2.out" }, tSend);
+      tl.to("#se-tap", { opacity: 0, duration: 4 / 30 }, tSend + 6 / 30);
+      // rig: two bones on joints (shoulder off-screen bottom right, elbow, finger tip) reach for the button and tap it
+      gsap.set("#se-arm", { left: btn.left + btn.width / 2 + window.innerHeight * 0.2, top: btn.top + btn.height / 2 + window.innerHeight * 0.22 });
+      tl.fromTo("#se-arm", { opacity: 0 }, { opacity: 1, duration: 2 / 30 }, tSend - 11 / 30);
+      tl.to("#se-arm", { opacity: 0, duration: 3 / 30 }, tSend + 16 / 30);
+      tl.fromTo("#se-b1", { rotation: -60 }, { rotation: -128, duration: 10 / 30, ease: "power3.out" }, tSend - 10 / 30);
+      tl.fromTo("#se-b2", { rotation: 110 }, { rotation: -22, duration: 10 / 30, ease: "power3.out" }, tSend - 10 / 30);
+      tl.to("#se-b2", { rotation: -30, duration: 2 / 30, ease: "power2.in" }, tSend);
+      tl.to("#se-b2", { rotation: -22, duration: 4 / 30, ease: "power2.out" }, tSend + 2 / 30);
+      tl.to("#se-b1", { rotation: -60, duration: 8 / 30, ease: "power2.in" }, tSend + 10 / 30);
+      tl.to("#se-b2", { rotation: 110, duration: 8 / 30, ease: "power2.in" }, tSend + 10 / 30);
+      tl.fromTo("#se-btn", { scale: 1 }, { scale: 0.9, duration: 2 / 30 }, tSend);
+      tl.to("#se-btn", { scale: 1, duration: 4 / 30, ease: "power2.out" }, tSend + 2 / 30);
+      if (mode === "search") tl.fromTo("#se-res i", { scaleX: 0, transformOrigin: "0 50%" }, { scaleX: 1, duration: 6 / 30, stagger: 2 / 30, ease: "power2.out" }, tSend + 0.15);
+      // the camera walks into the card (slow push)
+      tl.fromTo("#se-cam", { scale: 1 }, { scale: 1.08, duration: DUR, ease: "sine.inOut" }, 0);
+      // camera (user 2026-11-15: "Kamerabewegungen ... wie bei den Videos davor", keyframes, ease in / out, parallax):
+      // the scene is a plane in 3D space. The camera flies in on a curve with a speed ramp (expo.out), keeps drifting
+      // through the hold (sine.inOut), and leaves through the frame (power3.in). Behind it, three layers of fine
+      // marks scroll at different speeds (parallax scrolling). No glow.
+      (function () {
+        const bp = document.getElementById("search-bp"), root = bp.parentNode;
+        root.style.perspective = "1500px";
+        const k = Math.abs(Number(V.cam ?? 0)) % 6;
+        const IN = [{ z: -1100, rotationY: 32, rotationX: -8, x: "18vw" }, { z: -900, rotationY: -28, rotationX: 10, x: "-16vw" }, { z: -1300, rotationX: 38, y: "22vh", rotationZ: -4 }, { z: 700, rotationZ: 8, rotationY: 14 }, { scale: 1.267 }, { yPercent: -100, filter: "blur(14px)" }][k];
+        const HOLD = [{ rotationY: -10, rotationX: 4, z: 120 }, { rotationY: 10, rotationX: -4, z: 120 }, { rotationX: -6, rotationY: 8, z: 140 }, { rotationY: -8, rotationZ: -2, z: 110 }, { rotationZ: -4, z: 60 }, { z: 300, rotationX: 2 }][k];
+        tl.fromTo(bp, { x: 0, y: 0, rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, yPercent: 0, opacity: 0, filter: "blur(10px)", ...IN, transformOrigin: "50% 50%" },
+          { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, 0);
+        // two keyframes through the hold: the camera swings one way, then back past the middle while pushing in
+        const H = Math.max(0.3, DUR - 0.48);
+        tl.to(bp, { ...HOLD, duration: H / 2, ease: k === 5 ? "expo.inOut" : "power2.out" }, 0.32);
+        tl.to(bp, { rotationY: -(HOLD.rotationY || 0) * 0.7, rotationX: -(HOLD.rotationX || 0), z: (HOLD.z || 0) + 70, duration: H / 2, ease: "power2.inOut" }, 0.32 + H / 2);
+        tl.to(bp, { z: 520, rotationY: (HOLD.rotationY || 0) * 3, opacity: 0, filter: "blur(12px)", duration: 0.16, ease: "power3.in" }, DUR - 0.16);
+        const ink = false ? "rgba(255,255,255," : "rgba(0,0,0,";
+        [[0.03, 0.1, 14], [0.07, 0.07, 10], [0.13, 0.05, 6]].forEach(([speed, alpha, n], li) => {
+          const L = document.createElement("div");
+          L.style.cssText = "position:absolute;inset:-10%;pointer-events:none";
+          let sd = 11 + li * 97 + k * 13;
+          const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+          for (let i = 0; i < n; i++) {
+            const m = document.createElement("div");
+            const sz = 10 + r() * 26;
+            const pos = "position:absolute;left:" + r() * 100 + "%;top:" + r() * 100 + "%;";
+            m.style.cssText = pos + (i % 3 === 0 ? "width:" + sz * 4 + "px;height:1.5px;background:" + ink + alpha + ")" : i % 3 === 1 ? "width:" + sz + "px;height:" + sz + "px;border:1.5px solid " + ink + alpha + ");border-radius:50%" : "width:6px;height:6px;border-radius:50%;background:" + ink + alpha * 1.6 + ")");
+            L.appendChild(m);
+          }
+          root.insertBefore(L, bp);
+          tl.fromTo(L, { x: speed * window.innerWidth, y: speed * 0.3 * window.innerHeight }, { x: -speed * window.innerWidth, y: -speed * 0.3 * window.innerHeight, duration: DUR, ease: "none" }, 0);
+        });
+      })();
+      window.__timelines["search"] = tl;
+    })();
+  </script>
+</template>

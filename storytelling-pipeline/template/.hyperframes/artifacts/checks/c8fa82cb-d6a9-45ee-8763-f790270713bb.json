@@ -1,0 +1,374 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 4,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 0.478,
+        "selector": "#hook-cam",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -6.7,
+          "top": -11.9,
+          "right": 1086.7,
+          "bottom": 1931.9,
+          "width": 1093.39,
+          "height": 1943.81
+        },
+        "containerSelector": "#s-hook > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 6.7,
+          "right": 6.7,
+          "top": 11.9,
+          "bottom": 11.9
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-hook.html",
+        "bbox": {
+          "x": -6.7,
+          "y": -11.9,
+          "width": 1093.39,
+          "height": 1943.81
+        },
+        "firstSeen": 0.478,
+        "lastSeen": 2.389,
+        "occurrences": 3,
+        "heldMs": 1910.9999999999998,
+        "times": [
+          0.478,
+          1.433,
+          2.389
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 5.256,
+        "selector": "#sent-card",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -3.29,
+          "top": -5.86,
+          "right": 1083.29,
+          "bottom": 1925.86,
+          "width": 1086.59,
+          "height": 1931.71
+        },
+        "containerSelector": "#s-sentence > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 3.29,
+          "right": 3.29,
+          "top": 5.86,
+          "bottom": 5.86
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-sentence.html",
+        "bbox": {
+          "x": -3.29,
+          "y": -5.86,
+          "width": 1086.59,
+          "height": 1931.71
+        },
+        "firstSeen": 5.256,
+        "lastSeen": 6.211,
+        "occurrences": 2,
+        "heldMs": 955.0000000000001,
+        "times": [
+          5.256,
+          6.211
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 7.167,
+        "selector": "#logo-card",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -2.32,
+          "top": -4.13,
+          "right": 1082.32,
+          "bottom": 1924.13,
+          "width": 1084.64,
+          "height": 1928.26
+        },
+        "containerSelector": "#s-logo > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 2.32,
+          "right": 2.32,
+          "top": 4.13,
+          "bottom": 4.13
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-logo.html",
+        "bbox": {
+          "x": -2.32,
+          "y": -4.13,
+          "width": 1084.64,
+          "height": 1928.26
+        },
+        "firstSeen": 7.167,
+        "lastSeen": 7.167,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          7.167
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 8.122,
+        "selector": "#serif-cam",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -7.02,
+          "top": -12.48,
+          "right": 1087.02,
+          "bottom": 1932.48,
+          "width": 1094.04,
+          "height": 1944.96
+        },
+        "containerSelector": "#s-serif > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 7.02,
+          "right": 7.02,
+          "top": 12.48,
+          "bottom": 12.48
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-serif.html",
+        "bbox": {
+          "x": -7.02,
+          "y": -12.48,
+          "width": 1094.04,
+          "height": 1944.96
+        },
+        "firstSeen": 8.122,
+        "lastSeen": 8.122,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.122
+        ]
+      }
+    ],
+    "duration": 8.6,
+    "samples": [
+      0.478,
+      1.433,
+      2.389,
+      3.344,
+      4.3,
+      5.256,
+      6.211,
+      7.167,
+      8.122
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 4,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      0.478,
+      2.389,
+      4.3,
+      6.211,
+      8.122
+    ],
+    "checked": 0,
+    "passed": 0
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"in dem alles\" (3 words) is on screen 0.93 s (±0.01 s), under its 1.05 s floor: hold it about 0.5 s + 0.3 s a word (1.40 s here) before it leaves or changes; see references/motion.md.",
+        "text": "in dem alles",
+        "selector": "#hook-f2",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-hook.html",
+        "bbox": {
+          "x": 375.89,
+          "y": 841.68,
+          "width": 333.83000000000004,
+          "height": 71.79999999999995
+        },
+        "time": 0.974,
+        "words": 3,
+        "seconds": 0.927,
+        "floorSeconds": 1.05
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"die echte\" (2 words) is on screen 1.00 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "die echte",
+        "selector": "#serif-f",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-serif.html",
+        "bbox": {
+          "x": 120,
+          "y": 647.8,
+          "width": 252.88,
+          "height": 70
+        },
+        "time": 7.603,
+        "words": 2,
+        "seconds": 1.001,
+        "floorSeconds": 2
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Freiheit\" (1 word) is on screen 0.67 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Freiheit",
+        "selector": "#serif-w",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s-serif.html",
+        "bbox": {
+          "x": 116.01,
+          "y": 750.21,
+          "width": 390.5,
+          "height": 183.73000000000002
+        },
+        "time": 7.938,
+        "words": 1,
+        "seconds": 0.666,
+        "floorSeconds": 2
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 69
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "audio_none",
+        "severity": "info",
+        "message": "The film has no sound: no clip in it plays audio.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      }
+    ]
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

@@ -1,0 +1,33 @@
+/*
+ * fonts.css – @font-face-Block für HyperFrames-Projekte.
+ * Inline in jede Datei kopieren, die die Schriften nutzt (index.html und jede Szene in
+ * compositions/), sonst meldet lint `font_family_without_font_face`.
+ * Pfade gelten ab Projektwurzel. tools/sync-nls.mjs legt die Dateien nach assets/fonts/.
+ *
+ * Quelle: Google Fonts (SIL OFL), statische Instanzen, Latin-Subset (ÄÖÜß „“ € enthalten).
+ * Archivo fest auf wdth 62, Inter Display fest auf opsz 32 instanziiert (style_guide §4.1).
+ */
+@font-face {
+  font-family: "NLS Inter Display";
+  src: url("assets/fonts/InterDisplay-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "NLS Inter";
+  src: url("assets/fonts/Inter-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+}
+@font-face {
+  font-family: "NLS Archivo Punch";
+  src: url("assets/fonts/Archivo-ExtraCondensed-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+}
+@font-face {
+  font-family: "NLS Instrument Serif";
+  src: url("assets/fonts/InstrumentSerif-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+}

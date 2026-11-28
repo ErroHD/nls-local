@@ -1,0 +1,232 @@
+/* ===========================================================================
+   Theme H — Instrument
+   ---------------------------------------------------------------------------
+   Quelle: die Spezifikation des ComfyUI-Bundle-Installers, plus die gemessene
+   Bildsprache von 10sorlabs.com (Wortmarke, Inter, Pillen-CTA, gestapelter
+   gruenstichiger Schatten).
+
+   Signatur: Graphit-Grund, drei Zustandsfarben mit fester Bedeutung
+   (wartend / aktiv / geprueft) und ein vierter fuer den Fehler. Radius 4,
+   Haarlinien statt Erhebung, alle Zahlen tabellarisch. Das eine gefuellte
+   Element auf der Seite ist eine Pille -- die Handschrift der Marke -- und
+   sonst ist alles scharfkantig, weil es ein Messgeraet ist und keine
+   Verkaufsseite.
+
+   Waehle das hier fuer: Werkzeuge, die einen laufenden Prozess sichtbar
+   machen. Installer, Transfer-Panels, Build-Monitore, Disk-Utilities.
+   Alles, wo der Zustand einer Maschine die Information ist.
+
+   NICHT mit A, D oder G mischen. Theme A ist hell und redaktionell, D ist
+   weiss und dicht, G ist Papier. H ist dunkel, schmal und funktional.
+
+   Der Unterschied zu Theme F, das ebenfalls dunkel startet: F ist laut und
+   bewegt, mit Glaskarten und einem Blau als Stimmung. H hat ueberhaupt keine
+   Stimmung. Eine Farbe hier bedeutet etwas, oder sie ist nicht da.
+
+   --------------------------------------------------------------------------
+   DREI KORREKTUREN AN DER VORLAGE, gemessen statt geschaetzt
+
+   Die Spezifikation nennt fuenf Hexwerte. Drei davon fallen als Schrift durch
+   das Doppelkriterium des Kanons (WCAG 4.5:1 UND APCA Lc 60), gemessen auf
+   dem schlechteren der beiden Gruende, --color-ground-panel #171B21:
+
+       --muted    #79828E    4.44:1   Lc 33.9   faellt durch
+       --verified #4FB286    6.62:1   Lc 49.8   faellt durch
+       --fault    #D9534F    4.36:1   Lc 34.1   faellt durch
+
+   #79828E ist dabei der meistbenutzte Wert im ganzen Entwurf -- Pfade,
+   Byte-Zahlen, Sekundaerzeilen. Er wird ersetzt, nicht ergaenzt.
+
+   Gruen und Rot bleiben als Fuellung erhalten und bekommen je eine hellere
+   Variante fuer Schrift. Genau die Aufteilung, die Theme B mit der Koralle
+   und Theme F mit dem Blau fahren: eine Farbe, die eine Flaeche traegt, muss
+   deshalb noch lange keinen Buchstaben tragen.
+
+   Es bleiben vier Zustandsfarben. Die -text-Varianten sind derselbe Farbton
+   bei hoeherem L, kein fuenfter Akzent.
+   =========================================================================== */
+
+@theme {
+  /* ── FLAECHE ─────────────────────────────────────────────────
+     Warm-neutrales Graphit, kein reines Schwarz. Auf einem echten
+     Schwarz wirkt jede Zustandsfarbe wie eine Leuchtdiode. */
+  --color-ground: oklch(0.185 0.009 255.6);        /* #101317  Grundflaeche */
+  --color-ground-panel: oklch(0.221 0.013 258.4);  /* #171B21  Karten, Transfer-Panel */
+  --color-ground-sunk: oklch(0.172 0.012 255.7);   /* #0C1015  Rille unter dem Balken */
+
+  /* ── KANTEN ──────────────────────────────────────────────────
+     line-200 trennt Flaechen und hat bewusst keinen Kontrastvertrag --
+     eine dekorative Linie faellt nicht unter WCAG 1.4.11.
+
+     line-300 schon: sie zeichnet die Segmentgrenzen im Allokationsbalken,
+     und wie viele Dateien ein Bundle hat, ist Information. 3.97:1 / Lc 30.1
+     auf dem Panel, also ueber der Grafikschwelle -- auch dann, wenn noch
+     kein einziges Segment gefuellt ist. */
+  --color-line-200: oklch(0.291 0.017 255.7);      /* #262C34  Haarlinie */
+  --color-line-300: oklch(0.576 0.020 253.4);      /* #717A85  Segmentkanten  3.97:1  Lc 30.1 */
+
+  /* ── TINTE ───────────────────────────────────────────────────
+     Zwei Stufen, mehr braucht ein Panel nicht. */
+  --color-ink-100: oklch(0.911 0.010 252.8);       /* #DDE2E8  13.26:1  Lc 87.3  Text + Ueberschriften */
+  --color-ink-300: oklch(0.769 0.022 254.9);       /* #ABB5C2   8.33:1  Lc 60.3
+                                                      HELLSTE zulaessige Schrift.
+                                                      Ersetzt #79828E aus der Vorlage (Lc 33.9). */
+
+  /* ── ZUSTAENDE ───────────────────────────────────────────────
+     Die drei Zustandsfarben sind funktional, nicht dekorativ: ueberall wo
+     eine Datei oder ein Node auftaucht, bedeuten sie dasselbe. Nie eine
+     fuenfte Akzentfarbe einfuehren. */
+
+  /* Wartend. Die ungefuellte Haelfte eines Segments -- eine Rille, keine
+     Aussage. Traegt deshalb wie eine Haarlinie keinen Vertrag; sichtbar
+     wird das Segment ueber seine line-300-Kante. */
+  --color-state-pending: oklch(0.376 0.020 254.1);       /* #3A424C  NICHT-TEXT */
+
+  /* Aktiv. Der einzige Wert der Vorlage, der alles kann: Schrift auf beiden
+     Gruenden, Fuellung mit dunkler Tinte, Fokusring. Deshalb ist er auch der
+     Akzent des Themes und nicht nur ein Zustand. */
+  --color-state-active: oklch(0.795 0.143 83.5);         /* #E8B33C   9.01:1  Lc 64.6 */
+
+  /* Geprueft: Hash gerechnet, Datei liegt. */
+  --color-state-verified: oklch(0.692 0.115 161.9);      /* #4FB286  NICHT-TEXT: Fuellung */
+  --color-state-verified-text: oklch(0.755 0.115 162.0); /* #64C699   8.29:1  Lc 60.3 */
+
+  /* Fehler: Hash stimmt nicht, oder der Abbruch war endgueltig. */
+  --color-state-fault: oklch(0.619 0.169 25.0);          /* #D9534F  NICHT-TEXT: Fuellung */
+  /* Chroma 0.128 -> 0.127 geklemmt: bei diesem L faellt der hoehere Wert aus
+     dem sRGB-Gamut. Rot auf dunklem Grund muss so weit hoch, dass es lachsfarben
+     wird -- ein dunkleres Rot traegt hier keinen Buchstaben. Das ist Physik,
+     nicht Geschmack. */
+  --color-state-fault-text: oklch(0.781 0.127 25.0);     /* #FF968E   8.23:1  Lc 60.1 */
+
+  /* ── SCHRIFT ─────────────────────────────────────────────────
+     Inter ist die Stimme der Marke und bleibt der Fliesstext. Space Grotesk
+     kommt dazu, weil 10sorlabs.com Inter fuer alles benutzt und der Kanon
+     genau das als Tell fuehrt -- eine Seite ohne Display-Face liest sich
+     generiert.
+
+     JetBrains Mono ist hier keine Geschmacksfrage. Jede Zahl in diesem
+     Interface aktualisiert sich an Ort und Stelle; ohne tabellarische
+     Ziffern zappeln die Stellen und das ganze Panel wirkt instabil. */
+  --font-display: "Space Grotesk Variable", "Space Grotesk", Inter, system-ui, sans-serif;
+  --font-body: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --font-weight-display: 600;
+
+  /* ── FORM ────────────────────────────────────────────────────
+     Scharf. Ein Messgeraet hat keine weichen Ecken -- ausser an dem einen
+     Knopf, den man drueckt: die Pille ist die Handschrift von 10sorlabs und
+     der einzige Ort, an dem sie hier vorkommt. */
+  --radius-card: 0.25rem;   /* 4px */
+  --radius-section: 0;
+  --radius-media: 0.25rem;
+  /* --radius-pill kommt aus tokens.css und gilt NUR fuer die Primaeraktion. */
+
+  --spacing-section: 3rem;  /* 48px -- App-Dichte, keine Seiten-Rhythmik */
+
+  /* ── ERHEBUNG ────────────────────────────────────────────────
+     Auf Graphit traegt ein schwarzer Schatten fast nichts, also entsteht
+     Tiefe ueber eine helle Innenkante. Die Stufen bleiben gestaffelt, wie
+     der Kanon es verlangt -- geschichtet, nie ein einzelner flacher Wert.
+
+     Das Schwarz ist gruenstichig (20 30 20) statt neutral. Das ist der
+     Schattenwert von 10sorlabs.com, uebernommen, weil er auf dem warmen
+     Graphit tatsaechlich besser sitzt als reines Schwarz. */
+  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(20 30 20 / 0.4);
+  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(20 30 20 / 0.4),
+    0 4px 12px rgb(20 30 20 / 0.35);
+  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(20 30 20 / 0.4),
+    0 10px 22px rgb(20 30 20 / 0.45);
+  --shadow-xl: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 4px rgb(20 30 20 / 0.45),
+    0 12px 28px rgb(20 30 20 / 0.5), 0 28px 64px rgb(20 30 20 / 0.4);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink-100);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-display);
+    color: var(--color-ink-100);
+    letter-spacing: var(--tracking-display);
+  }
+
+  /* Auf dunklem Grund muss der Ring hell sein, sonst verschwindet er.
+     Bernstein, weil es die einzige Farbe im Theme ist, die auf beiden
+     Gruenden traegt. */
+  :focus-visible {
+    outline: 2px solid var(--color-state-active);
+    outline-offset: 2px;
+  }
+
+  /* Jede Zahl in diesem Interface aendert sich waehrend man sie liest. */
+  code,
+  kbd,
+  samp,
+  [data-tabular] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Das 01/02/03-Mikrolabel, hier fuer Dateizaehler und Pfadzeilen. */
+@utility label-index {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking-label-wide);
+  text-transform: uppercase;
+  color: var(--color-ink-300);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Die eine gefuellte Aktion pro Ansicht. Dunkle Tinte auf Bernstein --
+   Weiss misst darauf 1.92:1 und ist verboten, dieselbe Regel, die Theme D
+   fuer sein Neon aufstellt. */
+@utility cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-state-active);
+  color: var(--color-ground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  transition:
+    background-color var(--duration-feedback) var(--ease-out-quick),
+    transform var(--duration-feedback) var(--ease-out-quick);
+}
+
+@utility cta-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.5rem;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-ink-100);
+  border: 1px solid var(--color-line-200);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition: border-color var(--duration-feedback) var(--ease-out-quick);
+}
+
+/* Flaeche mit Kante statt Erhebung. */
+@utility panel {
+  background-color: var(--color-ground-panel);
+  border: 1px solid var(--color-line-200);
+  border-radius: var(--radius-card);
+}

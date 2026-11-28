@@ -1,0 +1,217 @@
+<template>
+  <style>
+    #jpaper { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 95% at 50% 46%, #F8F4F0 0%, #F3F0EC 45%, #DDE0E2 100%); font-family: "Inter", sans-serif; color: #17191E; }
+    #jpaper .bp { position: absolute; inset: 0; transform-origin: 50% 42%; }
+    /* paper: thin grey grid, grain, casted window shadow, vignette */
+    #jpaper .grid { position: absolute; inset: -6%; background-image: linear-gradient(#E5E5E5 1px, transparent 1px), linear-gradient(90deg, #E5E5E5 1px, transparent 1px); background-size: 5.2vh 5.2vh; background-position: center center; opacity: 0.75; }
+    #jpaper .grain { position: absolute; inset: -6%; opacity: 0.32; mix-blend-mode: multiply; background-size: 240px 240px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.40 0 0 0 0 0.38 0 0 0 0.22 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>"); }
+    #jpaper .cast { position: absolute; inset: -10%; pointer-events: none; filter: blur(3vh);
+      background: linear-gradient(118deg, rgba(70, 64, 58, 0) 18%, rgba(70, 64, 58, 0.07) 27%, rgba(70, 64, 58, 0) 37%, rgba(70, 64, 58, 0) 58%, rgba(70, 64, 58, 0.06) 67%, rgba(70, 64, 58, 0) 78%); }
+    #jpaper .vig { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 22vh rgba(96, 104, 112, 0.22), inset 0 0 6vh rgba(96, 104, 112, 0.1); }
+    /* text */
+    #jpaper .txt { position: absolute; left: 10vw; right: 10vw; top: 15vh; text-align: center; }
+    #jpaper .small { font-size: 2.5vh; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; color: #17191E; }
+    #jpaper .small span { display: inline-block; white-space: pre; }
+    #jpaper .big { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; font-size: 5.6vh; line-height: 1.12; letter-spacing: -0.01em; color: #3472EB; text-shadow: 0 0 1.6vh rgba(52, 114, 235, 0.32); margin-top: 0.3vh; padding: 0 0.1em 0.1em; }
+    #jpaper .big .w { display: inline-block; white-space: nowrap; }
+    #jpaper .big .c { display: inline-block; }
+    /* main object */
+    #jpaper .ring { position: absolute; left: 50%; top: 60%; width: 50vh; height: 50vh; border-radius: 50%; border: 1px solid rgba(52, 114, 235, 0.2); background: radial-gradient(circle, rgba(61, 139, 255, 0.1) 0%, rgba(61, 139, 255, 0.04) 45%, rgba(61, 139, 255, 0) 70%); }
+    #jpaper .main { position: absolute; left: 50%; top: 60%; width: 30vh; height: 30vh; border-radius: 4.6vh; background: linear-gradient(180deg, #FFFFFF 0%, #F7F6F4 100%); border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 1px rgba(30, 36, 52, 0.04), 0 0.3vh 0.6vh rgba(30, 36, 52, 0.06), 0.8vh 1.6vh 3vh rgba(30, 36, 52, 0.08), 3vh 5vh 9vh rgba(30, 36, 52, 0.12), 6vh 10vh 16vh rgba(30, 36, 52, 0.08); }
+    #jpaper .badge { position: absolute; left: 50%; top: 40%; width: 14.5vh; height: 14.5vh; margin: -7.25vh 0 0 -7.25vh; border-radius: 3.6vh; background: linear-gradient(160deg, #3D8BFF 0%, #2A78FF 50%, #1E6BFF 100%);
+      box-shadow: inset 0 0.25vh 0 rgba(255, 255, 255, 0.35), inset 0 -0.4vh 0.8vh rgba(10, 50, 160, 0.35), 0 1.4vh 3vh rgba(30, 107, 255, 0.38), 0 0.4vh 0.8vh rgba(30, 107, 255, 0.25); }
+    #jpaper .badge svg { position: absolute; left: 50%; top: 50%; width: 8.6vh; height: 8.6vh; margin: -4.3vh 0 0 -4.3vh; overflow: visible; }
+    #jpaper .badge svg * { fill: none; stroke: #FFFFFF; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+    #jpaper .badge svg.fill * { fill: #FFFFFF; stroke-width: 4; }
+    #jpaper .bar { position: absolute; left: 22%; right: 22%; height: 1.1vh; border-radius: 1vh; background: #ECECEC; }
+    #jpaper .bar.b1 { top: 74%; }
+    #jpaper .bar.b2 { top: 81%; left: 32%; right: 32%; background: #F1F1F1; }
+    /* supporting chips */
+    #jpaper .chip { position: absolute; display: flex; align-items: center; gap: 1.2vh; padding: 1.3vh 2.1vh 1.3vh 1.3vh; border-radius: 1.8vh; background: linear-gradient(180deg, #FFFFFF 0%, #F8F7F5 100%); border: 1.5px solid #FFFFFF; white-space: nowrap;
+      box-shadow: 0 0 0 1px rgba(30, 36, 52, 0.05), 0 0.3vh 0.6vh rgba(30, 36, 52, 0.06), 1vh 2vh 4vh rgba(30, 36, 52, 0.12), 2.5vh 4.5vh 8vh rgba(30, 36, 52, 0.07); }
+    #jpaper .chip i { position: relative; display: block; width: 4.6vh; height: 4.6vh; border-radius: 1.2vh; background: linear-gradient(180deg, #EEF4FF 0%, #E2ECFF 100%); }
+    #jpaper .chip svg { position: absolute; left: 0.8vh; top: 0.8vh; width: 3vh; height: 3vh; overflow: visible; }
+    #jpaper .chip svg * { fill: none; stroke: url(#jp-grad); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+    #jpaper .chip b { font-size: 2.1vh; font-weight: 600; letter-spacing: -0.01em; color: #22252B; }
+    #jpaper .c0 { left: 33vw; top: 53vh; }
+    #jpaper .c1 { left: 67vw; top: 46vh; }
+    #jpaper .c2 { left: 65vw; top: 79vh; }
+    /* depth elements: blurred, outside the main zone */
+    #jpaper .d { position: absolute; border-radius: 1.6vh; background: #FFFFFF; box-shadow: 0 1vh 3vh rgba(30, 36, 52, 0.12); }
+    #jpaper .d::before, #jpaper .d::after { content: ""; position: absolute; left: 12%; height: 9%; border-radius: 1vh; background: #E3E6EA; }
+    #jpaper .d::before { top: 24%; right: 30%; }
+    #jpaper .d::after { top: 44%; right: 12%; background: #CFDDFB; }
+    #jpaper .d0 { left: 9vw; top: 16vh; width: 15vw; height: 11vh; filter: blur(5px); }
+    #jpaper .d1 { left: 90vw; top: 22vh; width: 12vw; height: 9vh; filter: blur(7px); }
+    #jpaper .d2 { left: 87vw; top: 86vh; width: 16vw; height: 12vh; filter: blur(9px); }
+    #jpaper .d3 { left: 11vw; top: 84vh; width: 9vh; height: 9vh; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6FA6FF 0%, #2E6FEA 60%, #1E5BD0 100%); filter: blur(8px); }
+    #jpaper .d3::before, #jpaper .d3::after { display: none; }
+    #jpaper .dot { position: absolute; width: 0.7vh; height: 0.7vh; margin: -0.35vh 0 0 -0.35vh; border-radius: 50%; background: #3472EB; }
+    @media (orientation: portrait) {
+      #jpaper .grid { background-size: 5.2vh 5.2vh; }
+      #jpaper .txt { left: 7vw; right: 7vw; top: 13vh; }
+      #jpaper .small { font-size: 2.1vh; }
+      #jpaper .big { font-size: 4.6vh; }
+      #jpaper .ring, #jpaper .main { top: 53%; }
+      #jpaper .ring { width: 38vh; height: 38vh; }
+      #jpaper .main { width: 22vh; height: 22vh; border-radius: 3.4vh; }
+      #jpaper .badge { width: 10.6vh; height: 10.6vh; margin: -5.3vh 0 0 -5.3vh; border-radius: 2.6vh; }
+      #jpaper .badge svg { width: 6.2vh; height: 6.2vh; margin: -3.1vh 0 0 -3.1vh; }
+      #jpaper .badge svg.fill * { fill: #FFFFFF; stroke-width: 4; }
+    #jpaper .bar { height: 0.8vh; }
+      #jpaper .chip { padding: 1vh 1.6vh 1vh 1vh; gap: 0.9vh; border-radius: 1.4vh; }
+      #jpaper .chip i { width: 3.6vh; height: 3.6vh; border-radius: 1vh; }
+      #jpaper .chip svg { left: 0.6vh; top: 0.6vh; width: 2.4vh; height: 2.4vh; }
+      #jpaper .chip b { font-size: 1.7vh; }
+      #jpaper .c0 { left: 24vw; top: 43vh; }
+      #jpaper .c1 { left: 77vw; top: 58vh; }
+      #jpaper .c2 { left: 30vw; top: 68vh; }
+      #jpaper .d0 { left: 12vw; top: 30vh; width: 34vw; height: 6vh; }
+      #jpaper .d1 { left: 92vw; top: 36vh; width: 26vw; height: 5vh; }
+      #jpaper .d2 { left: 84vw; top: 84vh; width: 36vw; height: 7vh; }
+      #jpaper .d3 { left: 10vw; top: 86vh; width: 6vh; height: 6vh; }
+    }
+  </style>
+  <div id="jpaper" data-composition-id="jpaper" data-width="1920" data-height="1080">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs><linearGradient id="jp-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D8BFF" /><stop offset="1" stop-color="#1E6BFF" /></linearGradient></defs></svg>
+    <div class="bp" id="jpaper-bp">
+      <div class="grid"></div>
+      <div class="cast" id="jp-cast"></div>
+      <div class="d d0" id="jp-d0"></div>
+      <div class="d d1" id="jp-d1"></div>
+      <div class="d d2" id="jp-d2"></div>
+      <div class="d d3" id="jp-d3"></div>
+      <div class="ring" id="jp-ring"></div>
+      <div id="jp-dots"></div>
+      <div class="main" id="jp-main">
+        <div class="badge" id="jp-badge"><svg id="jp-ico" viewBox="0 0 120 120"></svg></div>
+        <div class="bar b1"></div>
+        <div class="bar b2"></div>
+      </div>
+      <div id="jp-chips"></div>
+      <div class="txt" id="jp-txt">
+        <div class="small" id="jp-small"></div>
+        <div class="big" id="jp-big"></div>
+      </div>
+      <div class="grain"></div>
+    </div>
+    <div class="vig"></div>
+  </div>
+  <script>
+    (function () {
+      // Joseph full-screen white-paper scene (SPEC 5.19 / V2 830.8-835.6 s, 849-852.8 s): warm paper with a thin grid,
+      // small Inter line + big cobalt Playfair italic, three object rules (main object centre, supporting cards on the
+      // edges, blurred depth elements outside), elements staggered (main, +4-9 f, depth last), camera pan + push 6 %.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1.5, Number(V.dur ?? 4));
+      const F = 1 / 30;
+      const root = document.getElementById("jpaper-bp").parentNode; // the host div shares the id
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      const ICON = {
+        video: '<rect x="10" y="22" width="100" height="76" rx="18"/><path d="M50 44 L76 60 L50 76 Z"/>',
+        phone: '<rect x="34" y="8" width="52" height="104" rx="12"/><path d="M52 96 H68"/>',
+        call: '<path d="M30 18 C22 18 14 26 16 38 C22 70 50 98 82 104 C94 106 102 98 102 90 L102 78 L80 70 L70 82 C56 76 44 64 38 50 L50 40 L42 18 Z"/>',
+        check: '<circle cx="60" cy="60" r="48"/><path d="M36 62 L54 80 L86 44"/>',
+        chat: '<path d="M16 24 H104 V82 H52 L30 102 V82 H16 Z"/><path d="M36 46 H84 M36 62 H70"/>',
+        user: '<circle cx="60" cy="40" r="22"/><path d="M18 106 C22 80 40 70 60 70 C80 70 98 80 102 106"/>',
+        users: '<circle cx="44" cy="44" r="18"/><path d="M10 104 C14 82 28 74 44 74 C60 74 74 82 78 104"/><circle cx="84" cy="38" r="14"/><path d="M84 66 C98 66 108 74 112 92"/>',
+        money: '<rect x="10" y="30" width="100" height="60" rx="12"/><circle cx="60" cy="60" r="14"/><path d="M24 44 V76 M96 44 V76"/>',
+        clock: '<circle cx="60" cy="60" r="48"/><path d="M60 30 V60 L80 72"/>',
+        laptop: '<rect x="22" y="24" width="76" height="52" rx="6"/><path d="M8 92 H112 L102 78 H18 Z"/>',
+        building: '<path d="M24 108 V20 H72 V108 M72 50 H98 V108 M14 108 H108"/><path d="M38 36 H56 M38 54 H56 M38 72 H56 M84 66 V70 M84 84 V88"/>',
+        doc: '<path d="M28 10 H72 L94 32 V110 H28 Z M72 10 V32 H94"/><path d="M42 54 H80 M42 70 H80 M42 86 H66"/>',
+        chart: '<path d="M14 106 H108 M14 106 V14"/><path d="M28 88 L52 62 L70 74 L102 32"/><path d="M84 32 H102 V50"/>',
+        target: '<circle cx="60" cy="60" r="48"/><circle cx="60" cy="60" r="30"/><circle cx="60" cy="60" r="10"/>',
+        bulb: '<path d="M60 12 C38 12 26 28 26 46 C26 62 38 70 42 82 H78 C82 70 94 62 94 46 C94 28 82 12 60 12 Z"/><path d="M44 94 H76 M48 106 H72"/>',
+        globe: '<circle cx="60" cy="60" r="48"/><path d="M12 60 H108 M60 12 C40 34 40 86 60 108 M60 12 C80 34 80 86 60 108"/>',
+        lock: '<rect x="24" y="52" width="72" height="56" rx="10"/><path d="M38 52 V36 C38 22 48 14 60 14 C72 14 82 22 82 36 V52"/><path d="M60 72 V88"/>',
+        cart: '<path d="M10 18 H28 L42 80 H96 L106 36 H34"/><circle cx="48" cy="98" r="8"/><circle cx="90" cy="98" r="8"/>',
+        star: '<path d="M60 10 L74 44 L110 46 L82 70 L92 106 L60 86 L28 106 L38 70 L10 46 L46 44 Z"/>',
+        key: '<circle cx="38" cy="60" r="22"/><path d="M60 60 H110 M94 60 V78 M78 60 V74"/>'
+      };
+      // the main badge shows a filled play glyph for video (like his app-icon tile), every other key as a white line icon
+      const ico = document.getElementById("jp-ico");
+      if (!V.icon || V.icon === "video") { ico.innerHTML = '<path d="M42 30 Q42 22 49 26 L88 52 Q95 60 88 68 L49 94 Q42 98 42 90 Z"/>'; ico.classList.add("fill"); }
+      else ico.innerHTML = ICON[V.icon] || ICON.target;
+
+      // text: small line word by word, big accent words letter by letter (reads as a left-to-right blur wipe)
+      const small = String(V.small ?? "Die meisten machen es").trim();
+      const big = String(V.big ?? "komplett falsch").trim();
+      document.getElementById("jp-small").innerHTML = small ? small.split(/\s+/).map((w, i, a) => "<span>" + esc(w) + (i < a.length - 1 ? " " : "") + "</span>").join("") : "";
+      document.getElementById("jp-big").innerHTML = big.split(/\s+/).map((w) => '<span class="w">' + [...w].map((c) => '<span class="c">' + esc(c) + "</span>").join("") + "</span>").join(" ");
+      if (!small) document.getElementById("jp-small").style.display = "none";
+      // long accent phrases get smaller so they stay on at most two lines
+      const LAND = window.innerWidth > window.innerHeight;
+      const maxC = LAND ? 34 : 22;
+      if (big.length > maxC) document.getElementById("jp-big").style.fontSize = (LAND ? 5.6 : 4.6) * Math.max(0.62, maxC / big.length) + "vh";
+
+      // supporting chips (up to three): [label, iconKey]
+      const chips = (Array.isArray(V.chips) ? V.chips : []).slice(0, 3).filter((c) => c && (Array.isArray(c) ? c[0] : c));
+      const slots = chips.length === 2 ? [0, 2] : [0, 1, 2];
+      const ROT = [-5, 4, -3];
+      document.getElementById("jp-chips").innerHTML = chips.map((c, i) => {
+        const lab = Array.isArray(c) ? c[0] : c;
+        const ic = Array.isArray(c) && ICON[c[1]] ? ICON[c[1]] : ICON.check;
+        return '<div class="chip c' + slots[i] + '" id="jp-chip' + i + '"><i><svg viewBox="0 0 120 120">' + ic + "</svg></i><b>" + esc(lab) + "</b></div>";
+      }).join("");
+
+      // a few small accent dots around the ring (fixed positions, no randomness)
+      const dots = document.getElementById("jp-dots");
+      const RING = LAND ? { x: 50, y: 60, r: 27 } : { x: 50, y: 53, r: 20 };
+      const DA = [[-140, 1.1], [-62, 1.06], [12, 1.14], [96, 1.08], [168, 1.12], [222, 1.04]];
+      dots.innerHTML = DA.map((d, i) => {
+        const a = (d[0] * Math.PI) / 180;
+        return '<div class="dot" id="jp-dot' + i + '" style="left:calc(' + RING.x + "% + " + (Math.cos(a) * RING.r * d[1]).toFixed(2) + "vh);top:calc(" + RING.y + "% + " + (Math.sin(a) * RING.r * d[1]).toFixed(2) + 'vh)"></div>';
+      }).join("");
+
+      const tl = gsap.timeline({ paused: true });
+      const ctr = { xPercent: -50, yPercent: -50 };
+      gsap.set(["#jp-main", "#jp-ring", "#jp-d0", "#jp-d1", "#jp-d2", "#jp-d3"], ctr);
+      chips.forEach((_, i) => gsap.set("#jp-chip" + i, { ...ctr, rotation: ROT[slots[i]] }));
+
+      // camera: slow pan towards the text then down-right, push +6 % over 4 s (sine.inOut)
+      const camT = Math.min(DUR, 4);
+      // speed-ramp entrance: the camera rushes in and settles (expo.out), tilted, then keeps swaying and pushing
+      tl.fromTo("#jpaper-bp", { scale: 1.22, rotation: -3, x: "2vw", y: "3vh" }, { scale: 1, rotation: 0, x: 0, y: 0, duration: 0.55, ease: "expo.out" }, 0);
+      tl.to("#jpaper-bp", { scale: 1.07, rotation: 0.8, x: "-1.2vw", y: "-1.4vh", duration: Math.max(0.3, camT - 0.55), ease: "sine.inOut" }, 0.55);
+      tl.fromTo("#jp-cast", { xPercent: -3 }, { xPercent: 3, duration: DUR, ease: "none" }, 0);
+
+      // 1) main object: pops in big (1.25) and settles at 1.0 with an overshoot
+      const m0 = 0.06;
+      tl.fromTo("#jp-main", { scale: 0.7, opacity: 0, filter: "blur(10px)" }, { scale: 1.25, opacity: 1, filter: "blur(0px)", duration: 3 * F, ease: "power2.out" }, m0);
+      tl.fromTo("#jp-main", { scale: 1.25 }, { scale: 1, duration: 14 * F, ease: "back.out(2.4)", immediateRender: false }, m0 + 3 * F);
+      tl.fromTo("#jp-badge", { scale: 0.82 }, { scale: 1, duration: 12 * F, ease: "back.out(2)" }, m0 + 2 * F);
+      tl.fromTo("#jp-main", { y: 0 }, { y: "-0.9vh", immediateRender: false, duration: Math.max(0.3, DUR - m0 - 0.6), ease: "sine.inOut" }, m0 + 0.6);
+      tl.fromTo("#jp-ring", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 16 * F, ease: "expo.out" }, m0 + 4 * F);
+
+      // 2) supporting chips: +6 frames after the main object, 4 frames apart, slide in from their edge
+      chips.forEach((_, i) => {
+        const s = slots[i];
+        const fromX = s === 0 ? "-2.4vw" : "2.4vw";
+        tl.fromTo("#jp-chip" + i, { opacity: 0, scale: 0.55, x: fromX, filter: "blur(8px)" }, { opacity: 1, scale: 1, x: 0, filter: "blur(0px)", duration: 12 * F, ease: "back.out(2.4)" }, m0 + (6 + i * 4) * F);
+        tl.fromTo("#jp-chip" + i, { y: 0 }, { y: (i % 2 ? "-" : "") + "0.8vh", immediateRender: false, duration: Math.max(0.3, DUR - 1), ease: "sine.inOut" }, m0 + (14 + i * 4) * F);
+      });
+
+      // 3) depth elements last: fade up blurred at the frame edges, drift against the camera (parallax)
+      const d0 = m0 + (10 + chips.length * 4) * F;
+      [["#jp-d0", 0.55, "1.2vw", "1vh"], ["#jp-d1", 0.5, "-1.4vw", "1.2vh"], ["#jp-d2", 0.45, "-1.6vw", "-1vh"], ["#jp-d3", 0.4, "1.4vw", "-1.4vh"]].forEach(([id, op, dx, dy], i) => {
+        tl.fromTo(id, { opacity: 0, scale: 0.9 }, { opacity: op, scale: 1, duration: 12 * F, ease: "power2.out" }, d0 + i * 2 * F);
+        tl.fromTo(id, { x: 0, y: 0 }, { x: dx, y: dy, duration: DUR, ease: "sine.inOut" }, 0);
+      });
+      DA.forEach((_, i) => tl.fromTo("#jp-dot" + i, { opacity: 0, scale: 0 }, { opacity: 0.55 + (i % 3) * 0.15, scale: 1, duration: 6 * F, ease: "back.out(2)" }, d0 + (4 + i) * F));
+
+      // text: small words 4 frames each on the way to the accent, accent words wipe in over 12 frames at textAt
+      const textAt = Math.min(DUR - 0.5, Math.max(0.15, Number(V.textAt ?? 0.6)));
+      const sw = document.querySelectorAll("#jp-small span");
+      const sStart = Math.max(0.1, textAt - Math.min(0.5, sw.length * 0.1));
+      sw.forEach((el, i) => tl.fromTo(el, { opacity: 0, y: "0.35em", filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 4 * F, ease: "power2.out" }, sStart + i * Math.min(0.1, (textAt - sStart) / Math.max(1, sw.length))));
+      const cs = document.querySelectorAll("#jp-big .c");
+      const step = cs.length > 1 ? (12 * F - 6 * F) / (cs.length - 1) : 0;
+      tl.fromTo(cs, { opacity: 0, x: "-0.12em", filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 6 * F, stagger: step, ease: "power2.out" }, textAt);
+
+      window.__timelines["jpaper"] = tl;
+    })();
+  </script>
+</template>

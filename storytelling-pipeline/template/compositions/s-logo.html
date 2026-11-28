@@ -1,0 +1,20 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .logo-center { position: absolute; left: 54px; right: 130px; top: 0; bottom: 384px;
+      display: flex; align-items: center; justify-content: center; }
+  </style>
+  <div id="root" data-composition-id="s-logo" data-width="1080" data-height="1920">
+    <section id="logo-card" class="card card--blue">
+      <div class="logo-center"><img id="logo-img" class="logo" src="assets/logo/nls-logo-white.png" alt="NLS Consulting" /></div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      const M = window.NLSMotion;
+      const tl = gsap.timeline({ paused: true });
+      M.cam(tl, "#logo-card", 0, 0.6);
+      window.__timelines["s-logo"] = tl;
+    })();
+  </script>
+</template>

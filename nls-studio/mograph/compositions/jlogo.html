@@ -1,0 +1,98 @@
+<template>
+  <style>
+    #jlogo { position: absolute; inset: 0; overflow: hidden; background: #000820; color: #f3f3f3; font-family: "Inter", sans-serif; }
+    #jlogo .bg { position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 30% 95% at -4% 22%, rgba(26, 48, 235, 0.95) 0%, rgba(10, 42, 160, 0.55) 40%, rgba(10, 42, 160, 0) 75%),
+        radial-gradient(ellipse 30% 95% at 104% 22%, rgba(26, 48, 235, 0.95) 0%, rgba(10, 42, 160, 0.55) 40%, rgba(10, 42, 160, 0) 75%),
+        radial-gradient(ellipse 80% 55% at 50% -12%, rgba(10, 30, 150, 0.85) 0%, rgba(10, 42, 160, 0) 72%),
+        linear-gradient(180deg, #010b3a 0%, #000820 42%, #000208 74%, #000000 100%); }
+    #jlogo .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 42%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.55) 100%); }
+    #jlogo .bp { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    #jlogo .card { position: absolute; left: 50%; top: 50%; width: 55vw; height: 30.94vw; margin: -15.47vw 0 0 -27.5vw; border-radius: 0.5vh; background: #141414; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.04);
+      box-shadow: 0 2.4vh 6vh rgba(0, 0, 0, 0.55), 0 0.8vh 3.2vh rgba(87, 200, 255, 0.22); }
+    #jlogo .card .noise { position: absolute; inset: 0; opacity: 0.12; mix-blend-mode: screen; background-size: 260px 260px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.45 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+    /* the light leak along the bottom edge: an uneven cyan haze, dithered by a coarser grain */
+    #jlogo .leak { position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+      background:
+        radial-gradient(ellipse 38% 55% at 38% 104%, rgba(140, 220, 255, 0.55) 0%, rgba(87, 200, 255, 0) 70%),
+        radial-gradient(ellipse 30% 45% at 68% 104%, rgba(120, 210, 255, 0.4) 0%, rgba(87, 200, 255, 0) 70%),
+        linear-gradient(0deg, rgba(87, 200, 255, 0.5) 0%, rgba(87, 200, 255, 0.24) 14%, rgba(70, 160, 220, 0.08) 42%, rgba(87, 200, 255, 0) 100%); }
+    #jlogo .dither { position: absolute; left: 0; right: 0; bottom: 0; height: 45%; opacity: 0.8; mix-blend-mode: overlay; background-size: 140px 140px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='d'><feTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='1' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.2 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23d)'/></svg>");
+      -webkit-mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.6) 35%, rgba(0, 0, 0, 0) 100%); mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.6) 35%, rgba(0, 0, 0, 0) 100%); }
+    #jlogo .rim { position: absolute; left: 0; right: 0; bottom: 0; height: 0.28vh; background: linear-gradient(90deg, rgba(110, 210, 255, 0.75), #b6e8ff 30%, #d2f1ff 50%, #b6e8ff 70%, rgba(110, 210, 255, 0.75)); box-shadow: 0 0 1.2vh rgba(87, 200, 255, 0.9), 0 0 3vh rgba(87, 200, 255, 0.5); }
+    #jlogo .side { position: absolute; bottom: 0; width: 0.16vh; height: 58%; background: linear-gradient(0deg, #8fdcff 0%, rgba(87, 200, 255, 0.7) 40%, rgba(87, 200, 255, 0) 100%); box-shadow: 0 0 0.8vh rgba(87, 200, 255, 0.6); }
+    #jlogo .side.l { left: 0; }
+    #jlogo .side.r { right: 0; }
+    #jlogo .mark { position: absolute; left: 0; right: 0; top: 47%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; gap: 0.9vh; white-space: nowrap;
+      font-weight: 700; font-size: 4.3vh; letter-spacing: -0.02em; color: #f3f3f3; text-shadow: 0 0 1.4vh rgba(255, 255, 255, 0.16); }
+    #jlogo .mark.serif { font-family: "Playfair Display", serif; font-weight: 600; letter-spacing: -0.01em; }
+    #jlogo .mark.mont { font-family: "Montserrat", sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+    #jlogo .mark svg { width: 0.9em; height: 0.9em; flex: none; }
+    #jlogo .sub { position: absolute; left: 0; right: 0; top: calc(50% + 15.47vw + 4.2vh); text-align: center; font-weight: 500; font-size: 2.3vh; letter-spacing: 0.01em; color: #c8d2f0; opacity: 0.85; }
+    #jlogo .sub .w { display: inline-block; white-space: pre; }
+    @media (orientation: portrait) {
+      #jlogo .bg { background:
+        radial-gradient(ellipse 45% 42% at -6% 36%, rgba(26, 48, 235, 0.95) 0%, rgba(10, 42, 160, 0.55) 40%, rgba(10, 42, 160, 0) 75%),
+        radial-gradient(ellipse 45% 42% at 106% 36%, rgba(26, 48, 235, 0.95) 0%, rgba(10, 42, 160, 0.55) 40%, rgba(10, 42, 160, 0) 75%),
+        radial-gradient(ellipse 90% 30% at 50% -6%, rgba(10, 42, 160, 0.75) 0%, rgba(10, 42, 160, 0) 70%),
+        linear-gradient(180deg, #020a2a 0%, #000820 45%, #000105 78%, #000000 100%); }
+      #jlogo .card { width: 86vw; height: 48.38vw; margin: -24.19vw 0 0 -43vw; }
+      #jlogo .mark { font-size: 2.8vh; }
+      #jlogo .sub { top: calc(50% + 24.19vw + 3vh); font-size: 1.7vh; }
+    }
+  </style>
+  <div id="jlogo" data-composition-id="jlogo" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+    <div class="bp" id="jlogo-bp">
+      <div class="card" id="jo-card">
+        <div class="noise"></div>
+        <div class="leak" id="jo-leak"></div>
+        <div class="dither"></div>
+        <div class="rim" id="jo-rim"></div>
+        <div class="side l"></div>
+        <div class="side r"></div>
+        <div class="mark" id="jo-mark"></div>
+      </div>
+      <div class="sub" id="jo-sub"></div>
+    </div>
+    <div class="vig"></div>
+  </div>
+  <script>
+    (function () {
+      // Joseph logo card (V2 12-14 s): dark 16:9 card centred on a navy glow, cyan light leak along its bottom edge,
+      // small white wordmark. Enters blurred (20 px -> 0, scale 1.06 -> 1, 8 frames power3.out), then pushes in slowly.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(1, Number(V.dur ?? 2.8));
+      const F = 1 / 30;
+      const root = document.getElementById("jlogo-bp").parentNode; // the host div shares the id
+      const esc = (s) => String(s ?? "").replace(/[<&>]/g, (c) => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" })[c]);
+      const name = String(V.name ?? "Muster GmbH").trim() || "Muster GmbH";
+      const mark = document.getElementById("jo-mark");
+      const font = String(V.font ?? "sans");
+      if (font === "serif" || font === "mont") mark.classList.add(font);
+      // optional generic glyph before the name (no real logos): spark, ring or square
+      const G = {
+        spark: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5c.5 5.6 4.9 10 10.5 10.5-5.6.5-10 4.9-10.5 10.5-.5-5.6-4.9-10-10.5-10.5C7.1 11.5 11.5 7.1 12 1.5z"/></svg>',
+        ring: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>',
+        square: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.8" fill="#141414"/></svg>',
+      };
+      mark.innerHTML = (G[V.glyph] || "") + "<span>" + esc(name) + "</span>";
+      if (name.length > 18) mark.style.fontSize = "calc(" + (18 / name.length).toFixed(3) + " * " + (window.innerWidth >= window.innerHeight ? "4.3vh" : "2.8vh") + ")";
+      const sub = String(V.sub ?? "").trim().split(/\s+/).filter(Boolean);
+      document.getElementById("jo-sub").innerHTML = sub.map((w, i) => '<span class="w" id="jo-s' + i + '">' + esc(w) + (i < sub.length - 1 ? " " : "") + "</span>").join("");
+      const tl = gsap.timeline({ paused: true });
+      // card in: blurred and slightly large, sharp in 8 frames
+      tl.fromTo("#jo-card", { scale: 1.06, filter: "blur(20px)", opacity: 0.35 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 8 * F, ease: "power3.out" }, 0);
+      // the leak breathes up once as the card lands
+      tl.fromTo("#jo-leak", { opacity: 0.4, scaleY: 0.7, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 14 * F, ease: "power2.out" }, 2 * F);
+      // slow push for the rest of the shot (about 5 % per second, capped)
+      tl.fromTo("#jlogo-bp", { scale: 1 }, { scale: 1 + Math.min(0.14, 0.05 * DUR), duration: DUR, ease: "none" }, 0);
+      // caption under the card, word by word (blur 8 px -> 0, 5 frames)
+      sub.forEach((_, i) => tl.fromTo("#jo-s" + i, { opacity: 0, y: 6, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 5 * F, ease: "power2.out" }, 0.32 + 0.09 * i));
+      window.__timelines["jlogo"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,8 @@
+# KI-Story-Medien bleiben lokal (Downloads/Google Drive)
+*.mp4
+*.mov
+*.mp3
+*.wav
+*.jpg
+*.png
+fonts/

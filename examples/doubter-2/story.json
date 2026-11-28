@@ -1,0 +1,68 @@
+{
+ "seed": 101,
+ "id": "doubter:gehalt+chef-tag-woche+schick",
+ "who": "Chef",
+ "roles": [
+  "quote",
+  "flex",
+  "proof",
+  "cta"
+ ],
+ "slides": [
+  "🗣️: „Mehr Gehalt?\nDa muss ich erst nachfragen.“",
+  "Nein, ich verdiene am Tag,\nwas Sie mir in der Woche zahlen.",
+  "",
+  "Schreib „START“ und ich schick dir\nmeine kostenlose Anleitung."
+ ],
+ "caption": "Nicht mehr lange. #fyp #vollzeitjob #arbeit",
+ "photos": [
+  {
+   "id": "13MixnA_FQQIIf-bOTNK6R7gY2tBR6UiC",
+   "tags": [
+    "business",
+    "laptop",
+    "dubai",
+    "lifestyle",
+    "pool"
+   ],
+   "catchy": 20
+  },
+  {
+   "id": "1Ux1OPej5Knn6TG0zwnrfD99lQp5N7r7k",
+   "tags": [
+    "lifestyle",
+    "dubai",
+    "night",
+    "bro"
+   ],
+   "catchy": 10.8
+  },
+  {
+   "id": "1EvV9r-oFj7DFZXLQyjaCU_-1vlGVJD76",
+   "tags": [
+    "geld",
+    "dashboard",
+    "fuenfstellig",
+    "laptop",
+    "business"
+   ],
+   "catchy": -5.5,
+   "money": true
+  },
+  {
+   "id": "125byfn7m7iWxEDGPME3SZHnm3OPxNnvu",
+   "tags": [
+    "lifestyle",
+    "city",
+    "phone"
+   ],
+   "catchy": 7.9
+  }
+ ],
+ "sound": {
+  "id": "7683489190524226849",
+  "name": "original sound",
+  "artist": "⌖",
+  "start": 3.723
+ }
+}

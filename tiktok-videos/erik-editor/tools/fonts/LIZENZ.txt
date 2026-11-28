@@ -1,0 +1,8 @@
+Die Schriften in diesem Ordner stammen von Google Fonts (https://fonts.google.com)
+und stehen unter der SIL Open Font License 1.1 (https://openfontlicense.org):
+Anton, Archivo Black, Barlow Condensed, Bebas Neue, Montserrat, Poppins,
+Mea Culpa (MeaCulpa-Regular.woff2, Copyright 2003-2021 The Mea Culpa Project Authors,
+github.com/googlefonts/mea-culpa) und Inter (Inter-wght.woff2, Copyright 2016 The Inter Project
+Authors, github.com/rsms/inter). Mea Culpa und Inter sind die Latin-Dateien aus den npm-Paketen
+@fontsource/mea-culpa und @fontsource-variable/inter (nls-studio), unverändert; sie tragen die
+gestapelte Schlagwort-Collage (overlay.py KeyStack).

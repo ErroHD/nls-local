@@ -1,0 +1,374 @@
+<template>
+  <style>
+    #lbars { position: absolute; inset: 0; overflow: hidden; background: var(--bg, #000); color: var(--ink, #f6f6f6); font-family: "Inter", sans-serif; }
+    #lbars .lb-ground { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 70% at var(--lx, 58%) var(--ly, 50%), var(--bg2, #0d0d0d) 0%, color-mix(in srgb, var(--bg2, #0d0d0d) 40%, var(--bg, #000)) 55%, var(--bg, #000) 100%); }
+    #lbars .kw, #lbars .nv { display: inline-block; }
+    #lbars .nv { transform-origin: 50% 100%; }
+    #lbars .dith { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-size: 256px 256px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+    #lbars .lb-dust { position: absolute; inset: -6%; pointer-events: none; }
+    #lbars .lb-dust i { position: absolute; display: block; border-radius: 50%; background: var(--ink); }
+    #lbars .bp { position: absolute; inset: 0; transform-origin: 62% 52%; }
+    #lbars .lb-chart { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; overflow: visible; }
+    #lbars .lb-num { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 7vh; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); }
+    #lbars .lb-num .suf { font-weight: 700; font-size: 0.56em; margin-left: 0.12em; letter-spacing: 0; }
+    #lbars .lb-num.lose { color: var(--dim); }
+    #lbars .lb-lab { position: absolute; left: 0; top: 0; transform: translateX(-50%); font-weight: 600; font-size: 2.4vh; letter-spacing: 0.32em; text-transform: uppercase; color: var(--dim); white-space: nowrap; padding-left: 0.32em; }
+    #lbars .lb-lab.win { color: var(--ink); }
+    #lbars .lb-stack { position: absolute; left: 7.5vw; top: 27vh; width: 34vw; }
+    #lbars .lb-kick { font-weight: 600; font-size: 2.4vh; letter-spacing: 0.36em; text-transform: uppercase; color: var(--dim); line-height: 1.3; }
+    #lbars .lb-word { font-family: "Playfair Display", serif; font-style: italic; font-weight: 500; font-size: 10vh; line-height: 1.05; color: var(--ink); margin-top: 2.2vh; white-space: nowrap; }
+    #lbars .lb-fact { font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 15vh; line-height: 0.95; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; transform-origin: 0% 100%; font-variant-numeric: tabular-nums; }
+    #lbars .lb-stamp { position: absolute; left: 0; top: 0; width: 12vh; height: 12vh; margin: -6vh 0 0 -6vh; }
+    #lbars .lb-stamp svg { width: 100%; height: 100%; overflow: visible; }
+    #lbars .lb-chip { position: absolute; left: 0; top: 0; transform: translateY(-50%); height: 5.2vh; padding: 0 1.8vh; border-radius: 2.6vh; border: 0.28vh solid var(--acc); background: color-mix(in srgb, var(--bg) 85%, transparent); display: flex; align-items: center; font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 3.1vh; letter-spacing: 0.04em; color: var(--acc); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #lbars .lb-flash { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+    #lbars .lb-front { position: absolute; inset: -6%; pointer-events: none; }
+    #lbars .lb-front i { position: absolute; display: block; border-radius: 50%; background: var(--ink); filter: blur(7px); }
+    @media (orientation: portrait) {
+      #lbars .bp { transform-origin: 50% 55%; }
+      #lbars .lb-stack { left: 8vw; top: 9vh; width: 84vw; }
+      #lbars .lb-kick { font-size: 1.4vh; }
+      #lbars .lb-word { font-size: 5.6vh; margin-top: 1.2vh; }
+      #lbars .lb-fact { font-size: 8.4vh; }
+      #lbars .lb-num { font-size: 4.2vh; }
+      #lbars .lb-lab { font-size: 1.4vh; }
+      #lbars .lb-stamp { width: 7.4vh; height: 7.4vh; margin: -3.7vh 0 0 -3.7vh; }
+      #lbars .lb-chip { height: 3.2vh; padding: 0 1.1vh; border-radius: 1.6vh; font-size: 1.9vh; border-width: 0.18vh; }
+    }
+  </style>
+  <div id="lbars" data-composition-id="lbars" data-width="1920" data-height="1080">
+    <div class="lb-ground"></div>
+    <div class="lb-dust" id="lb-dust"></div>
+    <div class="bp" id="lbars-bp">
+      <svg class="lb-chart" id="lb-chart" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="lb-hatch" patternUnits="userSpaceOnUse" width="14" height="14" patternTransform="rotate(45)">
+            <line id="lb-hl" x1="0" y1="0" x2="0" y2="14" stroke="#ffffff" stroke-width="3"></line>
+          </pattern>
+          <filter id="lb-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+        </defs>
+        <g id="lb-grid"></g>
+        <g id="lb-bars"></g>
+        <line id="lb-base" stroke-linecap="round"></line>
+        <line id="lb-level" stroke-opacity="0.6" stroke-linecap="round"></line>
+        <path id="lb-brk" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <div id="lb-nums"></div>
+      <div class="lb-stamp" id="lb-stamp">
+        <svg viewBox="-50 -50 100 100">
+          <circle id="lb-sdisc" r="34"></circle>
+          <path id="lb-scheck" d="M-15 1 L-4 12 L17 -11" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+          <mask id="lb-smask" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="120"><circle id="lb-smc" r="45" fill="none" stroke="#fff" stroke-width="8" transform="rotate(-90)"></circle></mask>
+          <circle id="lb-sring" r="45" fill="none" stroke-width="2.6" stroke-dasharray="4 5" stroke-linecap="round" mask="url(#lb-smask)"></circle>
+        </svg>
+      </div>
+      <div class="lb-chip" id="lb-chip"></div>
+    </div>
+    <div class="lb-stack" id="lb-stack">
+      <div class="lb-kick" id="lb-kick"></div>
+      <div class="lb-word" id="lb-word"></div>
+      <div class="lb-fact" id="lb-fact"></div>
+    </div>
+    <div class="lb-front" id="lb-front"></div>
+    <div class="lb-flash" id="lb-flash"></div>
+    <div class="dith"></div>
+  </div>
+  <script>
+    (function () {
+      // Line-explainer comparison meters (refs 2026-11-17: [44] S14 bars, [32] G5 bar + counter, G10 grid).
+      // Black stage, hairline frames that draw on, fills growing power3.out with their numbers, the winner fills in the
+      // one accent, a verdict stamp slams onto it, a dashed level line and a bracket show the gap.
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const DUR = Math.max(2.2, Number(V.dur ?? 3.5));
+      const root = document.getElementById("lbars-bp").parentNode; // the host div shares the id
+      const W = window.innerWidth, H = window.innerHeight, LAND = W >= H, S = Math.min(W, H);
+      const F = 1 / 30;
+      const K = Math.min(1.15, Math.max(0.72, DUR / 3.5)); // build tempo follows the scene length
+      const f = (n) => n * F * K;
+      const esc = (s) => String(s ?? "").replace(/[<&>]/g, (c) => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" })[c]);
+      // ---- palette from the footage (user 2026-11-17: "ein bisschen zu scammy"): all optional, black + gold is the fallback
+      const hx = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : null);
+      const mix = (a, b, p) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return "#" + [16, 8, 0].map((s) => Math.round(((A >> s) & 255) * p + ((B >> s) & 255) * (1 - p)).toString(16).padStart(2, "0")).join(""); };
+      const BG = hx(V.bg) || "#000000", BG2 = hx(V.bg2) || "#0d0d0d", INK = hx(V.ink) || "#f6f6f6";
+      const DIM = hx(V.dim) || mix(INK, BG, 0.56), ACC = hx(V.accent) || "#D9B26A", ACC2 = hx(V.accent2) || "#C0525F";
+      const INK60 = mix(INK, BG, 0.6), INK25 = mix(INK, BG, 0.25), INK10 = mix(INK, BG, 0.1);
+      Object.entries({ bg: BG, bg2: BG2, ink: INK, dim: DIM, acc: ACC, acc2: ACC2, ink60: INK60, ink25: INK25, ink10: INK10 }).forEach(([k, v]) => root.style.setProperty("--" + k, v));
+      document.getElementById("lb-hl").setAttribute("stroke", INK);
+      document.getElementById("lb-scheck").setAttribute("stroke", BG);
+      // data
+      let items = (Array.isArray(V.items) ? V.items : []).filter((x) => Array.isArray(x) && x.length >= 2 && isFinite(Number(x[1]))).slice(0, 3).map((x) => [String(x[0]), Math.max(0, Number(x[1]))]);
+      if (items.length < 2) items = [["Vorher", 12], ["Nachher", 41]];
+      const n = items.length;
+      let win = Number.isInteger(Number(V.winner)) ? Number(V.winner) : -1;
+      if (win < 0 || win >= n) win = items.reduce((b, x, i) => (x[1] > items[b][1] ? i : b), 0);
+      const SUF = String(V.suffix ?? "");
+      const dec = Math.min(2, Math.max(0, ...items.map((x) => (String(x[1]).split(".")[1] || "").length)));
+      const fmt = (v, d = dec) => { const s = Math.abs(v).toFixed(d).split("."); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (s[1] ? "," + s[1] : ""); };
+      const sufH = SUF ? '<span class="suf">' + esc(SUF.trim()) + "</span>" : "";
+      const MAX = Math.max(...items.map((x) => x[1])) || 1;
+      // reference = best of the others (largest if the winner is the largest, else smallest)
+      const others = items.map((x, i) => i).filter((i) => i !== win);
+      const up = items[win][1] >= Math.max(...others.map((i) => items[i][1]));
+      const ref = others.reduce((b, i) => (up ? (items[i][1] > items[b][1] ? i : b) : (items[i][1] < items[b][1] ? i : b)), others[0]);
+      const wv = items[win][1], rv = items[ref][1];
+      // the stack: label / feeling word / fact (ratio up, percent down), all overridable
+      let autoWord, autoFact;
+      if (up && rv > 0) { const r = wv / rv; autoWord = "Faktor"; autoFact = fmt(r, r >= 10 ? 0 : 1).replace(/,0$/, ""); }
+      else if (!up && rv > 0) { autoWord = "minus"; autoFact = fmt(Math.round((1 - wv / rv) * 100), 0) + " %"; }
+      else { autoWord = "jetzt"; autoFact = fmt(wv) + (SUF ? " " + SUF.trim() : ""); }
+      document.getElementById("lb-kick").textContent = String(V.title ?? "Anfragen pro Monat");
+      const wordEl = document.getElementById("lb-word"), factEl = document.getElementById("lb-fact");
+      wordEl.textContent = String(V.word ?? autoWord);
+      factEl.textContent = String(V.fact ?? autoFact);
+      const fl = factEl.textContent.length;
+      if (fl > 6) factEl.style.fontSize = (LAND ? 15 : 8.4) * Math.max(0.45, 6 / fl) + "vh";
+      // geometry (px of the stage)
+      const CX0 = LAND ? 0.47 * W : 0.1 * W, CX1 = LAND ? 0.9 * W : 0.9 * W;
+      const BY = LAND ? 0.79 * H : 0.69 * H, TY = LAND ? 0.25 * H : 0.37 * H;
+      const span = (CX1 - CX0) / n;
+      const BW = Math.min(LAND ? 0.1 * W : 0.19 * W, span * (n > 2 ? 0.42 : 0.48));
+      const CH = BY - TY, INS = 0.006 * S, RX = 0.011 * S;
+      const SW = Math.max(2, 0.0025 * S);
+      const cxs = items.map((_, i) => CX0 + (i + 0.5) * span);
+      const hs = items.map((x) => (CH - 2 * INS) * (x[1] / MAX));
+      const svg = document.getElementById("lb-chart");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      // grid: four levels, dots at the left end
+      const GX0 = CX0 - 0.02 * W, GX1 = CX1 + 0.01 * W;
+      let gh = "";
+      [0.25, 0.5, 0.75, 1].forEach((g, k) => {
+        const y = (BY - INS - (CH - 2 * INS) * g).toFixed(1);
+        gh += '<line id="lb-g' + k + '" x1="' + GX0 + '" x2="' + GX1 + '" y1="' + y + '" y2="' + y + '" stroke="' + INK + '" stroke-opacity="0.11" stroke-width="' + Math.max(1, SW * 0.5) + '"/>';
+        gh += '<circle id="lb-gd' + k + '" cx="' + GX0 + '" cy="' + y + '" r="' + 0.0035 * S + '" fill="' + INK + '" fill-opacity="0.35"/>';
+      });
+      document.getElementById("lb-grid").innerHTML = gh;
+      const base = document.getElementById("lb-base");
+      base.setAttribute("stroke", INK); base.setAttribute("x1", GX0); base.setAttribute("x2", GX1); base.setAttribute("y1", BY); base.setAttribute("y2", BY); base.setAttribute("stroke-width", SW); base.setAttribute("stroke-opacity", "0.6");
+      // bars: frame (drawn on), glow + fill
+      let bh = "";
+      items.forEach((x, i) => {
+        const w = i === win;
+        bh += '<rect id="lb-fr' + i + '" x="' + (cxs[i] - BW / 2) + '" y="' + TY + '" width="' + BW + '" height="' + CH + '" rx="' + RX + '" fill="none" stroke="' + INK + '" stroke-opacity="' + (w ? 1 : 0.6) + '" stroke-width="' + SW + '"/>';
+        if (w) bh += '<rect id="lb-gl" x="' + (cxs[i] - BW / 2 + INS) + '" y="' + (BY - INS) + '" width="' + (BW - 2 * INS) + '" height="0" rx="' + (RX - INS * 0.6) + '" fill="' + ACC + '" opacity="0.45" filter="url(#lb-glow)"/>';
+        bh += '<rect id="lb-fi' + i + '" x="' + (cxs[i] - BW / 2 + INS) + '" y="' + (BY - INS) + '" width="' + (BW - 2 * INS) + '" height="0" rx="' + (RX - INS * 0.6) + '" fill="' + (w ? ACC : "url(#lb-hatch)") + '" opacity="' + (w ? 1 : 0.55) + '"/>';
+      });
+      document.getElementById("lb-bars").innerHTML = bh;
+      const per = 2 * (BW + CH);
+      // numbers above the frames, labels under the baseline
+      let nh = "";
+      items.forEach((x, i) => {
+        nh += '<div class="lb-num' + (i === win ? "" : " lose") + '" id="lb-n' + i + '" style="left:' + cxs[i] + "px;top:" + (TY - 0.022 * S) + 'px"><span class="nv" id="lb-nv' + i + '"></span></div>';
+        nh += '<div class="lb-lab' + (i === win ? " win" : "") + '" id="lb-l' + i + '" style="left:' + cxs[i] + "px;top:" + (BY + 0.03 * S) + 'px">' + esc(x[0]) + "</div>";
+      });
+      document.getElementById("lb-nums").innerHTML = nh;
+      const nEls = items.map((_, i) => document.getElementById("lb-n" + i));
+      const longest = Math.max(...items.map((x) => (fmt(x[1]) + SUF).length));
+      const nSize = Math.min(LAND ? 7 : 4.2, ((span * 0.92) / (longest * 0.62)) / H * 100);
+      nEls.forEach((e) => (e.style.fontSize = nSize + "vh"));
+      const nvEls = items.map((_, i) => document.getElementById("lb-nv" + i));
+      const setN = (i, v) => { nvEls[i].innerHTML = fmt(v) + sufH; };
+      items.forEach((_, i) => setN(i, 0));
+      // stamp on the winner's top corner, chip beside the bracket
+      const stamp = document.getElementById("lb-stamp");
+      // the stamp sits on the outer top corner of the winner's fill (a tall fill: a little lower, clear of the number)
+      const SX = cxs[win] + BW / 2, SY = Math.min(BY - 0.06 * S, Math.max(TY + 0.075 * S, BY - INS - hs[win]));
+      stamp.style.left = SX + "px"; stamp.style.top = SY + "px";
+      document.getElementById("lb-sdisc").setAttribute("fill", ACC);
+      const sring = document.getElementById("lb-sring");
+      sring.setAttribute("stroke", ACC);
+      // level line from the reference's fill top across to the winner, bracket on the winner's outer side
+      const yW = BY - INS - hs[win], yR = BY - INS - hs[ref];
+      const lvl = document.getElementById("lb-level");
+      const lx0 = cxs[ref] + (ref < win ? BW / 2 : -BW / 2), lx1 = cxs[win] + (ref < win ? -BW / 2 - 0.016 * W : BW / 2 + 0.016 * W);
+      lvl.setAttribute("x1", lx0); lvl.setAttribute("x2", lx1); lvl.setAttribute("y1", yR); lvl.setAttribute("y2", yR);
+      lvl.setAttribute("stroke-width", SW * 0.8); lvl.setAttribute("stroke", INK);
+      const dash = 0.008 * S, gap = 0.006 * S;
+      lvl.style.strokeDasharray = dash + " " + gap;
+      const brk = document.getElementById("lb-brk");
+      const tk = 0.008 * S * (ref < win ? 1 : -1);
+      brk.setAttribute("d", "M" + (lx1 + tk) + " " + yR + " L" + lx1 + " " + yR + " L" + lx1 + " " + yW + " L" + (lx1 + tk) + " " + yW);
+      brk.setAttribute("stroke", ACC); brk.setAttribute("stroke-width", SW);
+      const blen = Math.abs(yR - yW) + 2 * Math.abs(tk);
+      const chip = document.getElementById("lb-chip");
+      chip.textContent = (wv >= rv ? "+" : "−") + fmt(Math.abs(wv - rv)) + (SUF ? (SUF.startsWith(" ") ? " " : "") + SUF.trim() : "");
+      // bracket and chip sit on the winner's inner side, between the bars
+      chip.style.top = (yR + yW) / 2 + "px";
+      chip.style.left = lx1 + "px"; // centred on the bracket like a dimension line
+      chip.style.transform = "translate(-50%, -50%)";
+      // particles: back dust (slow) and a few out-of-focus discs in front, seeded
+      let seed = 7 + n * 13 + Math.round(MAX) % 97;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const dustEl = document.getElementById("lb-dust"), frontEl = document.getElementById("lb-front");
+      const dust = [];
+      for (let k = 0; k < 56; k++) {
+        const e = document.createElement("i");
+        const s = (0.18 + rnd() * 0.3) * S / 100;
+        e.style.cssText = "left:" + (rnd() * 100).toFixed(2) + "%;top:" + (rnd() * 100).toFixed(2) + "%;width:" + s + "px;height:" + s + "px;opacity:" + (0.08 + rnd() * 0.2).toFixed(2);
+        dustEl.appendChild(e);
+        dust.push([e, (rnd() - 0.5) * 0.03 * W, -(0.01 + rnd() * 0.03) * H]);
+      }
+      const front = [];
+      for (let k = 0; k < 6; k++) {
+        const e = document.createElement("i");
+        const s = (1.4 + rnd() * 2.2) * S / 100;
+        e.style.cssText = "left:" + (rnd() * 100).toFixed(2) + "%;top:" + (rnd() * 100).toFixed(2) + "%;width:" + s + "px;height:" + s + "px;opacity:" + (0.05 + rnd() * 0.07).toFixed(2);
+        frontEl.appendChild(e);
+        front.push([e, (rnd() - 0.5) * 0.08 * W, -(0.03 + rnd() * 0.05) * H]);
+      }
+      const flash = document.getElementById("lb-flash");
+      root.style.setProperty("--lx", ((cxs[win] / W) * 100).toFixed(1) + "%");
+      root.style.setProperty("--ly", (((BY + TY) / 2 / H) * 100).toFixed(1) + "%");
+      flash.style.background = "radial-gradient(ellipse 55% 60% at " + ((SX / W) * 100).toFixed(1) + "% " + ((SY / H) * 100).toFixed(1) + "%, " + mix(INK, BG, 0.68) + " 0%, " + mix(INK, BG, 0.68) + "00 70%)";
+
+      const tl = gsap.timeline({ paused: true });
+      const blurIn = (sel, at, o = 1, extra = {}) => tl.fromTo(sel, { opacity: 0, filter: "blur(" + 0.012 * S + "px)", scale: 1.12 }, { opacity: o, filter: "blur(0px)", scale: 1, duration: 4 * F, ease: "power2.out", ...extra }, at);
+      // ---- kinetic type (2026-11-17, "mehr Kinetic Type"): words fly in one by one, the hero lands with a scale punch
+      const kU = Math.min(window.innerWidth, window.innerHeight) / 100;
+      const kwIn = (sel, at) => {
+        const el = document.querySelector(sel);
+        if (!el || !el.textContent.trim()) return [];
+        el.innerHTML = el.textContent.split(/(\s+)/).map((w) => (!w ? "" : /^\s+$/.test(w) ? w : '<span class="kw">' + esc(w) + "</span>")).join("");
+        const s = [...el.querySelectorAll(".kw")];
+        gsap.set(s, { transformPerspective: 60 * kU, transformOrigin: "50% 100%" });
+        tl.fromTo(s, { opacity: 0, yPercent: 60, rotationX: 70, filter: "blur(" + (0.75 * kU).toFixed(1) + "px)" }, { opacity: 1, yPercent: 0, rotationX: 0, filter: "blur(0px)", duration: 7 * F, ease: "power3.out", stagger: 2.5 * F }, at);
+        return s;
+      };
+      const punch = (sel, at) => tl.fromTo(sel, { scale: 1.12 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, at);
+      // ---- camera rig (2026-11-17, "mehr Kamerabewegungen"): a keyframed 3D path on the camera layer, all derived from t.
+      // angled start -> expo.out to frontal -> power3.inOut zoom in on the key element -> hold -> expo.out back out ->
+      // sine.inOut drift to a second angle. `cam` 0-3 picks the path, `mir` mirrors it so each scene flies its own way.
+      const camRig = (o) => {
+        const bp = o.bp, cW = o.W, cH = o.H, D = o.DUR, m = o.mir ? -1 : 1, PULL = o.pull ?? 0.4;
+        let ZM = o.zoom ?? 1.38;
+        root.style.perspective = (1.1 * Math.max(cW, cH)).toFixed(0) + "px";
+        root.style.perspectiveOrigin = "50% 50%";
+        bp.style.transformOrigin = "50% 50%";
+        const k = V.cam != null && V.cam !== "" && isFinite(Number(V.cam)) ? Math.abs(Math.round(Number(V.cam))) % 4 : o.def;
+        const [A, B] = [
+          [{ ry: -16, rx: 8, rz: 0, s: 1.16, x: 0.035, y: 0.01 }, { ry: 8, rx: -3, rz: 0, s: 1.05, x: -0.012, y: 0 }],
+          [{ ry: 14, rx: -7, rz: 1.5, s: 1.14, x: -0.03, y: -0.015 }, { ry: -7, rx: 4, rz: 0, s: 1.06, x: 0.01, y: 0.006 }],
+          [{ ry: -9, rx: 10, rz: -2, s: 1.2, x: 0.015, y: 0.04 }, { ry: 9, rx: -2, rz: 0.8, s: 1.05, x: -0.01, y: -0.006 }],
+          [{ ry: -18, rx: 6, rz: 2.5, s: 1.13, x: 0.045, y: -0.012 }, { ry: 10, rx: 3, rz: -1, s: 1.06, x: -0.016, y: 0.008 }],
+        ][k];
+        const xo = gsap.parseEase("expo.out"), p3 = gsap.parseEase("power3.inOut"), si = gsap.parseEase("sine.inOut");
+        const c01 = (v) => Math.max(0, Math.min(1, v)), mx = (a, b, p) => a + (b - a) * p;
+        const TI = Math.max(0.4, Math.min(0.65, o.key - 0.45)); // fly to frontal
+        const key = Math.max(TI + 0.3, Math.min(D - 0.75, o.key));
+        const z0 = Math.max(TI, key - 0.3), z1 = z0 + 0.45, h1 = z1 + 0.22; // zoom in 0.45 s, hold 0.22 s, out 0.6 s
+        const d0 = ZM > 1 ? h1 : key;
+        const fx = o.fx - cW / 2, fy = o.fy - cH / 2;
+        // the close-up never cuts the key element: zoom only as far as its box (`keep`) stays inside the frame / `lim`
+        if (o.keep && ZM > 1) {
+          const [x0, y0, x1, y1] = o.keep, lim = o.lim || [0.035 * cW, 0.035 * cH, 0.965 * cW, 0.965 * cH], ps = 1 + 0.008 * key;
+          const T = (v, f, c, z) => c + ps * (z * (v - c) + f * (1 - z - PULL));
+          const ok = (z) => T(x0, fx, cW / 2, z) >= lim[0] && T(x1, fx, cW / 2, z) <= lim[2] && T(y0, fy, cH / 2, z) >= lim[1] && T(y1, fy, cH / 2, z) <= lim[3];
+          while (ZM > 1.06 && !ok(ZM)) ZM -= 0.02;
+        }
+        const apply = (t) => {
+          const pi = xo(c01(t / TI)), pd = si(c01((t - d0) / Math.max(0.3, D - d0))), q = {};
+          for (const n in A) q[n] = mx(mx(A[n], n === "s" ? 1 : 0, pi), B[n], pd);
+          q.s *= 1 + 0.008 * t;
+          // zoom about the key element, which also slides PULL of the way to the frame centre
+          const a = ZM > 1 && t > z0 ? (t < z1 ? p3((t - z0) / 0.45) : t < h1 ? 1 : 1 - xo(c01((t - h1) / 0.6))) : 0;
+          const sz = 1 + (ZM - 1) * a, tx = fx * (1 - sz - a * PULL), ty = fy * (1 - sz - a * PULL);
+          bp.style.transform = "translate3d(" + (m * q.x * cW).toFixed(1) + "px," + (q.y * cH).toFixed(1) + "px,0) rotateX(" + q.rx.toFixed(3) + "deg) rotateY(" + (m * q.ry).toFixed(3) + "deg) rotateZ(" + (m * q.rz).toFixed(3) + "deg) scale(" + q.s.toFixed(4) + ") translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + sz.toFixed(4) + ")";
+        };
+        apply(0);
+        const cs = { t: 0 };
+        tl.fromTo(cs, { t: 0 }, { t: D, duration: D, ease: "none", immediateRender: false, onUpdate: () => apply(cs.t) }, 0);
+        return { key, z0, z1, h1 };
+      };
+      // ambient: dust rises, front discs drift (parallax)
+      dust.forEach(([e, dx, dy]) => tl.fromTo(e, { x: 0, y: 0 }, { x: dx, y: dy, duration: DUR, ease: "none" }, 0));
+      front.forEach(([e, dx, dy]) => tl.fromTo(e, { x: 0, y: 0 }, { x: dx, y: dy, duration: DUR, ease: "none" }, 0));
+      tl.fromTo("#lb-dust, #lb-front", { opacity: 0 }, { opacity: 1, duration: 8 * F, ease: "power2.out" }, 0);
+      // 1. baseline + grid draw on (left to right)
+      const bl = GX1 - GX0;
+      tl.fromTo(base, { strokeDasharray: bl + " " + bl, strokeDashoffset: bl }, { strokeDashoffset: 0, duration: 10 * F, ease: "power2.out" }, 0);
+      [0, 1, 2, 3].forEach((k) => {
+        tl.fromTo("#lb-g" + k, { strokeDasharray: bl + " " + bl, strokeDashoffset: bl }, { strokeDashoffset: 0, duration: 12 * F, ease: "power2.out" }, f(2 + 3 * k));
+        tl.fromTo("#lb-gd" + k, { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 6 * F, ease: "back.out(1.7)" }, f(2 + 3 * k));
+      });
+      // 2. label (system voice), word by word
+      kwIn("#lb-kick", f(3));
+      // 3. frames draw on, labels under them, 7 f apart
+      items.forEach((_, i) => {
+        tl.fromTo("#lb-fr" + i, { strokeDasharray: per + " " + per, strokeDashoffset: per }, { strokeDashoffset: 0, duration: 8 * F, ease: "power2.out" }, f(6 + 5 * i));
+        blurIn("#lb-l" + i, f(8 + 5 * i));
+        blurIn("#lb-n" + i, f(9 + 5 * i));
+      });
+      // 4. fills grow with their numbers: the others first, the winner last
+      const order = items.map((_, i) => i).filter((i) => i !== win).concat([win]);
+      const FD = 40 * F * K;
+      const fillAt = {};
+      order.forEach((i, k) => {
+        const at = f(16 + 7 * k);
+        fillAt[i] = at;
+        const st = { p: 0 };
+        const fi = document.getElementById("lb-fi" + i), gl = i === win ? document.getElementById("lb-gl") : null;
+        tl.fromTo(st, { p: 0 }, { p: 1, duration: FD, ease: "power3.out", onUpdate: () => {
+          const h = hs[i] * st.p;
+          fi.setAttribute("height", h.toFixed(2)); fi.setAttribute("y", (BY - INS - h).toFixed(2));
+          if (gl) { gl.setAttribute("height", h.toFixed(2)); gl.setAttribute("y", (BY - INS - h).toFixed(2)); }
+          setN(i, items[i][1] * st.p);
+        } }, at);
+      });
+      // grid levels flare as the winner's fill passes them
+      [0.25, 0.5, 0.75, 1].forEach((g, k) => {
+        const q = ((CH - 2 * INS) * g) / Math.max(1, hs[win]);
+        if (q > 1) return;
+        const t = fillAt[win] + FD * (1 - Math.cbrt(1 - Math.min(0.999, q)));
+        tl.fromTo("#lb-g" + k, { attr: { "stroke-opacity": 0.5 } }, { attr: { "stroke-opacity": 0.11 }, duration: 10 * F, ease: "power2.out", immediateRender: false }, t);
+        tl.fromTo("#lb-gd" + k, { scale: 1.9, attr: { "fill-opacity": 1 } }, { scale: 1, attr: { "fill-opacity": 0.35 }, duration: 8 * F, ease: "power2.out", immediateRender: false }, t);
+      });
+      // 5. feeling word slides in with horizontal motion blur
+      kwIn("#lb-word", f(30));
+      // 6. verdict: stamp slams (no overshoot), punch on the graphic layer, beat flash 2 f before
+      const slamAt = fillAt[win] + FD * 0.56;
+      // camera: 3D path with the zoom on the winning bar as the stamp slams; the winner's number punches.
+      // keep box: the winner's column (number, frame, stamp, label); no pull to the centre (landscape: the bars never slide
+      // under the type stack; portrait: the zoom hangs from the number top and grows downwards, clear of the stack)
+      const stackB = document.getElementById("lb-stack").getBoundingClientRect();
+      const topLim = LAND ? 0.035 * H : Math.max(0.035 * H, stackB.height > 0 ? stackB.bottom - root.getBoundingClientRect().top + 0.02 * H : 0.3 * H);
+      camRig({ bp: document.getElementById("lbars-bp"), W, H, DUR, key: slamAt, fx: cxs[win], fy: LAND ? (BY + TY) / 2 : TY - 0.022 * S - (nSize / 100) * H, def: 0, mir: true, zoom: LAND ? 1.3 : 1.34, pull: 0,
+        keep: [cxs[win] - BW / 2 - 0.02 * W, TY - 0.022 * S - (nSize / 100) * H, cxs[win] + BW / 2 + 0.065 * S, BY + 0.03 * S + 0.03 * H],
+        lim: [LAND ? 0.42 * W : 0.035 * W, topLim, 0.965 * W, 0.965 * H] });
+      punch("#lb-nv" + win, slamAt);
+      tl.fromTo(flash, { opacity: 0 }, { opacity: 0.32, duration: 2 * F, ease: "none" }, slamAt - 2 * F);
+      tl.to(flash, { opacity: 0, duration: 18 * F, ease: "expo.out" }, slamAt);
+      tl.fromTo(stamp, { opacity: 0, scale: 1.6, rotation: -8, filter: "blur(" + 0.012 * S + "px)" }, { opacity: 1, scale: 1, rotation: -5, filter: "blur(0px)", duration: 4 * F, ease: "power3.in" }, slamAt - 4 * F);
+      tl.to(stamp, { rotation: -6.5, duration: Math.max(0.2, DUR - slamAt), ease: "none" }, slamAt);
+      const rl = 2 * Math.PI * 45;
+      tl.fromTo("#lb-smc", { attr: { "stroke-dasharray": rl + " " + rl, "stroke-dashoffset": rl } }, { attr: { "stroke-dashoffset": 0 }, duration: 9 * F, ease: "power2.out" }, slamAt);
+      tl.fromTo(sring, { rotation: 0, svgOrigin: "0 0" }, { rotation: 40, svgOrigin: "0 0", duration: Math.max(0.3, DUR - slamAt), ease: "none" }, slamAt);
+      tl.fromTo("#lb-scheck", { strokeDasharray: 50, strokeDashoffset: 50 }, { strokeDashoffset: 0, duration: 5 * F, ease: "power2.out" }, slamAt);
+      tl.set("#lb-chart", { transformOrigin: SX + "px " + (BY + TY) / 2 + "px" }, 0);
+      tl.set("#lb-chart", { scale: 1.032 }, slamAt).to("#lb-chart", { scale: 1, duration: 5 * F, ease: "expo.out" }, slamAt + F);
+      // 7. the fact pops (hero register, back.out 2.6, origin bottom-left)
+      tl.fromTo("#lb-fact", { opacity: 0, scale: 0.14, filter: "blur(" + 0.017 * S + "px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 10 * F, ease: "back.out(2.6)" }, slamAt + f(6));
+      // 8. the gap: level line draws across, bracket draws, chip pops
+      const ll = Math.abs(lx1 - lx0);
+      const gAt = slamAt + f(14);
+      tl.fromTo("#lb-level", { opacity: 0 }, { opacity: 1, duration: 2 * F }, gAt);
+      tl.fromTo("#lb-level", { attr: { x2: lx0 } }, { attr: { x2: lx1 }, duration: 10 * F, ease: "power2.inOut" }, gAt);
+      tl.fromTo(brk, { strokeDasharray: blen + " " + blen, strokeDashoffset: blen }, { strokeDashoffset: 0, duration: 8 * F, ease: "power2.out" }, gAt + f(8));
+      tl.fromTo(chip, { opacity: 0, scale: 0.6, filter: "blur(" + 0.01 * S + "px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 6 * F, ease: "back.out(1.4)" }, gAt + f(14));
+      // 9. the others step back (luminance ladder 60 -> 25 %)
+      others.forEach((i) => {
+        tl.to("#lb-fi" + i, { opacity: 0.22, duration: 8 * F, ease: "power2.out" }, gAt + f(20));
+        tl.to("#lb-n" + i, { opacity: 0.6, duration: 8 * F, ease: "power2.out" }, gAt + f(20));
+      });
+      // last beat: the winner's label gets an accent underline
+      const ul = document.createElement("div");
+      ul.id = "lb-ul";
+      const labW = document.getElementById("lb-l" + win);
+      ul.style.cssText = "position:absolute;left:50%;bottom:-0.9vh;width:calc(100% - 0.32em);margin-left:0.16em;height:max(2px,0.25vh);background:" + ACC + ";transform:translateX(-50%) scaleX(0);transform-origin:0 50%;";
+      labW.appendChild(ul);
+      tl.fromTo(ul, { scaleX: 0, xPercent: -50 }, { scaleX: 1, xPercent: -50, duration: 7 * F, ease: "power2.inOut" }, gAt + f(26));
+      // the stack never sits dead
+      tl.fromTo("#lb-stack", { x: 0 }, { x: -0.006 * W, duration: DUR, ease: "none" }, 0);
+      window.__timelines["lbars"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,87 @@
+{
+  "take": "material/raw/IMG_4450.MOV",
+  "transcript": "work/raw/IMG_4450.transcript.json",
+  "max_gap": 0.3,
+  "pad_in": 0.06,
+  "pad_out": 0.1,
+  "fade": 0.015,
+  "tail_black": 0.8,
+  "blur": [
+    {
+      "src_from": 4.4,
+      "src_to": 6.15,
+      "y0": 0.25,
+      "y1": 0.43,
+      "note": "Browser-Tableiste und URL mit Personennamen (endet bevor die Kamera aufs Gesicht schwenkt)"
+    }
+  ],
+  "ranges": [
+    {
+      "beat": 1,
+      "from": 64.32,
+      "to": 65.44,
+      "note": "Ich bin gerade mal 18"
+    },
+    {
+      "beat": 2,
+      "from": 4.76,
+      "to": 7.96,
+      "note": "Letzte 30 Tage ... 50.000 Euro"
+    },
+    {
+      "beat": 3,
+      "from": 8.54,
+      "to": 9.88,
+      "note": "Ich werde jetzt genau erklären, was ich mache"
+    },
+    {
+      "beat": 4,
+      "from": 10.38,
+      "to": 15.5,
+      "note": "ohne Produkt ... wie mein Business funktioniert"
+    },
+    {
+      "beat": 6,
+      "from": 16.96,
+      "to": 19.46,
+      "note": "von mir aus scroll ruhig weiter ... eine Minute hast"
+    },
+    {
+      "beat": 7,
+      "from": 21.34,
+      "to": 27.74,
+      "note": "Okay, zuallererst ... Multimillionär wirst"
+    },
+    {
+      "beat": 9,
+      "from": 27.98,
+      "to": 39.64,
+      "note": "Bei mir war es ... hat nicht geklappt"
+    },
+    {
+      "beat": 11,
+      "from": 40.16,
+      "to": 48.76,
+      "note": "Zwei Wochen lang ... 20 Minuten ging"
+    },
+    {
+      "beat": 13,
+      "from": 49.82,
+      "to": 51.56,
+      "note": "Da habe ich gecheckt ... funktioniert"
+    },
+    {
+      "beat": 14,
+      "from": 52.68,
+      "to": 64.02,
+      "note": "kein totes Businessmodell ... wenn es so weitergeht"
+    },
+    {
+      "beat": 17,
+      "from": 76.08,
+      "to": 84.56,
+      "note": "kostenlose Anleitung ... schicke direkt meine Anleitung zu"
+    }
+  ],
+  "grade": "curves=master='0/0 0.2/0.16 0.45/0.40 0.7/0.58 1/0.80',eq=saturation=0.62:contrast=1.04,colorbalance=rs=-0.04:bs=0.05:rh=0.03:bh=-0.03,vignette=angle=PI/5"
+}

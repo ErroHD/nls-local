@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slideshow Lab</title>
+<style>
+  @font-face { font-family: "TikTok Sans"; font-weight: 400; src: url(/fonts/tiktok-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "TikTok Sans"; font-weight: 600; src: url(/fonts/tiktok-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "TikTok Sans"; font-weight: 700; src: url(/fonts/tiktok-sans-latin-700-normal.woff2) format("woff2"); }
+  :root {
+    --ground: oklch(0.16 0.006 260);      /* #111316 */
+    --panel: oklch(0.21 0.008 260);       /* #1b1e23 */
+    --line: oklch(0.32 0.01 260);         /* #3a3e46 */
+    --ink: oklch(0.96 0.004 260);         /* #f2f3f5 */
+    --ink-2: oklch(0.76 0.01 260);        /* #b0b4bc, 8.3:1 on --ground */
+    --accent: oklch(0.80 0.11 230);       /* light blue, dark text on it */
+    --accent-ink: oklch(0.20 0.03 240);
+    --warn: oklch(0.84 0.12 85);
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--ground); color: var(--ink); font: 400 15px/1.45 "TikTok Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .emo { height: 1.15em; width: 1.15em; vertical-align: -0.2em; margin: 0 0.04em; }
+
+  .app { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 24px; height: 100dvh; padding: 16px; }
+  .side { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 0; }
+  .sub { color: var(--ink-2); margin: 2px 0 0; font-size: 14px; max-width: 52ch; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: 0 1px 0 oklch(1 0 0 / .05) inset, 0 8px 24px oklch(0 0 0 / .25), 0 2px 6px oklch(0 0 0 / .2); }
+  .label { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; cursor: pointer; transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); font-weight: 600; }
+  .music { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
+  .music-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .count { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; margin-right: -6px; padding-right: 6px; }
+  .row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 6px 6px; border-radius: 14px; }
+  .row + .row { margin-top: 2px; }
+  .row.sel { background: oklch(0.80 0.11 230 / .14); box-shadow: 0 0 0 1px oklch(0.80 0.11 230 / .5) inset; }
+  .play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--ink); color: var(--ground); display: grid; place-items: center; cursor: pointer; transition: transform 150ms var(--ease); }
+  .play:active { transform: scale(.94); }
+  .play svg { width: 16px; height: 16px; }
+  .pick { min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+  .pick b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick span { display: block; color: var(--ink-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .tt { color: var(--ink-2); font-size: 13px; text-decoration: none; padding: 8px 4px; }
+  .tt:hover { color: var(--ink); }
+  .go { min-height: 52px; width: 100%; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 16px; cursor: pointer; transition: transform 150ms var(--ease), opacity 150ms var(--ease); box-shadow: 0 6px 18px oklch(0.80 0.11 230 / .25), 0 1px 3px oklch(0 0 0 / .3); }
+  .go:active { transform: scale(.98); }
+  .go:disabled { opacity: .6; cursor: progress; }
+  .pick-info { color: var(--ink-2); font-size: 13px; margin: 8px 4px 0; min-height: 1.4em; }
+  .pick-info b { color: var(--ink); font-weight: 600; }
+  .mood { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-right: 6px; color: var(--ground); }
+  .mood-familie { background: oklch(0.85 0.09 30); }
+  .mood-business { background: oklch(0.84 0.1 230); }
+  .mood-realtalk { background: oklch(0.88 0.12 95); }
+  .mood-deep { background: oklch(0.82 0.07 290); }
+  .note { color: var(--ink-2); font-size: 12.5px; margin: 0; }
+  .note + .note { margin-top: 6px; }
+
+  /* TikTok-style viewer */
+  .stage { display: grid; place-items: center; min-height: 0; }
+  .phone { height: 100%; max-height: calc(100dvh - 32px); aspect-ratio: 9 / 16; background: #000; border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 0 0 1px var(--line), 0 30px 60px oklch(0 0 0 / .45), 0 8px 18px oklch(0 0 0 / .35); }
+  .feed { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  .feed::-webkit-scrollbar { display: none; }
+  .show { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; position: relative; }
+  .track { height: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; display: grid; place-items: center; }
+  .slide img { width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .counter { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: oklch(0 0 0 / .45); padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .hint[hidden] { display: none; }
+  .dots { position: absolute; left: 0; right: 0; top: 44px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: oklch(1 0 0 / .4); transition: background-color 150ms var(--ease), transform 150ms var(--ease); }
+  .dots i.on { background: #fff; transform: scale(1.15); }
+  .meta { position: absolute; left: 14px; right: 72px; bottom: 16px; text-shadow: 0 1px 2px oklch(0 0 0 / .6); pointer-events: none; }
+  .meta .who { font-weight: 700; font-size: 15px; }
+  .meta .ttl { font-weight: 700; font-size: 15px; margin-top: 4px; }
+  .meta .cap { font-size: 14px; margin-top: 2px; }
+  .meta .snd { font-size: 13px; margin-top: 6px; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+  .rail { position: absolute; right: 10px; bottom: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .rail button, .rail a { width: 48px; height: 48px; border-radius: 50%; border: 0; background: oklch(0 0 0 / .45); color: #fff; display: grid; place-items: center; cursor: pointer; text-decoration: none; font-size: 11px; font-weight: 700; }
+  .rail svg { width: 20px; height: 20px; }
+  .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 32px; color: var(--ink-2); }
+  .toast { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); background: oklch(0 0 0 / .7); padding: 8px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+  .toast a { color: var(--accent); }
+  .tap { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: oklch(0 0 0 / .45); display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 150ms var(--ease); }
+  .tap.on { opacity: 1; }
+
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; height: auto; padding: 16px; }
+    .music { max-height: 50vh; }
+    .phone { width: 100%; height: auto; max-height: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="side" aria-label="Einstellungen">
+    <div>
+      <h1>Slideshow Lab</h1>
+      <p class="sub">Sound wählen, Generieren drücken. Text und Format passen zur Stimmung des Sounds, so wie ihr ihn in euren Posts benutzt habt.</p>
+    </div>
+
+    <div class="card music">
+      <div class="music-head">
+        <p class="label">Hintergrundmusik</p>
+        <span class="count" id="sound-count"></span>
+      </div>
+      <ul class="list" id="sounds" aria-label="Musik"></ul>
+    </div>
+
+    <div>
+      <button class="go" id="go" type="button">Generieren</button>
+      <p class="pick-info" id="pick-info" aria-live="polite"></p>
+    </div>
+    <div>
+      <p class="note">Musik: die Sounds aus euren Slideshows. Hier lokal zum Testen abspielbar. Für die Live-Seite fehlt dafür eine Lizenz: dort nur Name und TikTok-Link, den Sound in TikTok hinzufügen.</p>
+      <p class="note">Emojis: Apple-Emojis (emoji-datasource-apple). Die Grafiken gehören Apple: lokal okay, für die Live-Seite eine Lizenzfrage.</p>
+      <p class="note">Eigene Fotos: in <code>slideshow-lab/fotos/</code> legen (start_… für den Anfang, mama_… für die Auflösung).</p>
+    </div>
+  </section>
+
+  <section class="stage" aria-label="Vorschau">
+    <div class="phone">
+      <div class="feed" id="feed" tabindex="0" aria-label="Slideshows, hoch und runter wischen"></div>
+      <div class="hint" id="hint">Sound wählen, dann „Generieren“.<br>Wischen: seitlich zwischen den Fotos, hoch und runter zwischen den Slideshows.</div>
+      <div class="tap" id="tap" aria-hidden="true"></div>
+    </div>
+  </section>
+</main>
+<audio id="preview" preload="none"></audio>
+<audio id="player" preload="auto" loop></audio>
+
+<script>
+const $ = (s) => document.querySelector(s)
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  note: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="14" height="14"><path d="M19 3v12.5a3.5 3.5 0 1 1-2-3.16V7.3l-8 1.6v8.6a3.5 3.5 0 1 1-2-3.16V5.5l12-2.5z"/></svg>',
+  film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5M16 4v5"/></svg>',
+}
+
+// Apple emoji everywhere on the page: every emoji grapheme becomes an <img> of Apple's artwork
+const seg = new Intl.Segmenter('de', { granularity: 'grapheme' })
+const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+function emojify(text) {
+  let out = ''
+  for (const { segment } of seg.segment(String(text ?? ''))) {
+    if (PICTO.test(segment)) {
+      const cp = [...segment].map((c) => c.codePointAt(0).toString(16)).join('-')
+      out += `<img class="emo" src="/emoji/${cp}.png" alt="${esc(segment)}" onerror="this.replaceWith(document.createTextNode(this.alt))">`
+    } else out += esc(segment)
+  }
+  return out
+}
+
+const store = {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d } catch { return d } },
+  set: (k, v) => { try { localStorage.setItem(k, v) } catch {} },
+}
+let sounds = []
+let soundId = store.get('lab-sound', '')
+const preview = $('#preview')
+const player = $('#player')
+let previewing = null
+
+async function init() {
+  sounds = await fetch('/api/sounds').then((r) => r.json())
+  if (!sounds.some((s) => s.id === soundId)) soundId = sounds[0]?.id ?? ''
+  $('#sound-count').textContent = `${sounds.length} Sounds`
+  renderSounds()
+}
+
+function renderSounds() {
+  const ul = $('#sounds')
+  ul.innerHTML = ''
+  for (const s of sounds) {
+    const li = document.createElement('li')
+    li.className = 'row' + (s.id === soundId ? ' sel' : '')
+    li.innerHTML = `
+      <button type="button" class="play" aria-label="${esc(s.title)} anhören">${previewing === s.id ? ICON.pause : ICON.play}</button>
+      <button type="button" class="pick" aria-pressed="${s.id === soundId}">
+        <b>${emojify(s.title)} · ${emojify(s.author)}</b>
+        <span><i class="mood mood-${s.mood}">${esc(s.moodLabel)}</i>${s.bestViews.toLocaleString('de-DE')} Aufrufe · ${s.uses}× genutzt${s.duration ? ` · ${s.duration} s` : ''}</span>
+      </button>
+      <a class="tt" href="${esc(s.link)}" target="_blank" rel="noreferrer" aria-label="${esc(s.title)} in TikTok öffnen">TikTok</a>`
+    li.querySelector('.play').onclick = () => togglePreview(s)
+    li.querySelector('.pick').onclick = () => {
+      soundId = s.id
+      store.set('lab-sound', s.id)
+      renderSounds()
+    }
+    ul.append(li)
+  }
+  const sel = sounds.find((s) => s.id === soundId)
+  $('#pick-info').innerHTML = sel ? `Stimmung <b>${esc(sel.moodLabel)}</b>, weil ihr ihn hier benutzt habt: ${emojify(sel.why)}` : ''
+}
+
+function togglePreview(s) {
+  if (previewing === s.id) {
+    preview.pause()
+    previewing = null
+  } else {
+    player.pause()
+    preview.src = s.url
+    preview.currentTime = 0
+    preview.play().catch(() => {})
+    previewing = s.id
+    // picking by listening: the sound you play is the one you get
+    soundId = s.id
+    store.set('lab-sound', s.id)
+  }
+  renderSounds()
+}
+preview.onended = () => { previewing = null; renderSounds() }
+
+// ---------- viewer
+const feed = $('#feed')
+let active = null // { el, show, timer }
+const SLIDE_MS = 3000
+
+function showEl(show) {
+  const el = document.createElement('article')
+  el.className = 'show'
+  el.setAttribute('aria-label', `${show.kindLabel}, ${show.moodLabel}, ${show.slides.length} Bilder`)
+  const n = show.slides.length
+  el.innerHTML = `
+    <div class="track">${show.slides.map((s, i) => `<div class="slide"><img src="${s.url}" alt="Slide ${i + 1}: ${esc(s.text.replace(/\n+/g, ' '))}" draggable="false"></div>`).join('')}</div>
+    ${n > 1 ? `<div class="counter">1/${n}</div><div class="dots">${show.slides.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+    <div class="meta">
+      <div class="who">${esc(show.kindLabel)} · ${esc(show.moodLabel)}${show.audienceLabel ? ` · ${esc(show.audienceLabel)}` : ''}</div>
+      ${show.title ? `<div class="ttl">${emojify(show.title)}</div>` : ''}
+      <div class="cap">${emojify(show.caption)}</div>
+      ${show.sound ? `<div class="snd">${ICON.note}<span>${emojify(show.sound.title)} · ${emojify(show.sound.author)}</span></div>` : ''}
+    </div>
+    <div class="rail">
+      <button type="button" class="mute" aria-label="Musik pausieren">${ICON.pause}</button>
+      <button type="button" class="mp4" aria-label="Als MP4 exportieren">${ICON.film}</button>
+    </div>`
+  const track = el.querySelector('.track')
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / track.clientWidth)
+    el.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i))
+    const c = el.querySelector('.counter')
+    if (c) c.textContent = `${i + 1}/${n}`
+  }, { passive: true })
+  // a swipe by hand pauses the auto-advance for a moment, like TikTok
+  track.addEventListener('pointerdown', () => holdAuto(el))
+  track.addEventListener('wheel', () => holdAuto(el), { passive: true })
+  track.addEventListener('click', () => toggleMusic(el))
+  el.querySelector('.mute').onclick = () => toggleMusic(el)
+  el.querySelector('.mp4').onclick = () => exportMp4(el, show)
+  el._show = show
+  return el
+}
+
+function setMuteIcon(el) {
+  const b = el.querySelector('.mute')
+  b.innerHTML = player.paused ? ICON.play : ICON.pause
+  b.setAttribute('aria-label', player.paused ? 'Musik abspielen' : 'Musik pausieren')
+}
+function toggleMusic(el) {
+  if (!el._show.sound) return
+  if (player.paused) player.play().catch(() => {})
+  else player.pause()
+  setMuteIcon(el)
+  const tap = $('#tap')
+  tap.innerHTML = player.paused ? ICON.pause : ICON.play
+  tap.classList.add('on')
+  setTimeout(() => tap.classList.remove('on'), 500)
+}
+
+let held = 0
+function holdAuto(el) { if (active?.el === el) held = Date.now() }
+function startAuto(el) {
+  clearInterval(active?.timer)
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const track = el.querySelector('.track')
+  const n = el._show.slides.length
+  const timer = n > 1 ? setInterval(() => {
+    if (Date.now() - held < 6000 || player.paused) return
+    const i = Math.round(track.scrollLeft / track.clientWidth)
+    track.scrollTo({ left: ((i + 1) % n) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+  }, SLIDE_MS) : null
+  active = { el, timer }
+}
+
+function activate(el) {
+  if (active?.el === el) return
+  preview.pause()
+  previewing = null
+  renderSounds()
+  const s = el._show.sound
+  if (s) {
+    if (!player.src.endsWith(s.url)) player.src = s.url
+    player.currentTime = 0
+    player.play().catch(() => {})
+  } else player.pause()
+  el.querySelector('.track').scrollTo({ left: 0 })
+  startAuto(el)
+  setTimeout(() => setMuteIcon(el), 50)
+}
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting && e.intersectionRatio > 0.6) activate(e.target)
+}, { root: feed, threshold: [0.6] })
+
+async function generate() {
+  const go = $('#go')
+  go.disabled = true
+  go.textContent = 'Generiere…'
+  try {
+    const r = await fetch('/api/generate', { method: 'POST', body: JSON.stringify({ soundId }) })
+    const show = await r.json()
+    if (show.error) throw new Error(show.error)
+    $('#hint').hidden = true
+    const el = showEl(show)
+    feed.prepend(el)
+    io.observe(el)
+    feed.scrollTo({ top: 0 })
+    active = null
+    activate(el)
+  } catch (e) {
+    alert('Fehler: ' + e.message)
+  } finally {
+    go.disabled = false
+    go.textContent = 'Generieren'
+  }
+}
+$('#go').onclick = generate
+
+async function exportMp4(el, show) {
+  const b = el.querySelector('.mp4')
+  b.disabled = true
+  b.textContent = '…'
+  toast(el, 'MP4 wird gerendert…')
+  try {
+    const r = await fetch('/api/mp4', { method: 'POST', body: JSON.stringify({ id: show.id, soundId: show.sound?.id }) })
+    const d = await r.json()
+    if (d.error) throw new Error(d.error)
+    toast(el, `<a href="${d.url}" target="_blank" rel="noreferrer">MP4 öffnen (${d.seconds} s)</a> · <a href="${d.url}" download="slideshow-${show.id}.mp4">laden</a>`, 0)
+  } catch (e) {
+    toast(el, 'MP4 fehlgeschlagen: ' + esc(e.message))
+  } finally {
+    b.disabled = false
+    b.innerHTML = ICON.film
+  }
+}
+function toast(el, html, ms = 4000) {
+  el.querySelector('.toast')?.remove()
+  const t = document.createElement('div')
+  t.className = 'toast'
+  t.innerHTML = html
+  el.append(t)
+  if (ms) setTimeout(() => t.remove(), ms)
+}
+
+// keyboard: left/right between photos, up/down between slideshows, space for the music
+document.addEventListener('keydown', (e) => {
+  if (!active || e.target.closest('input, textarea, .list')) return
+  const track = active.el.querySelector('.track')
+  const w = track.clientWidth
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault()
+    holdAuto(active.el)
+    track.scrollBy({ left: e.key === 'ArrowRight' ? w : -w })
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    feed.scrollBy({ top: e.key === 'ArrowDown' ? feed.clientHeight : -feed.clientHeight })
+  } else if (e.key === ' ' && e.target === feed) {
+    e.preventDefault()
+    toggleMusic(active.el)
+  }
+})
+
+init()
+</script>
+</body>
+</html>

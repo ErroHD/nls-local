@@ -1,0 +1,75 @@
+<template>
+  <style>
+    #statement { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(200deg, #1155ce 0%, #477fd9 55%, #84b5d7 100%); font-family: "Inter", sans-serif; color: #ffffff; }
+    #statement.pale { background: radial-gradient(ellipse at 50% 45%, #f2f6fc 0%, #c7d9f3 100%); color: #0d3672; }
+    #statement .bp { position: absolute; inset: 0; }
+    #statement .wrap { position: absolute; left: 8vw; right: 8vw; top: 50%; text-align: center; }
+    #statement .ln { display: block; line-height: 1.02; }
+    #statement .s { font-size: 5.5vh; font-weight: 600; letter-spacing: -0.01em; }
+    #statement .k { font-size: 15vh; font-weight: 800; letter-spacing: -0.035em; }
+    #statement .ln span { display: inline-block; margin: 0 0.12em; opacity: 0; }
+    @media (orientation: portrait) { #statement .s { font-size: 2.6vh; } #statement .k { font-size: 6vh; } }
+  </style>
+  <div id="statement" data-composition-id="statement" data-width="1920" data-height="1080">
+    <div class="bp" id="statement-bp"><div class="wrap" id="stm-wrap"></div></div>
+  </div>
+  <script>
+    (function () {
+      // reference 15.58.51 recipe 4: full-screen blue colour field (or the pale variant with navy type); the sentence
+      // builds word by word, small words 4.5 % of the height, the key word big
+      const V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      if (V.tone === "pale") document.getElementById("statement").classList.add("pale");
+      const DUR = Math.max(1.2, Number(V.dur ?? 2.8));
+      const words = Array.isArray(V.words) && V.words.length ? V.words : [["das", 0.1], ["ist", 0.25], ["kein", 0.4], ["Glück.", 0.6]];
+      const key = Number.isInteger(V.key) ? V.key : words.length - 1;
+      const wrap = document.getElementById("stm-wrap");
+      const mk = (cls, idx) => { const d = document.createElement("div"); d.className = "ln " + cls; idx.forEach((i) => { const s = document.createElement("span"); s.textContent = String(words[i][0]); s.dataset.i = i; d.appendChild(s); }); if (idx.length) wrap.appendChild(d); };
+      const all = words.map((_, i) => i);
+      mk("s", all.filter((i) => i < key));
+      mk("k", [key]);
+      mk("s", all.filter((i) => i > key));
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#stm-wrap", { yPercent: -50 }, 0);
+      wrap.querySelectorAll("span").forEach((s) => {
+        const t = Math.max(0.05, Number(words[Number(s.dataset.i)][1]) - 0.03);
+        tl.fromTo(s, { opacity: 0, y: "2vh" }, { opacity: 1, y: 0, duration: 4 / 30, ease: "power3.out" }, t);
+      });
+      tl.fromTo("#stm-wrap", { scale: 1 }, { scale: 1.04, duration: DUR, ease: "sine.inOut" }, 0);
+      // camera (user 2026-11-15: "Kamerabewegungen ... wie bei den Videos davor", keyframes, ease in / out, parallax):
+      // the scene is a plane in 3D space. The camera flies in on a curve with a speed ramp (expo.out), keeps drifting
+      // through the hold (sine.inOut), and leaves through the frame (power3.in). Behind it, three layers of fine
+      // marks scroll at different speeds (parallax scrolling). No glow.
+      (function () {
+        const bp = document.getElementById("statement-bp"), root = bp.parentNode;
+        root.style.perspective = "1500px";
+        const k = Math.abs(Number(V.cam ?? 0)) % 6;
+        const IN = [{ z: -1100, rotationY: 32, rotationX: -8, x: "18vw" }, { z: -900, rotationY: -28, rotationX: 10, x: "-16vw" }, { z: -1300, rotationX: 38, y: "22vh", rotationZ: -4 }, { z: 700, rotationZ: 8, rotationY: 14 }, { scale: 1.267 }, { yPercent: -100, filter: "blur(14px)" }][k];
+        const HOLD = [{ rotationY: -10, rotationX: 4, z: 120 }, { rotationY: 10, rotationX: -4, z: 120 }, { rotationX: -6, rotationY: 8, z: 140 }, { rotationY: -8, rotationZ: -2, z: 110 }, { rotationZ: -4, z: 60 }, { z: 300, rotationX: 2 }][k];
+        tl.fromTo(bp, { x: 0, y: 0, rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, yPercent: 0, opacity: 0, filter: "blur(10px)", ...IN, transformOrigin: "50% 50%" },
+          { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, 0);
+        // two keyframes through the hold: the camera swings one way, then back past the middle while pushing in
+        const H = Math.max(0.3, DUR - 0.48);
+        tl.to(bp, { ...HOLD, duration: H / 2, ease: k === 5 ? "expo.inOut" : "power2.out" }, 0.32);
+        tl.to(bp, { rotationY: -(HOLD.rotationY || 0) * 0.7, rotationX: -(HOLD.rotationX || 0), z: (HOLD.z || 0) + 70, duration: H / 2, ease: "power2.inOut" }, 0.32 + H / 2);
+        tl.to(bp, { z: 520, rotationY: (HOLD.rotationY || 0) * 3, opacity: 0, filter: "blur(12px)", duration: 0.16, ease: "power3.in" }, DUR - 0.16);
+        const ink = true ? "rgba(255,255,255," : "rgba(0,0,0,";
+        [[0.03, 0.1, 14], [0.07, 0.07, 10], [0.13, 0.05, 6]].forEach(([speed, alpha, n], li) => {
+          const L = document.createElement("div");
+          L.style.cssText = "position:absolute;inset:-10%;pointer-events:none";
+          let sd = 11 + li * 97 + k * 13;
+          const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+          for (let i = 0; i < n; i++) {
+            const m = document.createElement("div");
+            const sz = 10 + r() * 26;
+            const pos = "position:absolute;left:" + r() * 100 + "%;top:" + r() * 100 + "%;";
+            m.style.cssText = pos + (i % 3 === 0 ? "width:" + sz * 4 + "px;height:1.5px;background:" + ink + alpha + ")" : i % 3 === 1 ? "width:" + sz + "px;height:" + sz + "px;border:1.5px solid " + ink + alpha + ");border-radius:50%" : "width:6px;height:6px;border-radius:50%;background:" + ink + alpha * 1.6 + ")");
+            L.appendChild(m);
+          }
+          root.insertBefore(L, bp);
+          tl.fromTo(L, { x: speed * window.innerWidth, y: speed * 0.3 * window.innerHeight }, { x: -speed * window.innerWidth, y: -speed * 0.3 * window.innerHeight, duration: DUR, ease: "none" }, 0);
+        });
+      })();
+      window.__timelines["statement"] = tl;
+    })();
+  </script>
+</template>

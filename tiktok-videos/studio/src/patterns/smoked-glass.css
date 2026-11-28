@@ -1,0 +1,95 @@
+/* ===========================================================================
+   Smoked glass — liquid-glass, adapted for theme H's graphite ground
+   ---------------------------------------------------------------------------
+   The canon's liquid-glass is white glass over video. On graphite, white glass
+   would lift every surface past the point where ink-300 still reads: ink-300
+   sits at Lc 60.3 on the panel, right on the floor. So this glass is smoked:
+   the ground colour at high density, with the light behind it dimmed by the
+   backdrop filter. What shows through is a tint, never a brightening.
+
+   The light behind the glass is the ambient layer (components/Ambient.tsx):
+   the user's own footage, downsampled to a colour field and exposure-capped at
+   --ambient-cap. Gutters between panels show it at full strength; under a
+   panel it is dimmed by --glass-dim and covered by --glass-fill of ground.
+
+   scripts/verify-tokens.mjs reads these four numbers and checks every text
+   colour of the theme against the worst case — a white frame at the cap, the
+   dim applied in linear light (the brighter of the two ways a browser may do
+   it). Change a number here and the verifier re-judges it.
+   =========================================================================== */
+
+:root {
+  --ambient-cap: 128; /* max channel value of the ambient layer, 0–255 */
+  --glass-dim: 0.25; /* backdrop brightness under a panel */
+  --glass-fill: 85%; /* share of ground in a panel over the ambient layer */
+  --glass-fill-solid: 94%; /* panel fallback, and bars that float over arbitrary content */
+  --glass-bar-fill: var(--glass-fill-solid);
+}
+
+/* A panel over the ambient layer. */
+@utility glass {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-card);
+  background-color: color-mix(in srgb, var(--color-ground) var(--glass-fill), transparent);
+  -webkit-backdrop-filter: brightness(var(--glass-dim));
+  backdrop-filter: brightness(var(--glass-dim));
+  box-shadow: var(--shadow-lg);
+}
+
+/* A bar that floats over scrolling content. Thumbnails can be white, so it
+   runs at the solid density, and opaque where the dim is unavailable. */
+@utility glass-bar {
+  /* No position here: bars are usually sticky, and a utility that also sets
+     position would race the sticky class. */
+  isolation: isolate;
+  background-color: color-mix(in srgb, var(--color-ground) var(--glass-bar-fill), transparent);
+  -webkit-backdrop-filter: blur(var(--blur-glass-subtle)) brightness(var(--glass-dim));
+  backdrop-filter: blur(var(--blur-glass-subtle)) brightness(var(--glass-dim));
+}
+
+/* A thin scrollbar that sits on the glass instead of a grey gutter. */
+@utility glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-300) transparent;
+}
+
+@layer components {
+  /* The lit edge from liquid-glass .glass-stroke: a gradient ring masked down
+     to 1px, bright at the top where the light comes from, faint at the bottom,
+     dark at the sides. Decorative, so never a hit target. */
+  .glass-edge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.16) 0%,
+      rgb(255 255 255 / 0.06) 18%,
+      rgb(255 255 255 / 0.02) 50%,
+      rgb(255 255 255 / 0.05) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* No backdrop-filter: nothing is dimmed, so the fill carries the contrast
+   alone. Panels over the capped light hold at the solid density; a bar over a
+   white thumbnail does not (Lc 58 at 94 %), so bars go opaque. */
+@supports not ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
+  :root {
+    --glass-fill: var(--glass-fill-solid);
+    --glass-bar-fill: 100%;
+  }
+}
