@@ -106,12 +106,21 @@ export function nlsAssets() {
   return path.join(nlsHome(), 'assets')
 }
 
-/** Maps a pack path (relative to NLS_ASSETS) to a file on disk, refusing anything that could escape it. */
-export function targetFor(packPath, root = nlsAssets()) {
+/**
+ * Maps a pack path to a file on disk, refusing anything that could escape. Paths are relative to NLS_ASSETS, except
+ * "home/…", which goes to NLS_HOME: the sample Just Cut takes land in <NLS_HOME>/Material/JustCut, where NLS Local
+ * reads the customer's own takes too (nls-studio/local/lib/config.mjs, studioLibrary).
+ */
+export function targetFor(packPath, root = nlsAssets(), home = nlsHome()) {
   if (packPath.startsWith('/') || packPath.split('/').some((s) => s === '..' || s === '' || s === '.') || /^[a-zA-Z]:/.test(packPath) || packPath.includes('\\')) {
     throw new Error(`unsicherer Pfad im Paket: ${packPath}`)
   }
-  return path.join(root, ...packPath.split('/'))
+  const segs = packPath.split('/')
+  if (segs[0] === 'home') {
+    if (segs.length < 3) throw new Error(`unsicherer Pfad im Paket: ${packPath}`)
+    return path.join(home, ...segs.slice(1))
+  }
+  return path.join(root, ...segs)
 }
 
 /** owner/name of a git remote URL, also for proxy URLs like http://127.0.0.1:1234/git/owner/name. */

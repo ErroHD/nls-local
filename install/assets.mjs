@@ -146,7 +146,8 @@ async function loadManifest() {
   explainNetError(lastErr, `${SOURCES[SOURCES.length - 1]}/manifest.json`)
 }
 
-const wanted = (part) => !part.platform || part.platform === PLATFORM
+// "alle": parts for every platform that installers before 1.3.1 must skip (they would unpack home/… into the pack)
+const wanted = (part) => !part.platform || part.platform === 'alle' || part.platform === PLATFORM
 
 function freeBytes(dir) {
   try {

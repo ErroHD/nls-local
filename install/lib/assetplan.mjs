@@ -5,7 +5,8 @@
 //   viral         media/anonym (clip pool), fonts, sfx-nls
 //   ki            media/ki-audios (KI voices), media/anonym, fonts, sfx-nls, hf (faster-whisper)
 //   storytelling  media/audios (voiceovers), media/anonym, fonts, sfx-nls, hf (faster-whisper)
-//   justcut       models (whisper.cpp for the transcript), media/anonym (B-roll), fonts, sfx-nls, hf
+//   justcut       models (whisper.cpp for the transcript), media/anonym (B-roll), fonts, sfx-nls, hf, and the sample
+//                 takes (parts p07+ "formats":["justcut"], "pool": the first part is enough, the rest follows)
 // "minimal": the clip pool is useful from its first part on (51 clips in v1 p01), the rest can follow in the background.
 // A manifest may also name the formats per part ("formats": [...]); that wins over the folder rule.
 
@@ -48,7 +49,11 @@ export function partsFor(manifest, formats, { minimal = true } = {}) {
   const poolTaken = new Set()
   for (const p of manifest.parts) {
     if (Array.isArray(p.formats)) {
-      if (p.formats.some((f) => formats.includes(f))) picked.push(p)
+      if (!p.formats.some((f) => formats.includes(f))) continue
+      // a pool part (sample takes): the first one of its group is enough to start
+      if (minimal && p.pool && poolTaken.has(`group:${p.group}`)) continue
+      if (p.pool) poolTaken.add(`group:${p.group}`)
+      picked.push(p)
       continue
     }
     const paths = filesByPart.get(p.file) ?? []

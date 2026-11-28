@@ -6,9 +6,10 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
 # Videos machen
 
 1. Klären mit **einer** einfachen Frage ("Welche Videos willst du? z. B. 2 Storytelling-Videos über Motivation"), die
-   fünf Formate als kurze Emoji-Liste (CLAUDE.md Abschnitt 0). Keine Fachwörter, keine technischen Fragen. Für Just Cut müssen
-   eigene Takes in `~/NLS/Material/JustCut` liegen (PC: auf der Seite unter Material hochladen; Handy: der Kunde lädt
-   sie auf https://filebin.net hoch und schickt dir die Adresse, dann `node install/nls.mjs eingang --link <Adresse>`).
+   fünf Formate als kurze Emoji-Liste (CLAUDE.md Abschnitt 0). Keine Fachwörter, keine technischen Fragen. Just Cut geht
+   sofort mit den Beispiel-Aufnahmen in `~/NLS/Material/JustCut` (kommen mit `neu justcut` automatisch). Nicht nach
+   Aufnahmen fragen; nach dem Video eine Zeile: Beispiel-Aufnahmen genommen, eigene gehen über das „+“ im Chat (Handy:
+   Anhänge nach `~/NLS/Material/JustCut`; sonst filebin.net und `node install/nls.mjs eingang --link <Adresse>`).
    Anzahl ohne Angabe 1; Querformat nur bei Just Cut und Storytelling; Titel oder Thema optional (`--titel`).
 2. Läuft NLS Local? `node install/nls.mjs status` (sonst `node install/nls.mjs start`).
 3. Bestellen: `node install/nls.mjs neu <justcut|storytelling|slideshow|viral|ki> [--titel "…"] [--anzahl N] [--quer]`.

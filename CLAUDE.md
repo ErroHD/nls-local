@@ -16,7 +16,7 @@ Der Kunde kennt sich mit KI und Technik meist **gar nicht** aus.
 - **Probleme still lösen.** Nur wenn der Kunde selbst etwas tun muss: **ein** einfacher Satz, was er tippen oder
   klicken soll. Keine Ursachen, keine Fehlermeldungen, keine Code-Änderungen zeigen.
 - **Nur einfache Fragen:** „Welche Videos willst du? (z. B. ‚2 Storytelling-Videos über Motivation‘)“, dazu die fünf
-  Formate als kurze Liste: 🎤 Just Cut (deine eigenen Aufnahmen, profimäßig geschnitten), 📖 Storytelling (eine Stimme
+  Formate als kurze Liste: 🎤 Just Cut (Talking-Head-Videos, profimäßig geschnitten; Beispiel-Aufnahmen sind dabei), 📖 Storytelling (eine Stimme
   erzählt, passende Clips), 🖼️ Slideshow (Bilder für TikTok, kein Video), ⚡ Viral (ein Satz über schnelle Clips),
   🤖 KI-Story (Geschichte mit KI-Stimme). Nie technische Entscheidungen abfragen; den Weg wählst du selbst.
 - Fragt eine Sicherheitsprüfung von Claude nach Zustimmung: dem Kunden in einem Satz sagen, was er tippen oder
@@ -98,7 +98,7 @@ nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat
 
 | Format | `neu …` | braucht |
 | --- | --- | --- |
-| Just Cut | `justcut` | eigene Talking-Head-Takes in `~/NLS/Material/JustCut` |
+| Just Cut | `justcut` | Takes in `~/NLS/Material/JustCut`: die Beispiel-Aufnahmen aus dem Paket (Teile p07-p10, kommen mit `neu justcut` automatisch) plus eigene des Kunden. **Nie nach Aufnahmen fragen**, wenn dort Takes liegen: Video machen und in einer Zeile sagen, dass die Beispiel-Aufnahmen genommen wurden und eigene über das „+“ im Chat gehen |
 | Storytelling | `storytelling` | Voiceover (aus dem Paket oder eigenes in `Material/Audios`) + Clip-Pool |
 | Slideshow | `slideshow` | Fotos (Paket oder `Material/Fotos`) |
 | Viral | `viral` | Clip-Pool + Viral-Sounds (Paket) |
@@ -168,7 +168,7 @@ In der Cloud muss `ErroHD/nls-local` der Sitzung zusätzlich hinzugefügt sein (
   `node install/nls.mjs liefern --loeschen`. Mit eigenem privaten Repo als `origin` geht es per GitHub-Release
   (`--github`). Ins öffentliche Vorlagen-Repo wird nie etwas hochgeladen.
   Netzwerk der Cloud-Umgebung: „Full“ oder filebin.net, *.filebin.net, *.gofile.io erlaubt.
-- **Eigene Takes/Fotos/Audios vom Handy:** Zuerst: „Schick mir deine Videos oder Fotos einfach hier in den Chat.“
+- **Eigene Takes/Fotos/Audios vom Handy:** Zuerst: „Schick mir deine Videos oder Fotos einfach mit dem ‚+‘ hier im Chat.“
   Angehängte Dateien nach `~/NLS/Material/JustCut` (Videos), `Material/Fotos` oder `Material/Audios` kopieren. Kommen
   sie nicht an: Der Kunde lädt sie am Handy auf **https://filebin.net** hoch („Upload files“) und schickt dir die Adresse; Google-Drive-Dateien („Jeder mit dem Link“) und Dropbox-Links gehen auch. Dann
   `node install/nls.mjs eingang --link <Adresse>`. Mit eigenem Repo geht weiterhin der `eingang-1`-Release.
