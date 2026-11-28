@@ -30,10 +30,16 @@ describe('hfinsert triggers', () => {
     expect(ins.map((x) => x.offset)).toEqual([0, 3])
     expect(html).toContain('id="stretch" class="clip" data-composition-id="stretch"')
     const f = hfOverlayFilter(ins, { width: 1080, height: 1920 })
-    expect(f).toContain('trim=start=3:end=6,setpts=PTS-STARTPTS')
-    expect(f).toContain('fade=t=out:st=2.8:d=0.2:alpha=1,setpts=PTS+12/TB')
+    // one frame in from both segment edges (the edge frame belonged to the next scene: single-frame flashes), held to the end
+    expect(f).toContain('trim=start=3.03:end=5.97,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=0.07')
+    expect(f).toContain('fade=t=out:st=2.73:d=0.2:alpha=1,setpts=PTS+12/TB')
     expect(f).toContain("enable='between(t,0.75,3.75)'")
     expect(f.endsWith('[vout]')).toBe(true)
+    // rule 29: the hard cut has no camera flying into the scene
+    expect(hfOverlayFilter(ins, { width: 1080, height: 1920, hard: true })).not.toContain('scale=w=')
+    // the calm camera sits in the page right after GSAP
+    const calm = hfIndex(ins, { width: 1080, height: 1920, calm: true }).html
+    expect(calm.indexOf('__nlsCalm')).toBeGreaterThan(calm.indexOf('gsap.min.js'))
   })
 })
 
@@ -65,5 +71,17 @@ describe('the reference scenes from what is said (user 2026-11-15)', () => {
         expect(t).toBeGreaterThanOrEqual(0)
       }
     }
+  })
+})
+
+describe('the graphics page needs no network (cloud Just Cut 2026-11-28: jsdelivr blocked, no graphics at all)', () => {
+  it('GSAP from the render folder and every theme font as a local @font-face', async () => {
+    const { fontFaceCss, GSAP_LOCAL } = await import('./hfinsert.mjs')
+    const css = fontFaceCss()
+    for (const fam of ['Inter', 'Montserrat', 'Playfair Display', 'Instrument Serif', 'Oswald', 'JetBrains Mono', 'League Gothic']) expect(css).toContain(`font-family: '${fam}'`)
+    expect(css).not.toMatch(/https?:/)
+    const html = hfIndex([{ comp: 'number', start: 0, end: 2, vars: {} }], { width: 1080, height: 1920, gsap: GSAP_LOCAL, fonts: css }).html
+    expect(html).toContain(`<script src="${GSAP_LOCAL}"></script>`)
+    expect(html).not.toContain('cdn.jsdelivr.net')
   })
 })

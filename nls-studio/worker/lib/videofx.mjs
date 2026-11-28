@@ -192,7 +192,7 @@ const near = (t, xs, d) => xs.some((x) => Math.abs(x - t) < d)
  *   Without it the passed cuts are unverified: they still split calm stretches, but push/pull eases to
  *   1.0 at each of them and no whip or auto glitch uses them.
  */
-export function planFx({ duration, events = [], cuts = [], detectedCuts, seed = 1, width = 1080, height = 1920, fps = 30, whipStyle, calm = false, pushScale = 1, moves = [] } = {}) {
+export function planFx({ duration, events = [], cuts = [], detectedCuts, seed = 1, width = 1080, height = 1920, fps = 30, whipStyle, calm = false, pushScale = 1, moves = [], budget = null } = {}) {
   const D = Number(duration) || 0
   const F = Number(fps) > 0 ? Number(fps) : 30
   const R = rng(seed)
@@ -344,6 +344,22 @@ export function planFx({ duration, events = [], cuts = [], detectedCuts, seed = 
     }
   }
   pushes.sort((x, y) => x.a - y.a)
+
+  // the zoom budget (rule 29, Benya 2026-11-25 "er zoomt zu krass"): no punch-ins, no whip / zoom-through, and of the
+  // push / pull moves only a light one now and then: at most budget.max, over at least budget.minDur, one per budget.every
+  if (budget) {
+    punches.length = 0
+    whips.length = 0
+    const keep = []
+    for (const w of pushes) {
+      if (w.b - w.a < budget.minDur) continue
+      if (keep.length && w.a < keep.at(-1).a + budget.every) continue
+      const cap = (z) => r3(Math.min(budget.max - 0.01, z))
+      keep.push({ ...w, z0: cap(w.z0), z1: cap(w.z1), ...(w.peak ? { peak: cap(w.peak) } : {}) })
+    }
+    pushes.length = 0
+    pushes.push(...keep)
+  }
 
   // speaker camera moves (lib/speakercam.mjs): breaths, snaps on stressed words, settles after graphics
   const mv = (moves || []).filter((m) => m && Number.isFinite(m.t0) && m.t0 < D).map((m) => ({ ...m }))

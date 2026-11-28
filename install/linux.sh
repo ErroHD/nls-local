@@ -10,6 +10,14 @@
 # Idempotent: ein zweiter Lauf überspringt alles, was schon da ist. Nach einem Abbruch einfach neu starten.
 # Speichert keine Zugangsdaten und braucht keine Anmeldung (Programm und Material kommen aus dem öffentlichen Repo).
 set -uo pipefail
+# Nur als Datei starten: aus einer Pipe ("curl … | bash") würden Programme, die das Skript startet, den Rest des Skripts
+# von der Standardeingabe lesen (Cloud-Test 28.11.). Der Ein-Zeiler dafür ist install/get.sh.
+if [ ! -f "${BASH_SOURCE[0]:-}" ]; then
+  echo "Bitte so starten: bash install/linux.sh (oder der Ein-Zeiler mit install/get.sh)" >&2
+  exit 2
+fi
+# kein Terminal (Agent, Hintergrund): Kindprozesse lesen nichts Unerwartetes von der Standardeingabe
+[ -t 0 ] || exec </dev/null
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/ffcheck.sh

@@ -50,7 +50,9 @@ import { applyDesigns, designKey, designName, pickDesigns } from './lib/mgdesign
 import { getAnthropicKey } from './lib/secrets.mjs'
 import { applyLineScenes, planLineScenes } from './lib/lineplanner.mjs'
 import { blankWindows, boostAccent, iconOf, overlayHf, overlayUi, renderHf, showWindows } from './lib/hfinsert.mjs'
-import { toLinePack, JOSEPH_FULL, JOSEPH_OVER, josephPlan, josephTrack, josephBlurs, josephCaptions, josephFrames, josephSfx, refIntroBlock, refChapters, faceAll, refFill, pickRefStyle, refOpener, refPace, refVary, refPunches, refTransitionKinds, refCaptions, refSentencesFromCards, refPills, refPost, refSfx, refTransitions, refZoom } from './lib/refedit.mjs'
+import { lightZooms } from './lib/zoom.mjs'
+import { deliveryMessage, qaGate, repairFrames } from './lib/qagate.mjs'
+import { toLinePack, JOSEPH_FULL, JOSEPH_OVER, josephPlan, josephBlurs, josephCaptions, josephFrames, josephSfx, refIntroBlock, refChapters, faceAll, refFill, pickRefStyle, refOpener, refPace, refVary, refPunches, refTransitionKinds, refCaptions, refSentencesFromCards, refPills, refPost, refSfx, refTransitions, refZoom } from './lib/refedit.mjs'
 // Just cut edits like reference 16.39.52 (user 2026-11-16); JUSTCUT_EDIT=hf brings back the 3D-scene edit of 2026-11-15
 const REF_EDIT = process.env.JUSTCUT_EDIT !== 'hf'
 // the stacked keyword collage: off | white | adapt | orange forces it, unset = the rotation (lib/keystack.mjs)
@@ -775,14 +777,15 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           plan.scenes = [...plan.scenes.filter((x) => x.type !== 'hfInsert'), ...ins].sort((a, b) => a.start - b.start)
           const full = ins.filter((x) => JOSEPH_FULL.has(x.comp))
           const sides = ins.filter((x) => x.comp === 'sidehead')
-          // smooth keyframed zoom track instead of jump-cut reframing (user 2026-11-16: "zu viele Cuts")
-          const track = josephTrack({ sentences: refSents, full, overs: ins.filter((x) => JOSEPH_OVER.has(x.comp)), dur: cards.duration, faces: jcFaces, seed, iconOf })
+          // no push-ins on his face any more (rule 29, Benya 2026-11-25 "er zoomt zu krass"; the old track went to 1.32x):
+          // now and then one slow light zoom of <= 1.03 over 2.4-3.2 s, at most one per 15 s, never under a full-screen scene
+          const track = lightZooms({ dur: cards.duration, seed, avoid: [...full, ...sides].map((x) => [x.start, x.end]), faces: jcFaces })
           const frames = []
           const blurs = josephBlurs([...full, ...sides])
           const tileTimes = ins.flatMap((x) => x.comp === 'sidehead' ? (x.vars.tiles ?? []).map((t) => x.start + t[1]) : x.comp === 'uicard' ? [x.start + Number(x.vars?.keyAt ?? 0.25)] : x.comp === 'jpills' ? (x.vars.items ?? []).map((it) => x.start + Number(it[1] ?? 0)) : x.comp === 'jcircles' ? Array.from({ length: Number(x.vars.count ?? 3) }, (_, i) => x.start + 0.1 + i * 0.2) : [])
           refT = { palette, pills: [], style, trans: [], punches: [], burns: [], closeAt: null, look: 'joseph', frames, track, blurs, full, tileTimes, chapters: ins.filter((x) => x.comp === 'chapters'), first: ins[0] ?? null }
           log(`  Joseph-Plan: ${ins.map((x) => `${x.comp}@${x.start}`).join(', ')}`)
-          log(`  Joseph-Look: Zoom-Spur ${track.length} Segmente (${[...new Set(track.map((g) => g.ease))].join(', ')}), ${blurs.length} Blur-Schnitte, ${full.length} Vollbild, ${ins.length - full.length} über dem Sprecher`)
+          log(`  Joseph-Look: ${track.filter((g) => g.z0 !== g.z1).length} leichte Zooms (höchstens ${Math.max(1, ...track.map((g) => g.z1))}x), ${blurs.length} Blur-Schnitte, ${full.length} Vollbild, ${ins.length - full.length} über dem Sprecher`)
         } else {
           const { pills, keep } = refPills(plan.scenes.filter((x) => x.type === 'hfInsert'), refSents, { landscape, dur: cards.duration, faces: jcFaces, width: cards.width, height: cards.height, lowLimit: LOOK === 'joseph' ? 0.7 : 1 })
           // chapters win over whatever else stands at their place (the same chapter scene every time he counts)
@@ -966,21 +969,32 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         const zf = path.join(TMP, `${tag}-zoom.mp4`)
         if (jc) report.set(JC_STEP.zoom, 'Kamera-Zooms', true)
         const tZ = performance.now()
-        await refZoom({ video: file, out: zf, fps, landings: refT.look === 'joseph' ? [] : hfIns.filter((x) => x.comp !== 'uicard').map((x) => x.end), closeAt: refT.closeAt, open: refT.look === 'joseph' ? 'blurin' : refT.style.open, punches: refT.punches, frames: refT.frames, track: refT.track ?? [] })
-        temps.push(zf)
-        base = zf
-        log(`  Zooms: Open, ${hfIns.length} Landungen, Close-up ${refT.closeAt ?? '-'} ⏱ ${((performance.now() - tZ) / 1000).toFixed(1)} s`)
+        // the camera on the footage (rule 29: no zoom over 1.04, none faster than 2 s, at most one per 15 s): the line /
+        // Joseph look opens with a plain blur-in (no scale) and only moves on its light zooms
+        const footage = { open: refT.look === 'joseph' ? 'blur' : refT.style.open, landings: refT.look === 'joseph' ? [] : hfIns.filter((x) => x.comp !== 'uicard').map((x) => x.end), closeAt: refT.closeAt, punches: refT.punches ?? [], frames: refT.frames ?? [], track: refT.track ?? [] }
+        job.zoomPlan = { dur: cards.duration, footage, fly: 0, scenes: [] }
+        const still = footage.open === 'blur' && !footage.landings.length && footage.closeAt == null && !footage.punches.length && !footage.frames.length && !footage.track.some((g) => g.z0 !== 1 || g.z1 !== 1)
+        if (!still) {
+          await refZoom({ video: file, out: zf, fps, ...footage })
+          temps.push(zf)
+          base = zf
+        }
+        log(`  Zooms: ${still ? 'keiner (ruhige Kamera)' : `${footage.track.filter((g) => g.z0 !== g.z1).length} leichte, ${footage.landings.length} Landungen, Close-up ${footage.closeAt ?? '-'}`} ⏱ ${((performance.now() - tZ) / 1000).toFixed(1)} s`)
       }
       const refFinish = async (v) => {
         if (jc) report.set(JC_STEP.finish, 'Übergänge', true)
         const o = path.join(TMP, `${tag}-ref.mp4`)
         await refPost({ video: v, out: o, fps, burns: refT.burns, trans: refT.trans, closeAt: refT.closeAt, blurs: refT.blurs, blurIn: refT.look === 'joseph' })
         temps.push(o)
-        log(`  Referenz-Übergänge: ${refT.burns.length} Film-Burns${refT.closeAt != null ? ', 1 Invert' : ''}, Schwarz am Ende`)
+        log(`  Referenz-Übergänge: ${refT.burns.length} Film-Burns${refT.closeAt != null ? ', 1 Invert' : ''}`)
         return o
       }
       if (jc) report.set(JC_STEP.captions, 'Untertitel und Sounds', true)
       r = await renderMotionRetry({ cards: { scenes: plan.scenes, look: plan.look, seed: seed % 1_000_000 }, video: base, out, tmpDir: TMP, log, sfx: existsSync(SFX_DIR) ? plan.sfx : [], sfxDir: SFX_DIR, master: true, ...filters, ...(story ? {} : { finalFilter: jcFinal }) })
+      if (jc && ref && !hfIns.length) {
+        (job.mgIssues ??= []).push('keine Motion Graphics geplant (der Plan hatte keine Szene)')
+        log('  WARNUNG: keine Motion Graphics geplant, das Video hat nur Untertitel')
+      }
       if (r && hfIns.length) {
         hfIns.forEach((x, i) => (x.vars = { ...x.vars, dur: Math.round((x.end - x.start) * 100) / 100, accent: x.vars?.accent ?? boostAccent(plan.hfAccent), n: x.vars?.n ?? String(i + 1).padStart(2, '0') }))
         // the theme reaches every scene: colours where a scene takes them, fonts / stroke / glow through lib/mgtheme.mjs
@@ -990,35 +1004,60 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         if (refT?.look === 'joseph') for (const x of uiIns) if (x.comp === 'uicard') x.vars = { ...x.vars, skin: 'joseph' }
         const fullIns = hfIns.filter((x) => !uiIns.includes(x))
         let cur = out
-        try {
-          const tH = performance.now()
-          if (jc) report.set(JC_STEP.graphics, 'Motion Graphics', true)
-          if (fullIns.length) {
+        // a pass that fails is tried once more (a browser that crashed, a slow first start of HyperFrames); a pass that
+        // fails twice is never dropped silently: the job log and the delivery message say the video has no graphics
+        // (cloud Just Cut 2026-11-28 went out without any graphics and nobody was told)
+        const twice = async (what, fn) => {
+          for (let i = 1; i <= 2; i++) {
+            try {
+              return await fn()
+            } catch (e) {
+              const why = String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300)
+              log(`  ${what} fehlgeschlagen (Versuch ${i} von 2): ${why}`)
+              if (i === 2) { (job.mgIssues ??= []).push(`${what}: ${why.slice(0, 160)}`); return null }
+              await new Promise((res) => setTimeout(res, 3000))
+            }
+          }
+        }
+        const tH = performance.now()
+        if (jc) report.set(JC_STEP.graphics, 'Motion Graphics', true)
+        if (fullIns.length) {
+          const withHf = await twice('Motion Graphics (HyperFrames)', async () => {
             const clip = await renderHf(fullIns, { width: cards.width, height: cards.height, tmpDir: TMP, tag, log })
-            if (clip) {
-              // gate (customer test 2026-11-28): a scene window that rendered as nothing but stage colour is reported
-              const blank = await blankWindows(clip, fullIns, { width: cards.width, height: cards.height }).catch(() => [])
-              if (blank.length) log(`  WARNUNG leere Grafik: ${blank.map((x) => `${x.comp}@${x.start}`).join(', ')}`)
-              const withHf = path.join(TMP, `${tag}-hf.mp4`)
-              await overlayHf({ video: cur, clip, inserts: fullIns, out: withHf, width: cards.width, height: cards.height, hard: !!ref })
-              temps.push(cur, clip, withHf)
-              cur = withHf
-              log(`  3D-Grafiken: ${fullIns.map((x) => `${x.comp}@${x.start}`).join(', ')} ⏱ ${((performance.now() - tH) / 1000).toFixed(1)} s`)
-            }
+            // gate (customer test 2026-11-28): a scene window that rendered as nothing but stage colour is reported
+            const blank = await blankWindows(clip, fullIns, { width: cards.width, height: cards.height }).catch(() => [])
+            if (blank.length) log(`  WARNUNG leere Grafik: ${blank.map((x) => `${x.comp}@${x.start}`).join(', ')}`)
+            if (blank.length === fullIns.length) throw new Error(`alle ${blank.length} Grafiken leer gerendert (nur Bühnenfarbe)`)
+            const o = path.join(TMP, `${tag}-hf.mp4`)
+            await overlayHf({ video: cur, clip, inserts: fullIns, out: o, width: cards.width, height: cards.height, hard: !!ref })
+            temps.push(clip)
+            return o
+          })
+          if (withHf) {
+            temps.push(cur, withHf)
+            cur = withHf
+            job.mgShown = (job.mgShown ?? 0) + fullIns.length
+            job.qaScenes = [...(job.qaScenes ?? []), ...fullIns.map((x) => ({ start: x.start, end: x.end }))]
+            // the scenes' own cameras for the gate's zoom check (rule 29: every scene rendered with the calm camera)
+            if (job.zoomPlan) job.zoomPlan.scenes = [...job.zoomPlan.scenes, ...fullIns.map((x) => ({ comp: x.comp, start: x.start, calm: !!x.calm, zmax: x.vars?.zmax }))]
+            log(`  3D-Grafiken: ${fullIns.map((x) => `${x.comp}@${x.start}`).join(', ')} ⏱ ${((performance.now() - tH) / 1000).toFixed(1)} s`)
           }
-          if (uiIns.length) {
-            const tU = performance.now()
+        }
+        if (uiIns.length) {
+          const tU = performance.now()
+          const withUi = await twice('UI-Karten (HyperFrames)', async () => {
             const clipU = await renderHf(uiIns, { width: cards.width, height: cards.height, tmpDir: TMP, tag: `${tag}-ui`, log, alpha: true })
-            if (clipU) {
-              const withUi = path.join(TMP, `${tag}-ui.mp4`)
-              await overlayUi({ video: cur, clip: clipU, inserts: uiIns, out: withUi, width: cards.width, height: cards.height })
-              temps.push(cur, clipU, withUi)
-              cur = withUi
-              log(`  UI-Karten: ${uiIns.map((x) => `${x.vars?.mode}@${x.start}`).join(', ')} ⏱ ${((performance.now() - tU) / 1000).toFixed(1)} s`)
-            }
+            const o = path.join(TMP, `${tag}-ui.mp4`)
+            await overlayUi({ video: cur, clip: clipU, inserts: uiIns, out: o, width: cards.width, height: cards.height })
+            temps.push(clipU)
+            return o
+          })
+          if (withUi) {
+            temps.push(cur, withUi)
+            cur = withUi
+            job.mgShown = (job.mgShown ?? 0) + uiIns.length
+            log(`  UI-Karten: ${uiIns.map((x) => `${x.vars?.mode}@${x.start}`).join(', ')} ⏱ ${((performance.now() - tU) / 1000).toFixed(1)} s`)
           }
-        } catch (e) {
-          log(`  3D-Grafiken übersprungen: ${String(e.message).slice(0, 160)}`)
         }
         if (cur !== out) {
           await remember(job.owner_email, { ...plan, captionStyle: job.captionStyle }).catch(() => undefined)
@@ -1194,6 +1233,8 @@ async function processJob(job) {
     file = await locateOutput(rendered, project.id, temps, short)
     file = await addMotion(file, project.id, temps, short, report, job)
     }
+    // the finished picture checked before delivery: black, flashes, odd single frames, the zoom budget (lib/qagate.mjs)
+    if (job.format === 'justcut') file = await qaDeliver(job, file, { temps, short })
     const duration = await probeDuration(file)
     let size = await sizeOf(file)
     // a file already encoded at the target bitrate is as small as shrink() would make it
@@ -1227,17 +1268,42 @@ async function processJob(job) {
     await db.update(job.id, {
       status: 'fertig',
       progress: 100,
-      message: 'Fertig',
+      message: deliveryMessage(job),
       storage_path: storagePath,
       duration: Math.round(duration * 10) / 10,
       size_bytes: size,
       finished_at: new Date().toISOString(),
     })
     log(`Job ${short} fertig (${duration.toFixed(1)} s, ${(size / MB).toFixed(1)} MB) ⏱ ${((performance.now() - tJob) / 1000).toFixed(0)} s gesamt`)
+    if (job.mgIssues?.length || job.qaIssues?.length) log(`  Meldung an den Kunden: ${deliveryMessage(job)}`)
   } finally {
     await report.close()
     for (const t of temps) await rm(t, { force: true, recursive: true }).catch(() => undefined)
   }
+}
+
+/**
+ * The QA gate on the finished Just Cut (ported from video-quality, owner 2026-11-24 "manchmal wird es schwarz, flackert"):
+ * single bad frames are replaced by the frame before them and the file is checked again. What is still wrong is
+ * written to the log and to the delivery message (job.qaIssues), never hidden.
+ */
+async function qaDeliver(job, file, { temps, short }) {
+  const scenes = job.qaScenes ?? []
+  const gate = (f) => qaGate(f, { scenes, zoom: job.zoomPlan ?? null, log })
+  let r = await gate(file).catch((e) => (log(`  QA nicht gelaufen: ${String(e.message).slice(0, 160)}`), null))
+  if (!r) { (job.qaIssues ??= []).push('Qualitätsprüfung lief nicht'); return file }
+  if (!r.ok && (r.flashes.length || r.odd.length || r.black.length)) {
+    for (const t of [...r.flashes.map((f) => f.t), ...r.odd.map((f) => f.t), ...r.black.map((b) => b.start)]) log(`  QA-Stelle ${t.toFixed(2)} s: ${scenes.filter((x) => t >= x.start - 0.3 && t <= x.end + 0.3).map((x) => `Grafik ${x.start}-${x.end}`).join(', ') || 'keine Grafik (Schnitt oder Kamera)'}`)
+    const fixed = await repairFrames(file, path.join(TMP, `${short}-qa.mp4`), r).catch((e) => (log(`  QA-Reparatur fehlgeschlagen: ${e.message}`), null))
+    if (fixed) {
+      temps.push(fixed)
+      file = fixed
+      r = await gate(fixed)
+      if (r.ok) log('  QA: einzelne Bilder ersetzt, jetzt bestanden')
+    }
+  }
+  if (!r.ok) (job.qaIssues ??= []).push(...r.reasons)
+  return file
 }
 
 /** Face boxes per photo (normalised, worker/tools/face_boxes.py) so the slide text sits off the face; [] each when unreadable. */

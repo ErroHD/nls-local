@@ -522,8 +522,32 @@ export function refPunches({ sentences, inserts = [], trans = [], closeAt = null
   return out
 }
 
+/**
+ * The track as touching, non-overlapping segments in time order: a gap would make the summed zoom 0 (an endless crop)
+ * and an overlap would add two zooms up (a 2x crop for a frame). A gap holds the value before it, an overlap is cut at
+ * the later segment's start.
+ */
+export function seamlessTrack(track = []) {
+  const segs = [...track].filter((g) => g && g.b > g.a).sort((x, y) => x.a - y.a)
+  const out = []
+  for (const g of segs) {
+    const prev = out.at(-1)
+    if (prev && g.a < prev.b) prev.b = g.a
+    if (prev && prev.b <= prev.a) out.pop()
+    const last = out.at(-1)
+    if (last && g.a > last.b) out.push({ a: last.b, b: g.a, z0: last.z1, z1: last.z1, ax0: last.ax1, ax1: last.ax1, ay0: last.ay1, ay1: last.ay1, ease: 'sine.inOut' })
+    out.push({ ...g })
+  }
+  if (out.length && out[0].a > 0) out.unshift({ a: 0, b: out[0].a, z0: out[0].z0, z1: out[0].z0, ax0: out[0].ax0, ax1: out[0].ax0, ay0: out[0].ay0, ay1: out[0].ay0, ease: 'sine.inOut' })
+  return out
+}
+
+/** ffmpeg expression: a <= t < b (exactly one of two touching windows holds at their shared edge). */
+export const halfOpen = (t, a, b) => `gte(${t},${n4(a)})*lt(${t},${n4(b)})`
+
 /** perspective corner expressions for the zooms on the person (source coordinates, sub-pixel). */
-export function refZoomExpr({ fps, landings = [], closeAt = null, base = 1.03, open = 'out', punches = [], frames = [], track = [] }) {
+export function refZoomExpr({ fps, landings = [], closeAt = null, base = 1.03, open = 'out', punches = [], frames = [], track: track0 = [] }) {
+  const track = seamlessTrack(track0)
   const T = `st(0,(in-1)/${fps})`
   const t = 'ld(0)'
   const io2 = (u) => `if(lt(${u},0.5),2*${u}*${u},1-2*(1-${u})*(1-${u}))`
@@ -531,7 +555,9 @@ export function refZoomExpr({ fps, landings = [], closeAt = null, base = 1.03, o
   // open: 'out' = reference (116.7 % -> 100 % over 56.5 frames, power2.inOut); 'snap' = 122 % -> 100 % in 0.6 s
   // (expo-like out); 'double' = 120 % -> 106 % in 0.35 s, a beat, then -> 100 % in 0.3 s
   let O
-  if (open === 'blurin') O = `(1+0.06*(1-clip(${t}/0.1,0,1)))`
+  // 'blur': the blur-in only, no scale (rule 29, Benya 2026-11-25 "er zoomt zu krass")
+  if (open === 'blur' || open === 'none') O = '1'
+  else if (open === 'blurin') O = `(1+0.06*(1-clip(${t}/0.1,0,1)))`
   else if (open === 'snap') O = `(1+0.22*pow(1-clip(${t}/0.6,0,1),4))`
   else if (open === 'double') O = `if(lt(${t},0.35),1.06+0.14*pow(1-${t}/0.35,3),if(lt(${t},0.9),1.06,if(lt(${t},1.2),1+0.06*pow(1-(${t}-0.9)/0.3,3),1)))`
   else O = `(1+0.167*(1-${io2(`clip(${t}/1.883,0,1)`)}))`
@@ -558,11 +584,14 @@ export function refZoomExpr({ fps, landings = [], closeAt = null, base = 1.03, o
     C = `if(between(${t},${n4(a)},${n4(a + d1)}),1.486-0.511*sin(PI/2*${u1}),if(between(${t},${n4(a + d1)},${n4(a + d1 + d2)}),0.975+0.025*sqrt(1-pow(1-${u2},2)),1))`
   }
   // reframing (Joseph): a framing per window, +push over the window
-  const F = frames.map((f) => `if(between(${t},${n4(f.a)},${n4(f.b - 0.0001)}),${n4(f.z)}*(1+${n4(f.ramp ?? 0)}*(1-pow(2,-10*clip((${t}-${n4(f.a)})/0.6,0,1))))*(1+${n4(f.push ?? 0)}*(${t}-${n4(f.a)})/${n4(Math.max(0.01, f.b - f.a))}),1)`)
-  const FX = frames.map((f) => `if(between(${t},${n4(f.a)},${n4(f.b - 0.0001)}),${n4(f.ax - 0.5)},0)`)
-  const FY = frames.map((f) => `if(between(${t},${n4(f.a)},${n4(f.b - 0.0001)}),${n4(f.ay - 0.5)},0)`)
-  // the smooth track: one segment active at any time; value = v0 + (v1 - v0) * ease(u)
-  const seg = (k) => track.map((g) => { const u = `clip((${t}-${n4(g.a)})/${n4(g.b - g.a)},0,1)`; return `if(between(${t},${n4(g.a)},${n4(g.b - 0.00001)}),${n4(g[k + '0'])}+${n4(g[k + '1'] - g[k + '0'])}*${(EASES[g.ease] ?? EASES['sine.inOut'])(u)},0)` }).join('+')
+  const F = frames.map((f) => `if(${halfOpen(t, f.a, f.b)},${n4(f.z)}*(1+${n4(f.ramp ?? 0)}*(1-pow(2,-10*clip((${t}-${n4(f.a)})/0.6,0,1))))*(1+${n4(f.push ?? 0)}*(${t}-${n4(f.a)})/${n4(Math.max(0.01, f.b - f.a))}),1)`)
+  const FX = frames.map((f) => `if(${halfOpen(t, f.a, f.b)},${n4(f.ax - 0.5)},0)`)
+  const FY = frames.map((f) => `if(${halfOpen(t, f.a, f.b)},${n4(f.ay - 0.5)},0)`)
+  // the smooth track: one segment active at any time; value = v0 + (v1 - v0) * ease(u). Each segment is half open,
+  // [a, b): between(t, a, b - 0.00001) printed with 4 decimals was between(t, a, b), so on a frame that falls exactly on
+  // a segment edge (2.00 s, 63.80 s ...) two segments were active, their zooms added up (about 2.2x) and one frame showed
+  // a huge crop of the picture: the single-frame flashes of the cloud Just Cut (2026-11-28)
+  const seg = (k) => track.map((g) => { const u = `clip((${t}-${n4(g.a)})/${n4(g.b - g.a)},0,1)`; return `if(${halfOpen(t, g.a, g.b)},${n4(g[k + '0'])}+${n4(g[k + '1'] - g[k + '0'])}*${(EASES[g.ease] ?? EASES['sine.inOut'])(u)},0)` }).join('+')
   if (track.length) {
     F.push(`(${seg('z')})`)
     FX.push(`(${seg('ax')})-0.5`)
@@ -628,15 +657,16 @@ export function refPostFilter({ fps = 30, burns = [], trans = null, closeAt = nu
     for (const [k, sg] of Object.entries(SIG)) if (c + Number(k) >= 0) parts.push(`gblur=sigma=${sg}:enable='${at(c + Number(k))}'`)
   }
   if (blurIn) [12, 6, 2].forEach((sg, n) => parts.push(`gblur=sigma=${sg}:enable='${at(n)}'`))
-  parts.push(`tpad=stop_mode=add:stop_duration=${n4(8 / fps)}:color=black`)
-  return parts.join(',')
+  // no black frames at the end any more (owner 2026-11-24: "manchmal wird es schwarz"; the QA gate finds black); null
+  // keeps the chain valid
+  return parts.length ? parts.join(',') : 'null'
 }
 
 export async function refPost({ video, out, fps = 30, burns, trans, closeAt, blurs = [], blurIn = false }) {
   const vf = refPostFilter({ fps, burns, trans, closeAt, blurs, blurIn })
   const vfFile = out.replace(/\.mp4$/, '-vf.txt')
   writeFileSync(vfFile, vf)
-  await execFileP('ffmpeg', ['-v', 'error', '-y', '-i', video, '-/vf', vfFile, '-af', `apad=pad_dur=${n4(8 / fps)}`, ...midEncode('medium', 16), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { maxBuffer: 64 * 1024 * 1024 })
+  await execFileP('ffmpeg', ['-v', 'error', '-y', '-i', video, '-/vf', vfFile, ...midEncode('medium', 16), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { maxBuffer: 64 * 1024 * 1024 })
   return out
 }
 

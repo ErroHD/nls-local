@@ -9,6 +9,14 @@
 # Idempotent und fortsetzbar. Speichert keine Zugangsdaten. Keine Anmeldung nötig (öffentliches Repo).
 # Läuft mit dem bash 3.2 von macOS (keine assoziativen Arrays).
 set -u
+# Nur als Datei starten: aus einer Pipe ("curl … | bash") würden Programme, die das Skript startet, den Rest des Skripts
+# von der Standardeingabe lesen (Cloud-Test 28.11.). Der Ein-Zeiler dafür ist install/get.sh.
+if [ ! -f "${BASH_SOURCE[0]:-}" ]; then
+  echo "Bitte so starten: bash install/macos.sh (oder der Ein-Zeiler mit install/get.sh)" >&2
+  exit 2
+fi
+# kein Terminal (Agent, Hintergrund): Kindprozesse lesen nichts Unerwartetes von der Standardeingabe
+[ -t 0 ] || exec </dev/null
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/ffcheck.sh

@@ -7,11 +7,13 @@ import { viaCmd } from './cmdline.mjs'
 import { themeScene } from './mgtheme.mjs'
 import { sceneSource } from './mgdesign.mjs'
 import { execFile } from 'node:child_process'
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { cpuBudget, midEncode } from './cpu.mjs'
+import { calmCameraScript, calmVars } from './zoom.mjs'
 
 const execFileP = promisify(execFile)
 const r2 = (x) => Math.round(x * 100) / 100
@@ -422,8 +424,51 @@ export function boostAccent(hex) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;')
 
+// ------------------------------------------------------------------ nothing from the network at render time
+// Cloud Just Cut 2026-11-28 (Claude Code cloud session, Ubuntu 24.04 as root): HyperFrames failed on every video with
+// "sub_timeline_script_failure: A sub-composition timeline script failed to load (https://cdn.jsdelivr.net/npm/gsap@3.15.0
+// ...)": the cloud network does not reach cdn.jsdelivr.net, HyperFrames' own CDN interception does not cover the
+// sub-compositions, and the worker skipped the graphics without a word. Reproduced on Linux with jsdelivr blocked; with
+// GSAP served from the render folder it renders. Fonts the same way: a family the page does not declare is fetched by
+// HyperFrames from Google Fonts at compile time (blocked there too: Oswald, JetBrains Mono ... fell back to DejaVu).
+export const GSAP_CDN = 'https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js'
+export const GSAP_LOCAL = 'vendor/gsap.min.js'
+/** GSAP 3.15.0 as HyperFrames vendors it: the gsap package if installed, else HyperFrames' own copy in the npx cache. */
+export function findGsap({ roots = [path.join(process.env.LOCALAPPDATA ?? '', 'npm-cache', '_npx'), path.join(process.env.npm_config_cache ?? path.join(os.homedir(), '.npm'), '_npx'), path.join(os.homedir(), '.npm', '_npx')] } = {}) {
+  const own = path.resolve(MOGRAPH, '..', 'node_modules', 'gsap', 'dist', 'gsap.min.js')
+  if (existsSync(own) && JSON.parse(readFileSync(path.resolve(own, '..', '..', 'package.json'), 'utf8')).version === '3.15.0') return own
+  for (const r of roots) {
+    let dirs = []
+    try {
+      dirs = readdirSync(r)
+    } catch {
+      continue
+    }
+    for (const d of dirs) {
+      const f = path.join(r, d, 'node_modules', 'hyperframes', 'dist', 'vendor', 'npm', 'gsap@3.15.0', 'dist', 'gsap.min.js')
+      if (existsSync(f)) return f
+    }
+  }
+  return null
+}
+
+// every family the scenes and themes use (mograph/compositions, lib/mgtheme.mjs FONT_PAIRS), from mograph/assets/fonts
+const FACES = [
+  ['Inter', 'inter-latin-wght-normal', 'normal', '100 900'], ['Inter', 'inter-latin-wght-italic', 'italic', '100 900'],
+  ['Montserrat', 'montserrat-latin-wght-normal', 'normal', '100 900'], ['Montserrat', 'montserrat-latin-wght-italic', 'italic', '100 900'],
+  ['Playfair Display', 'playfair-display-latin-wght-normal', 'normal', '400 900'], ['Playfair Display', 'playfair-display-latin-wght-italic', 'italic', '400 900'],
+  ['Instrument Serif', 'instrument-serif-latin-400-normal', 'normal', '400'], ['Instrument Serif', 'instrument-serif-latin-400-italic', 'italic', '400'],
+  ['Oswald', 'oswald-latin-wght-normal', 'normal', '200 700'],
+  ['JetBrains Mono', 'jetbrains-mono-latin-wght-normal', 'normal', '100 800'], ['JetBrains Mono', 'jetbrains-mono-latin-wght-italic', 'italic', '100 800'],
+  ['League Gothic', 'league-gothic-latin-400-normal', 'normal', '400'],
+]
+/** The @font-face rules of every bundled family (only files that exist in fontDir). */
+export function fontFaceCss(fontDir = path.join(MOGRAPH, 'assets', 'fonts')) {
+  return FACES.filter(([, f]) => existsSync(path.join(fontDir, `${f}.woff2`))).map(([fam, f, style, weight]) => `@font-face { font-family: '${fam}'; src: url('assets/fonts/${f}.woff2') format('woff2'); font-style: ${style}; font-weight: ${weight}; font-display: block; }`).join(' ')
+}
+
 /** index.html of one render: every insert after the other, each as its scene with its values. */
-export function hfIndex(inserts, { width, height, bg = '#0a0b0d' }) {
+export function hfIndex(inserts, { width, height, bg = '#0a0b0d', calm = false, gsap = GSAP_CDN, fonts = '' }) {
   let at = 0
   const hosts = inserts.map((x, i) => {
     const d = r2(x.end - x.start)
@@ -441,8 +486,9 @@ export function hfIndex(inserts, { width, height, bg = '#0a0b0d' }) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=${width}, height=${height}" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
-    <style>* { margin: 0; padding: 0; box-sizing: border-box; } html, body { width: ${width}px; height: ${height}px; overflow: hidden; background: ${bg}; } #main { position: relative; width: 100%; height: 100%; }</style>
+    <script src="${gsap}"></script>
+${calm ? `    <script>${calmCameraScript()}</script>
+` : ''}    <style>${fonts}${fonts ? ' ' : ''}* { margin: 0; padding: 0; box-sizing: border-box; } html, body { width: ${width}px; height: ${height}px; overflow: hidden; background: ${bg}; } #main { position: relative; width: 100%; height: 100%; }</style>
   </head>
   <body>
     <div id="main" data-composition-id="main" data-start="0" data-duration="${r2(at)}" data-width="${width}" data-height="${height}">
@@ -466,8 +512,10 @@ export function cloneScene(src, comp, inst, n) {
 }
 
 /** Renders all inserts in one HyperFrames pass; returns the clip (inserts get .offset into it) or null. */
-export async function renderHf(inserts, { width, height, tmpDir, tag, log = () => {}, alpha = false }) {
-  if (!inserts.length || !existsSync(path.join(MOGRAPH, 'compositions'))) return null
+export async function renderHf(inserts, { width, height, tmpDir, tag, log = () => {}, alpha = false, calm = true }) {
+  if (!inserts.length) return null
+  // the scene kit missing is an error, never a quiet video without graphics
+  if (!existsSync(path.join(MOGRAPH, 'compositions'))) throw new Error(`Grafik-Szenen fehlen (${path.join(MOGRAPH, 'compositions')})`)
   const w = width % 2 ? width + 1 : width
   const h = height % 2 ? height + 1 : height
   const dir = path.join(tmpDir, `${tag}-hf`)
@@ -489,7 +537,21 @@ export async function renderHf(inserts, { width, height, tmpDir, tag, log = () =
   if (existsSync(fontDir)) cpSync(fontDir, path.join(dir, 'assets', 'fonts'), { recursive: true })
   copyFileSync(path.join(MOGRAPH, 'hyperframes.json'), path.join(dir, 'hyperframes.json'))
   copyFileSync(path.join(MOGRAPH, 'meta.json'), path.join(dir, 'meta.json'))
-  const { html, total } = hfIndex(inserts, { width: w, height: h, ...(alpha ? { bg: 'transparent' } : {}) })
+  // the calm camera (rule 29, Benya 2026-11-25 "er zoomt zu krass"): every scene's camera inside the zoom budget
+  if (calm) for (const x of inserts) { x.vars = calmVars(x.vars); x.calm = true }
+  // GSAP and the fonts from the render folder, never from a CDN (blocked in the Claude cloud, see GSAP_LOCAL)
+  let gsapFile = findGsap()
+  if (!gsapFile) {
+    // HyperFrames not in the npx cache yet (first video): fetch it now, it brings its GSAP copy along
+    const [f0, a0, h0] = viaCmd(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['-y', `hyperframes@${HF_VERSION}`, '--version'])
+    await execFileP(f0, a0, { ...h0, cwd: dir, timeout: 10 * 60_000, env: { ...process.env, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_TELEMETRY: '0' } }).catch(() => null)
+    gsapFile = findGsap()
+  }
+  if (gsapFile) {
+    mkdirSync(path.join(dir, 'vendor'), { recursive: true })
+    copyFileSync(gsapFile, path.join(dir, GSAP_LOCAL))
+  } else log('  WARNUNG: keine lokale GSAP-Kopie gefunden, die Grafik-Seite lädt sie aus dem Netz (cdn.jsdelivr.net)')
+  const { html, total } = hfIndex(inserts, { width: w, height: h, calm, gsap: gsapFile ? GSAP_LOCAL : GSAP_CDN, fonts: fontFaceCss(), ...(alpha ? { bg: 'transparent' } : {}) })
   writeFileSync(path.join(dir, 'index.html'), html)
   const out = path.join(dir, alpha ? 'hf.mov' : 'hf.mp4')
   const t0 = performance.now()
@@ -498,11 +560,25 @@ export async function renderHf(inserts, { width, height, tmpDir, tag, log = () =
   // npx is a .cmd on Windows: through cmd.exe with quoted arguments (no shell option: DEP0190, and an output path with a
   // space in the user name broke the joined command line)
   const [file, args, how] = viaCmd(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['-y', `hyperframes@${HF_VERSION}`, 'render', '-q', 'high', ...workers, ...(alpha ? ['--format', 'mov'] : []), '-o', out])
-  await execFileP(file, args, { ...how, cwd: dir, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000, env: { ...process.env, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_TELEMETRY: '0' } })
+  try {
+    await execFileP(file, args, { ...how, cwd: dir, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000, env: { ...process.env, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_TELEMETRY: '0' } })
+  } catch (e) {
+    // the reason is in HyperFrames' own output, not in "Command failed: npx ..."
+    const said = [e.stderr, e.stdout].map((x) => String(x ?? '')).join('\n').split(/\r?\n/).map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trim()).filter(Boolean)
+    const why = said.filter((l) => /error|fail|cannot|could not|not found|timeout|refused|sandbox|ERR_/i.test(l)).slice(-4).join(' | ') || said.slice(-4).join(' | ')
+    throw new Error(`HyperFrames-Render fehlgeschlagen${e.killed ? ' (Zeitlimit)' : ''}: ${why || e.message}`.slice(0, 600))
+  }
   if (!existsSync(out)) throw new Error('HyperFrames hat keine Datei geschrieben')
   log(`  HyperFrames: ${inserts.length} Grafik(en), ${total} s ⏱ ${((performance.now() - t0) / 1000).toFixed(1)} s`)
   return out
 }
+
+/**
+ * The part of one scene in the rendered pass, one frame in from both of its edges (the frame at an edge belongs to the
+ * neighbouring scene or the page's background: single-frame flashes at every scene cut, QA 2026-11-24), padded with its
+ * last frame so it still covers its whole window.
+ */
+export const edgeTrim = (offset, d) => `trim=start=${r2(offset + 1 / 30)}:end=${r2(offset + d - 1 / 30)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${r2(2 / 30)}`
 
 /** ffmpeg filter that lays every insert full frame over the video at its time. */
 /** The speaker window of the split scene (must match compositions/splitword.html: 4vw / 46vw x 25.9vw; portrait 8vw, 8vh, 84vw x 40vh). */
@@ -513,7 +589,7 @@ export function splitRect(width, height, side = 'left') {
   return { x: Math.round((side === 'right' ? 0.5 : 0.04) * width), y: Math.round(0.5 * height - 0.1295 * width), w, h }
 }
 
-export function hfOverlayFilter(inserts, { width, height, hard = false, maskInput = 2 }) {
+export function hfOverlayFilter(inserts, { width, height, hard = false, maskInput = 2, fly: fly0 = 0 }) {
   const n = inserts.length
   const splits = inserts.map((x, i) => [x, i]).filter(([x]) => x.comp === 'splitword')
   const parts = [`[1:v]scale=${width}:${height},setsar=1,split=${n}${inserts.map((_, i) => `[h${i}]`).join('')}`]
@@ -528,7 +604,7 @@ export function hfOverlayFilter(inserts, { width, height, hard = false, maskInpu
     const d = r2(x.end - x.start)
     // alpha fades at both ends (the zoom-through of the scene shows the video through it)
     // reference edit 16.39.52: a hard cut in (under the film-burn flash) and a hard cut out (into the landing zoom)
-    const fades = hard ? '' : `,fade=t=in:st=0:d=0.18:alpha=1,fade=t=out:st=${r2(Math.max(0, d - 0.2))}:d=0.2:alpha=1`
+    const fades = hard ? '' : `,fade=t=in:st=0:d=0.18:alpha=1,fade=t=out:st=${r2(Math.max(0, d - 2 / 30 - 0.2))}:d=0.2:alpha=1`
     if (x.comp === 'splitword') {
       // split screen: the speaker, cropped into the rounded window, slides in from his side in 0.3 s (power3.out)
       const R = splitRect(width, height, x.vars?.side)
@@ -542,9 +618,13 @@ export function hfOverlayFilter(inserts, { width, height, hard = false, maskInpu
       parts.push(`[h${i}]trim=start=${x.offset}:end=${r2(x.offset + d)},setpts=PTS-STARTPTS[hb${i}]`)
       parts.push(`[hb${i}][sa${i}]overlay=x='${axis === 'x' ? move : R.x}':y='${axis === 'y' ? move : R.y}':eval=frame:eof_action=pass,format=yuva420p${fades},setpts=PTS+${x.start}/TB[g${i}]`)
     } else {
-      // hard mode (reference looks): the camera keeps flying into the scene, accelerating (1 -> 1.12, power 1.6; 1.3 cropped edge text)
-      const fly = hard ? `,scale=w='trunc(${width}*(1+0.12*pow(t/${d},1.6))/2)*2':h=-2:eval=frame,crop=${width}:${height}` : ''
-      parts.push(`[h${i}]trim=start=${x.offset}:end=${r2(x.offset + d)},setpts=PTS-STARTPTS${fly},format=yuva420p${fades},setpts=PTS+${x.start}/TB[g${i}]`)
+      // no camera flying into the scene any more (Benya 2026-11-25: "er zoomt zu krass", rule 29): the hard mode is a
+      // plain cut in and out, the soft mode a dissolve; `fly` (a scale per second of the scene) only for a proof
+      const fly = fly0 > 0 ? `,scale=w='trunc(${width}*(1+${fly0}*t/${d})/2)*2':h=-2:eval=frame,crop=${width}:${height}` : ''
+      // one frame in from both ends of the segment: the frame at a segment edge was the next scene or the dark index
+      // background (single-frame flashes at every scene cut, QA 2026-11-24). The trimmed segment still covers the whole
+      // window, [start, end]: it starts at `start` and holds its last frame
+      parts.push(`[h${i}]${edgeTrim(x.offset, d)}${fly},format=yuva420p${fades},setpts=PTS+${x.start}/TB[g${i}]`)
     }
     const next = i === n - 1 ? 'vout' : `o${i}`
     parts.push(`[${last}][g${i}]overlay=0:0:enable='between(t,${x.start},${r2(x.start + d - 0.001)})':eof_action=pass[${next}]`)
@@ -575,7 +655,7 @@ export function uiOverlayFilter(inserts, { width, height }) {
     parts.push(`[b${i}]trim=start=${x.start}:end=${r2(x.start + d)},setpts=PTS-STARTPTS,crop=iw:${h0}:0:${y0},colorchannelmixer=rr=0.55:gg=0.55:bb=0.55,format=yuva420p[bl${i}]`)
     parts.push(`[gm${i}]scale=${width}:${h0},format=gray,trim=duration=${d},setpts=PTS-STARTPTS[gg${i}]`)
     parts.push(`[bl${i}][gg${i}]alphamerge,fade=t=in:st=0:d=0.2:alpha=1,fade=t=out:st=${r2(Math.max(0, d - 0.18))}:d=0.18:alpha=1,setpts=PTS+${x.start}/TB[bd${i}]`)
-    parts.push(`[u${i}]trim=start=${x.offset}:end=${r2(x.offset + d)},setpts=PTS-STARTPTS,format=yuva444p,setpts=PTS+${x.start}/TB[uc${i}]`)
+    parts.push(`[u${i}]${edgeTrim(x.offset, d)},format=yuva444p,setpts=PTS+${x.start}/TB[uc${i}]`)
     // the side layout brings its own black gradient: no blur under it
     parts.push(x.comp === 'sidehead' || x.comp === 'jtitle' ? `[${last}]null[m${i}];[bd${i}]nullsink` : `[${last}][bd${i}]overlay=0:${y0}:enable='${en}':eof_action=pass[m${i}]`)
     const next = i === n - 1 ? 'vout' : `o${i}`

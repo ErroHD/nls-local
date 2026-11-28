@@ -12,6 +12,7 @@ import { detectCuts, planVideoFx, verifyCuts } from './videofx.mjs'
 import { probeVideo } from './motion.mjs'
 import { DELTA, ERIK_SOUNDS, gainFor } from './sfx-levels.mjs'
 import { cutFxOptions } from './variety.mjs'
+import { ZOOM_RULE } from './zoom.mjs'
 
 const r3 = (x) => Math.round(x * 1000) / 1000
 const THUMP = `${ERIK_SOUNDS}/cut_hit_punch.wav`
@@ -126,7 +127,7 @@ export function fxEvents(scenes) {
  * Video FX + frosted glass for renderMotion. Call right before it (glassPrepare measures the footage under
  * every plate and writes scene.tone). Returns { baseFilter, finalFilter, extraInputs }.
  */
-export async function storyFilters({ scenes, video, cuts = [], seed = 1, sfx = null, fxScale = 1, cutFx = null, soundKit = null, moves = null, log = () => {} }) {
+export async function storyFilters({ scenes, video, cuts = [], seed = 1, sfx = null, fxScale = 1, cutFx = null, soundKit = null, moves = null, budget = ZOOM_RULE, log = () => {} }) {
   const info = await probeVideo(video)
   // only cuts that really are picture changes get the K2 push from the cut and whips
   // no known cut list (Studio storytelling): the detected picture changes are the cuts
@@ -135,7 +136,7 @@ export async function storyFilters({ scenes, video, cuts = [], seed = 1, sfx = n
   if (cutFx?.name && !cutFx.events?.length) cutFx = { ...cutFxOptions(cutFx.name, cuts), name: cutFx.name }
   const v = await verifyCuts(video, cuts, info.fps).catch(() => null)
   if (v?.log) log(v.log)
-  const fx = planVideoFx({ ...(moves ? { moves } : {}), duration: info.duration, width: info.width, height: info.height, fps: info.fps, seed, cuts, detectedCuts: v?.detected, events: [...fxEvents(scenes), ...(cutFx?.events ?? [])], calm: !cutFx?.glitch, pushScale: moves?.length ? 0 : cutFx?.pushScale ?? fxScale, ...(cutFx?.whipStyle ? { whipStyle: cutFx.whipStyle } : {}) })
+  const fx = planVideoFx({ ...(moves ? { moves } : {}), duration: info.duration, width: info.width, height: info.height, fps: info.fps, seed, cuts, detectedCuts: v?.detected, events: [...fxEvents(scenes), ...(cutFx?.events ?? [])], calm: !cutFx?.glitch, pushScale: moves?.length ? 0 : cutFx?.pushScale ?? fxScale, ...(cutFx?.whipStyle ? { whipStyle: cutFx.whipStyle } : {}), budget })
   if (fx.log) log(fx.log)
   // a whip is a visible camera move: it gets one whoosh (and nothing else of ours within 1 s of it)
   // white flashes get a soft shutter, glitches a dry click (both rare by plan); punches stay silent
@@ -146,6 +147,8 @@ export async function storyFilters({ scenes, video, cuts = [], seed = 1, sfx = n
   // the whips and flashes added here are played by the video's sound kit too
   const out = sfx ? { sfx: applySoundKit(withWhips([...sfx.filter((f) => !extra.some((e) => Math.abs(e.t - f.t) < 0.5)), ...extra], fx.plan?.whips ?? []), soundKit) } : {}
   const hasGlass = scenes.some((s) => GLASS_TYPES.has(s.type))
+  // the camera of this pass for the gate's zoom check (lib/zoom.mjs)
+  out.zoomPlan = { pushes: fx.plan?.pushes ?? [], punches: (fx.plan?.punches ?? []).map((p) => ({ a: p.t, b: p.t + p.rise + p.settle, amp: p.amp, kind: 'punch' })), whips: (fx.plan?.whips ?? []).length }
   if (!hasGlass) return { baseFilter: fx.baseFilter, finalFilter: fx.finalFilter, extraInputs: [], ...out }
   const glass = await glassPrepare(scenes, { video, from: 'vfx', to: 'base' })
   const baseFilter = (k) => {

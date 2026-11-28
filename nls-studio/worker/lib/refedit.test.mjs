@@ -72,11 +72,12 @@ describe('filters and sounds', () => {
     expect(c.x0).toContain('1.486')
     expect(Object.keys(c)).toHaveLength(8)
   })
-  it('post filter: burns, invert, 8 black frames', () => {
+  it('post filter: burns, invert, no black frames at the end (owner 2026-11-24)', () => {
     const f = refPostFilter({ fps: 30, burns: [3.2], closeAt: 18, dur: 26 })
     expect(f).toContain('0xFCF3B7')
     expect(f).toContain('negate=')
-    expect(f).toMatch(/tpad=stop_mode=add:stop_duration=0\.2667/)
+    expect(f).not.toContain('tpad')
+    expect(refPostFilter({ fps: 30 })).toBe('null')
   })
   it('four sounds: riser into the first flash, ticks + ding per count, click into the invert', () => {
     const s = refSfx({ dir: 'X', burns: [3.2], pills: [{ kind: 'count', start: 5.6 }], closeAt: 18 })
