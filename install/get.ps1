@@ -65,4 +65,4 @@ if ($code -ne 0) {
 }
 Set-Location $Dir
 node install\nls.mjs start --open
-Write-Host "`nFertig. NLS Local läuft: http://127.0.0.1:5190   Nächstes Mal: Doppelklick auf 'NLS Studio' auf dem Desktop." -ForegroundColor Green
+Write-Host "`nFertig. NLS Local läuft (die Adresse steht oben).   Nächstes Mal: Doppelklick auf 'NLS Studio' auf dem Desktop." -ForegroundColor Green

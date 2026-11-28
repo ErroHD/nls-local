@@ -11,7 +11,7 @@
       // the accent on its word while rings ripple out of it again and again.
       const k = NK("nroute", { dur: 2.4, min: 2, ly: [56, 54] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, INK60, INK40, INK25, INK10 } = k;
-      const from = k.str("from", "Deutschland"), to = k.str("to", "Dubai"), label = k.str("label", ""), word = k.str("word", "");
+      const from = k.str("from", ""), to = k.str("to", ""), label = k.str("label", ""), word = k.str("word", "");
       const tA = Math.max(0.35, Math.min(DUR - 1.6, k.num("atFrom", 0.4))), tB = Math.max(tA + 0.75, Math.min(DUR - 0.65, k.num("atTo", tA + 1.0)));
       const gx = 0.5 * W, gy = (LAND ? 0.6 : 0.56) * H, GR = (LAND ? 30 : 38) * U;
       const A = LAND ? [0.3 * W, 0.7 * H] : [0.25 * W, 0.645 * H], B = LAND ? [0.7 * W, 0.47 * H] : [0.73 * W, 0.47 * H], C = LAND ? [0.5 * W, 0.2 * H] : [0.47 * W, 0.33 * H];

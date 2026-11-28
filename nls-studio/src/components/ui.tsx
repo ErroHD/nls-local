@@ -269,7 +269,9 @@ export function BottomSheet({ open, onClose, title, children, footer }: { open: 
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={{ y: 40, opacity: 0 }}
+            // 12 px of travel (was 40): with the fast-out curve the controls are within 1 px of their place after
+            // ~200 ms, so a tap right after opening hits the quantity it aimed at (customer test 2026-11-28)
+            initial={{ y: 12, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 24, opacity: 0, transition: { duration: 0.35, ease: EASE_OUT } }}
             transition={{ duration: 0.45, ease: EASE_IN }}

@@ -15,9 +15,14 @@ plant der Worker nach festen Regeln.
 1. Wartende Pläne finden: Ordner `Pläne` im NLS-Ordner (Standard `~/NLS/Pläne`; auf der Seite unter Einstellungen →
    Status steht der genaue Pfad). Jede `*.dump.json` ohne passende `*.plan.json` wartet.
 2. Die Dump-Datei lesen. Sie enthält:
-   - `text`: das ganze Video (Kontext),
-   - `windows`: die Grafik-Fenster `{ i, start, end, before, now, words }`; `now` ist, was in diesem Fenster gesagt wird,
-     `words` sind `[Wort, Sekunde ab Fensterbeginn]`,
+   - `text`: das ganze Video (Kontext), `topic`: das Thema, das der Kunde beim Bestellen eingetragen hat (oder leer;
+     nur Kontext, kein Text fürs Bild, solange es nicht gesagt wird),
+   - `first_window_start`: wann das erste Grafik-Fenster beginnt (Sekunden),
+   - `windows`: die Grafik-Fenster `{ i, start, end, max_end, before, now, words, clauses }`:
+     - `now` ist, was in diesem Fenster gesagt wird, `words` sind `[Wort, Sekunde ab Fensterbeginn]`,
+     - `max_end`: spätestens hier muss die Szene vorbei sein (da beginnt die nächste),
+     - `clauses`: die ganzen Teilsätze, die am Anfang des Fensters beginnen, `{ text, start, end, whole, fits }`
+       (Sekunden im Video; `whole` = endet mit Satzzeichen, `fits` = ist vor `max_end` ausgesprochen),
    - `plan_file`: genau dorthin schreibst du.
 3. Für jedes Fenster eine Szene wählen (Regeln unten) und die Datei **`plan_file`** als JSON schreiben. Erst in eine
    Hilfsdatei schreiben und dann umbenennen ist nicht nötig: der Worker liest nur gültiges JSON und wartet sonst weiter.
@@ -40,20 +45,27 @@ plant der Worker nach festen Regeln.
 | --- | --- | --- |
 | `lstamp` | er räumt mit Annahmen/Fehlern auf („das bringt nichts“, „nicht X“) | `items` 1-3 falsche Annahmen (je 2-5 Wörter), `stamp` Urteil in 1 Wort (FALSCH, NEIN, 0 €), `title` optional |
 | `lcounter` | er nennt eine konkrete Zahl/Summe | `value`, `suffix` (€, Kunden, %), `title` = worum es geht |
-| `lcurve` | Wachstum über Zeit | `value` (Endwert), `suffix`, `items` 2-3 Meilensteine („Monat 1“, „Monat 6“), `title` |
+| `lcurve` | Wachstum über Zeit | `value` (Endwert), `suffix`, `items` 2-3 Meilensteine, so wie gesagt (kurz: sie stehen an der Kurve), sonst leer, `title` |
 | `lbars` | Vergleich vorher/nachher, A gegen B mit Zahlen | `items` genau 2 Labels, `winner` = erster Wert, `value` = zweiter Wert, `suffix` |
 | `lgears` | Ablauf/System aus 2-3 Schritten | `items` = Schritte (1-2 Wörter), `title` |
 | `lorbit` | 3-5 Kanäle/Dinge um eine Mitte | `center` (1 Wort), `items` 3-5 |
-| `jkinetic` | starke Aussage ohne Bildidee | `phrase`: 3-7 Wörter **wörtlich** aus `now` |
+| `jkinetic` | starke Aussage ohne Bildidee | `phrase`: ein ganzer Teilsatz, 3-7 Wörter, **wörtlich und am Stück gesagt**, der am **Anfang** des Fensters beginnt (am besten ein Eintrag aus `clauses` mit `fits: true`) |
 | `none` | nichts Sinnvolles zu zeigen | – |
 
 ## Regeln (vom Kunden abgenommen, docs/FORMATE.md „Just Cut“)
 
-- Nur was gesagt wird: Labels kurz, korrektes Deutsch, nichts erfinden, **keine Zahlen erfinden**. Eine Zahl nur, wenn
-  sie im Fenster gesagt wird.
+- **Nichts erfinden: alles, was im Bild steht, wird gesagt.** Labels kurz, korrektes Deutsch, aus dem Gesagten (Groß-/
+  Kleinschreibung und Satzzeichen darfst du richten). Keine Zahlen erfinden, keine Zusätze („nach 6 Monaten“, „Umsatz“,
+  „Monat 1“), wenn sie nicht gesagt werden. Eine Zahl nur, wenn sie im Fenster gesagt wird. Was du leer lässt, bleibt leer
+  (die Szenen haben keine Ersatz-Texte mehr).
+- **Kinetic-Text vom Anfang des Fensters:** die Szene beginnt mit dem ersten Wort der `phrase` und endet nach dem letzten.
+  Ein Satz vom Ende des Fensters lässt die Bühne vorher leer, einer über `max_end` hinaus wird abgeschnitten. Darum: den
+  Teilsatz nehmen, der am Fensteranfang beginnt (`clauses`), ganz (bis zum Komma/Punkt), und nur wenn `fits: true`.
+  Eine `phrase`, die so nicht am Stück gesagt wird oder nicht passt, lässt der Worker weg (steht im Log: „weggelassen“).
 - Variation: jede Szene höchstens 2× pro Video, `jkinetic` höchstens 3×, nie zwei gleiche direkt nacheinander. Lieber
   `none` als eine Wiederholung oder ein sinnloses Bild.
-- Fenster 0 liegt in den ersten 3 Sekunden: dort immer eine Grafik (nie `none`), am besten die stärkste Zahl oder Aussage.
+- Fenster 0 beginnt bei `first_window_start` (nicht immer in den ersten 3 Sekunden: im Kundentest vom 28.11. bei 4,28 s;
+  davor sieht man den Sprecher). Dort immer eine Grafik (nie `none`), am besten die stärkste Zahl oder Aussage des Fensters.
 - Immer „High-Ticket Sales“, nie nur „Sales“. Zielgruppe arbeitende Leute, nie Schule/Studium.
 - Nichts Scammiges: keine „Beleg“-Grafik, lieber „Kontostand“/„Dashboard“.
 - Die Grafik erscheint auf dem gesprochenen Wort: der Worker setzt die Zeiten selbst, du wählst nur Szene und Texte.
@@ -68,4 +80,5 @@ Dann gelten Start/Ende in Sekunden des Videos (aus `all` im Dump) und die Variab
 ## Prüfen
 
 - Gültiges JSON mit `scenes` als Liste? Jede `i` aus dem Dump höchstens einmal?
+- Jede `phrase` steht wörtlich in `now` des Fensters und beginnt in den ersten ~1,5 s des Fensters? Jedes Label ist gesagt?
 - Die Seite zeigt unter Einstellungen → Status den Auftrag nicht mehr als wartend, sobald der Worker den Plan gelesen hat.

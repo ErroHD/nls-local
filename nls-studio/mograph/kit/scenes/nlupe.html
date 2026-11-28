@@ -13,7 +13,7 @@
       // (a real magnified copy of the sheet), the rim turns accent and a check badge pops. The glass keeps hovering.
       const k = NK("nlupe", { dur: 2.4, min: 1.8, ly: [44, 44] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, DIM, BG, BG2, INK60, INK40, INK25 } = k;
-      const value = Math.max(0, k.num("value", 50000)), suffix = k.str("suffix", "€"), row = k.str("row", "Auszahlung"), title = k.str("title", ""), label = k.str("label", ""), word = k.str("word", "");
+      const value = Math.max(0, k.num("value", 50000)), suffix = k.str("suffix", ""), row = k.str("row", ""), title = k.str("title", ""), label = k.str("label", ""), word = k.str("word", "");
       const dec = Math.min(2, (String(k.V.value ?? "").split(".")[1] || "").length), vtxt = k.fmt(value, dec) + (suffix ? " " + suffix : "");
       const land = Math.max(1.0, Math.min(DUR - 0.6, k.num("landAt", Math.min(1.5, DUR * 0.58))));
       const SW = (LAND ? 78 : 70) * U, RH = (LAND ? 8.4 : 10.5) * U, NR = 5, KEY = 2, head = (LAND ? 9 : 10.5) * U, SH = head + NR * RH + 2 * U;

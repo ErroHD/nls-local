@@ -1,0 +1,83 @@
+<template>
+  <style>
+    #dscards .card { position: absolute; border-radius: calc(var(--u) * 2.2); overflow: hidden; }
+    #dscards .card .bar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--u) * 0.9); }
+  </style>
+  <div id="dscards" data-composition-id="dscards" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dscards-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // STEPS as cards dealt onto a stack (owner 2026-11-28: the same gears in every video): every step is a card that
+      // flies in from below on its spoken time, rotated, and lands on the pile with a big step number and its label; the
+      // newest wears the accent edge, the earlier ones settle back, shrink and fade their print.
+      const K = DK("dscards", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = K.early(V.items, 1); // only the plan's steps, on screen in time
+      const items = raw.slice(0, 3).map((it, i) => { const q = Array.isArray(it) ? it : [it, 0.2 + i * 0.6]; return { text: String(q[0] ?? "").trim(), at: Number(q[1]) }; }).filter((x) => x.text);
+      items.forEach((x, i) => { x.at = Math.max(0.12 + i * 0.3, Math.min(DUR - 0.6, Number.isFinite(x.at) ? x.at : 0.2 + i * 0.6)); if (i && x.at < items[i - 1].at + 0.3) x.at = Math.min(DUR - 0.5, items[i - 1].at + 0.3); });
+      const n = Math.max(1, items.length);
+      const title = String(V.title ?? "").trim(), label = String(V.label ?? "").trim();
+      K.dust(44, false);
+      // the card plate: a step lighter (dark stages) or darker (paper) than the stage; its print measured against it
+      const plate = K.LIGHT ? K.mix(K.INK, K.BG2, 0.05) : K.mix(K.INK, K.BG2, 0.07);
+      const on = (c) => { let k = 0, o = c; while (K.cr(o, plate) < 4.7 && k < 20) { k++; o = K.mix(K.INK, c, k / 20); } return o; };
+      const NUMC = on(K.ACC), LABC = on(K.mix(K.INK, K.BG, 0.62));
+      const cx = 0.5 * W, cy = (LAND ? 0.6 : 0.56) * H, cw = (LAND ? 58 : 74) * U, chh = (LAND ? 30 : 42) * U;
+      // head
+      const yT = (LAND ? 0.08 : 0.15) * H;
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.5, max: 0.7, x: W / 2, y: yT, ay: 0, color: K.LAB }) : null;
+      const tit = title ? K.text(title, "dk-d", { size: LAND ? 6.6 : 8, max: 0.76, lines: 2, x: W / 2, y: () => (lab ? K.box(lab).b + 1.2 * U : yT), ay: 0 }) : null;
+      // the place of the pile, dashed, from frame 0; pagination dots under it
+      const g = K.svg();
+      const slot = K.s("rect", { x: cx - cw / 2, y: cy - chh / 2, width: cw, height: chh, rx: 2.2 * U, fill: "none", stroke: K.INK25, "stroke-width": 0.22, "stroke-dasharray": (0.8 * U).toFixed(1) + " " + (0.9 * U).toFixed(1) }, g);
+      const dots = items.map((_, i) => K.s("circle", { cx: cx + (i - (n - 1) / 2) * 3.4 * U, cy: cy + chh / 2 + 6.5 * U, r: (0.75 * U).toFixed(1), fill: K.BG, stroke: K.INK40, "stroke-width": 0.22 }, g));
+      K.blurIn(slot, 0, { from: 0.7, scale: 1.02, f: 6 });
+      K.blurIn(dots, 2 * F, { from: 0.4, scale: 0.6, stagger: 1.5 });
+      const ROT = [-3.2, 2.4, -1.4], FROM = [-11, 9, -7];
+      const shadow = K.LIGHT ? "0 " + 0.4 * U + "px " + U + "px rgba(40,30,20,0.10), 0 " + 1.6 * U + "px " + 3.2 * U + "px rgba(40,30,20,0.12)" : "0 " + 0.5 * U + "px " + U + "px rgba(0,0,0,0.35), 0 " + 2.2 * U + "px " + 4.4 * U + "px rgba(0,0,0,0.45)";
+      const cards = items.map((it, i) => {
+        const c = K.mk("div", "card");
+        c.id = "dscards-c" + i;
+        c.dataset.plate = plate;
+        c.style.cssText += "left:" + (cx - cw / 2) + "px;top:" + (cy - chh / 2) + "px;width:" + cw + "px;height:" + chh + "px;background:" + plate + ";border:" + (0.22 * U * K.SW).toFixed(1) + "px solid " + K.INK25 + ";box-shadow:" + shadow + ";z-index:" + (10 + i);
+        const bar = K.mk("div", "bar", c);
+        bar.style.background = K.ACC;
+        const ink = K.mk("div", "dk-l", c);
+        const pad = (LAND ? 4.2 : 5.4) * U;
+        const num = K.text(String(i + 1).padStart(2, "0"), "dk-d dk-num", { par: ink, size: LAND ? 13 : 17, max: 0.4, x: pad, y: pad * 0.7, ax: 0, ay: 0, color: NUMC });
+        K.text(String(i + 1).padStart(2, "0") + " / " + String(n).padStart(2, "0"), "dk-b dk-cap dk-num", { par: ink, size: 2.3, max: 0.3, x: cw - pad, y: pad, ax: 1, ay: 0, color: LABC });
+        const rule = K.mk("div", "", ink);
+        rule.style.cssText = "position:absolute;left:" + pad + "px;right:" + pad + "px;height:" + Math.max(1, 0.2 * U * K.SW).toFixed(1) + "px;background:" + K.INK25 + ";transform-origin:0 50%";
+        K.after(() => (rule.style.top = (num.offsetTop + num.offsetHeight + 1.2 * U).toFixed(1) + "px"));
+        K.text(it.text, "dk-d", { par: ink, size: LAND ? 5.4 : 6.8, max: (cw - 2 * pad) / W, lines: 2, x: pad, y: chh - pad * 0.8, ax: 0, ay: 1 });
+        // deal in from below, land rotated on the pile
+        const at = it.at;
+        gsap.set(c, { y: 0.62 * H, rotation: FROM[i], opacity: 0 });
+        tl.fromTo(c, { y: 0.62 * H, rotation: FROM[i], opacity: 1, filter: K.blur(0.9) }, { y: 0, rotation: ROT[i], opacity: 1, filter: "blur(0px)", duration: 11 * F, ease: "back.out(1.25)", immediateRender: false }, Math.max(0, at - 6 * F));
+        tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: 8 * F, ease: "power3.out", immediateRender: false }, at);
+        tl.fromTo(dots[i], { attr: { fill: K.BG } }, { attr: { fill: K.ACC }, duration: 3 * F, immediateRender: false }, at);
+        tl.fromTo(c, { borderColor: K.INK25 }, { borderColor: K.ACC, duration: 3 * F, immediateRender: false }, at);
+        tl.fromTo(bar, { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 6 * F, ease: "power3.out", immediateRender: false }, at);
+        return { c, bar, ink, at };
+      });
+      // a new card on top: the ones below step back (up, smaller), lose the accent and fade their print
+      cards.forEach((cd, i) => cards.slice(i + 1).forEach((nx, j) => {
+        const depth = j + 1;
+        tl.to(cd.c, { y: -depth * 6.5 * U, scale: 1 - 0.055 * depth, duration: 9 * F, ease: "power3.out" }, nx.at);
+        if (depth === 1) {
+          // the print fades as soon as the next card takes off, so two labels never stand on top of each other
+          tl.to(cd.ink, { opacity: 0.28, duration: 3 * F, ease: "power1.out" }, Math.max(0, nx.at - 6 * F));
+          tl.to(cd.c, { borderColor: K.INK25, duration: 5 * F }, nx.at);
+          tl.to(cd.bar, { opacity: 0, duration: 5 * F }, nx.at);
+        }
+      }));
+      if (cards.length) tl.to(slot, { opacity: 0, duration: 6 * F }, cards[0].at + 4 * F);
+      if (lab) K.blurIn(lab, 0, { from: 0.9, blur: 0.6, f: 4 });
+      if (tit) K.blurIn(tit, 0, { from: 0.9, blur: 0.8, y: 1.4 * U, f: 6 });
+      K.dust(4, true);
+      K.done({ key: cards.length ? cards[cards.length - 1].at + 4 * F : 1 });
+    })();
+  </script>
+</template>

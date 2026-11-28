@@ -1,0 +1,95 @@
+<template>
+  <style>
+    #dgrace .bar { position: absolute; transform-origin: 0% 50%; border-radius: 0 calc(var(--u) * 0.6) calc(var(--u) * 0.6) 0; }
+  </style>
+  <div id="dgrace" data-composition-id="dgrace" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dgrace-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // GROWTH as a bar race (owner 2026-11-28: the same curve in every video): lanes, a start and a dashed finish line
+      // stand from the first frame; one bar per milestone, all leave the start together, each pulling up on its spoken
+      // time; the last one, in the accent, runs through to the finish with the value counting inside its head.
+      const K = DK("dgrace", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = K.early(V.points, 1); // only the plan's milestones, on screen in time
+      const pts = raw.slice(0, 3).map((it, i) => { const q = Array.isArray(it) ? it : [it, 0.3 + i * 0.6]; return { text: String(q[0] ?? "").trim(), at: Number(q[1]) }; }).filter((x) => x.text);
+      pts.forEach((x, i) => { x.at = Math.max(0.4 + i * 0.25, Math.min(DUR - 0.9, Number.isFinite(x.at) ? x.at : 0.3 + i * 0.6)); if (i && x.at < pts[i - 1].at + 0.25) x.at = Math.min(DUR - 0.8, pts[i - 1].at + 0.25); });
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "").trim(), word = String(V.word ?? "").trim(), label = String(V.label ?? "").trim();
+      const dec = K.decOf(V.value);
+      const n = Math.max(1, pts.length);
+      const key = Math.min(DUR - 0.45, (pts.length ? pts[n - 1].at : 0.8) + 0.45);
+      K.dust(40, false);
+      const x0 = 0.12 * W, x1 = 0.88 * W, len = x1 - x0;
+      const FR = n === 1 ? [1] : n === 2 ? [0.46, 1] : [0.3, 0.6, 1];
+      const yTop = (LAND ? 0.32 : 0.38) * H, rowH = (LAND ? 0.2 : 0.17) * H;
+      const ry = (k) => yTop + k * rowH;
+      const bh = (k) => (k === n - 1 ? (LAND ? 8.6 : 12) : LAND ? 5.4 : 7.6) * U;
+      // track furniture from frame 0: start line, lanes, dashed finish line with a flag
+      const g = K.svg();
+      const yA = yTop - 3.2 * U, yZ = ry(n - 1) + bh(n - 1) + 3 * U + 4 * U;
+      const furn = [];
+      furn.push(K.s("path", { d: "M" + x0 + " " + yA + " V" + yZ, fill: "none", stroke: K.INK60, "stroke-width": 0.32, "stroke-linecap": "round" }, g));
+      const fin = K.s("path", { d: "M" + x1 + " " + (yA - 2 * U) + " V" + yZ, fill: "none", stroke: K.INK40, "stroke-width": 0.3, "stroke-dasharray": (0.7 * U).toFixed(1) + " " + (0.7 * U).toFixed(1) }, g);
+      furn.push(fin);
+      for (let k = 0; k <= n; k++) { const y = k < n ? ry(k) - 3.6 * U + (k ? 0 : 0) : yZ - 1 * U; if (k) furn.push(K.s("path", { d: "M" + x0 + " " + (ry(k) - 4.2 * U).toFixed(1) + " H" + x1, fill: "none", stroke: K.INK10, "stroke-width": 0.18, "stroke-dasharray": (0.4 * U).toFixed(1) + " " + (0.8 * U).toFixed(1) }, g)); void y; }
+      const flag = K.s("g", {}, K.s("g", { transform: "translate(" + x1 + " " + (yA - 2 * U) + ")" }, g));
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) K.s("rect", { x: (c * 1.2 * U).toFixed(1), y: (r * 1.2 * U).toFixed(1), width: (1.2 * U).toFixed(1), height: (1.2 * U).toFixed(1), fill: (r + c) % 2 ? K.INK60 : "none" }, flag);
+      K.s("rect", { x: 0, y: 0, width: (3.6 * U).toFixed(1), height: (2.4 * U).toFixed(1), fill: "none", stroke: K.INK60, "stroke-width": 0.16 }, flag);
+      furn.push(flag);
+      K.blurIn(furn, 0, { from: 0.8, scale: 1, f: 6, stagger: 0.5 });
+      // the bars and their labels
+      const val = (() => {
+        const sufH = suffix ? '<span style="font-size:0.6em;margin-left:0.14em">' + K.esc(suffix) + "</span>" : "";
+        const e = K.text('<span id="dgrace-v">' + K.fmt(value, dec) + "</span>" + sufH, "dk-d dk-num", { html: true, lock: '<span id="dgrace-v">' + K.fmt(value, dec) + "</span>" + sufH, size: bh(n - 1) / U * 0.62, max: 0.6, x: x1 - 1.8 * U, y: ry(n - 1) + bh(n - 1) / 2, ax: 1, ay: 0.5, color: K.BG });
+        e.dataset.plate = K.ACC;
+        e.style.zIndex = 5;
+        return e;
+      })();
+      const bars = pts.map((p, k) => {
+        const last = k === n - 1;
+        const b = K.mk("div", "bar");
+        b.style.cssText += "left:" + x0 + "px;top:" + ry(k).toFixed(1) + "px;width:" + (len * FR[k]).toFixed(1) + "px;height:" + bh(k).toFixed(1) + "px;background:" + (last ? K.ACC : K.mix(K.INK, K.BG2, K.LIGHT ? 0.28 : 0.34)) + ";" + (last && K.GLOW ? "box-shadow:0 0 " + 2.6 * U + "px " + K.mix(K.ACC, K.BG, 0.3) + ";" : "");
+        const lb = K.text(p.text, "dk-b", { size: LAND ? 3.4 : 4.4, max: 0.6, x: x0 + 1.2 * U, y: ry(k) - 1.1 * U, ax: 0, ay: 1, color: last ? K.ACCT : K.INK });
+        K.blurIn(lb, k * 2 * F, { from: 0.7, blur: 0.5, f: 5, y: 0.8 * U });
+        return { b, lb, last, len: len * FR[k] };
+      });
+      // the race: one clock; every bar leaves the start together and pulls up on its milestone's time
+      const t0 = Math.max(0.15, (pts.length ? pts[0].at : 0.5) - 0.35);
+      const ends = pts.map((p, k) => (k === n - 1 ? key : p.at + 0.12));
+      const ease = (u) => 1 - Math.pow(1 - u, 3);
+      const race = (t) => {
+        bars.forEach((r, k) => {
+          const u = K.c01((t - t0) / Math.max(0.1, ends[k] - t0));
+          const p = r.last ? Math.pow(u, 1.35) : ease(u);
+          r.b.style.transform = "scaleX(" + Math.max(0.001, p).toFixed(4) + ")";
+          if (r.last) {
+            const v = document.getElementById("dgrace-v");
+            if (v) v.textContent = K.fmt(value * p, dec);
+            gsap.set(val, { x: (p - 1) * r.len, opacity: p * r.len > val.offsetWidth + 3.6 * U ? 1 : 0 });
+          }
+        });
+      };
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", immediateRender: false, onUpdate: () => race(clock.t) }, 0);
+      K.after(() => race(clock.t));
+      // milestones light their label as their bar pulls up; the finish flashes on the landing
+      bars.forEach((r, k) => { if (!r.last) K.punch(r.lb, ends[k], 0.06); });
+      tl.fromTo(fin, { attr: { stroke: K.INK40 } }, { attr: { stroke: K.ACC }, duration: 3 * F, immediateRender: false }, key);
+      K.punch(val, key, 0.08);
+      const burst = Array.from({ length: 5 }, (_, j) => { const y = ry(n - 1) + bh(n - 1) / 2 + (j - 2) * 2.2 * U; return K.s("path", { d: "M" + (x1 + 1.2 * U) + " " + y.toFixed(1) + " h" + ((j % 2 ? 2.4 : 3.6) * U).toFixed(1), fill: "none", stroke: K.ACC, "stroke-width": 0.3, "stroke-linecap": "round" }, g); });
+      K.draw(burst, key, 4);
+      tl.to(burst, { strokeDashoffset: -1, duration: 7 * F, ease: "power2.in" }, key + 4 * F);
+      // head: caps label, the word in the italic voice
+      const yT = (LAND ? 0.07 : 0.15) * H;
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.5, max: 0.7, x: x0, y: yT, ax: 0, ay: 0, color: K.LAB }) : null;
+      const wd = word ? K.text(word, "dk-i", { size: LAND ? 6.4 : 7.8, max: 0.76, lines: 2, x: x0, y: () => (lab ? K.box(lab).b + 0.8 * U : yT), ax: 0, ay: 0 }) : null;
+      if (lab) K.blurIn(lab, 0, { from: 0.9, blur: 0.6, f: 4 });
+      if (wd) K.blurIn(wd, 0, { from: 0.9, blur: 0.8, y: 1.4 * U, f: 6 });
+      K.dust(4, true);
+      K.done({ key });
+    })();
+  </script>
+</template>

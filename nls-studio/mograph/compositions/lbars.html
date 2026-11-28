@@ -116,8 +116,8 @@
       let autoWord, autoFact;
       if (up && rv > 0) { const r = wv / rv; autoWord = "Faktor"; autoFact = fmt(r, r >= 10 ? 0 : 1).replace(/,0$/, ""); }
       else if (!up && rv > 0) { autoWord = "minus"; autoFact = fmt(Math.round((1 - wv / rv) * 100), 0) + " %"; }
-      else { autoWord = "jetzt"; autoFact = fmt(wv) + (SUF ? " " + SUF.trim() : ""); }
-      document.getElementById("lb-kick").textContent = String(V.title ?? "Anfragen pro Monat");
+      else { autoWord = ""; autoFact = fmt(wv) + (SUF ? " " + SUF.trim() : ""); }
+      document.getElementById("lb-kick").textContent = String(V.title ?? "") /* only the plan's title (2026-11-28) */;
       const wordEl = document.getElementById("lb-word"), factEl = document.getElementById("lb-fact");
       wordEl.textContent = String(V.word ?? autoWord);
       factEl.textContent = String(V.fact ?? autoFact);

@@ -1,0 +1,127 @@
+<template>
+  <style>
+    #dkdm .bub { position: absolute; left: 0; top: 0; }
+    #dkdm .dot { position: absolute; border-radius: 50%; }
+  </style>
+  <div id="dkdm" data-composition-id="dkdm" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dkdm-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // CALL / COMMENT as a DM thread (owner 2026-11-28: the same comment box in every video): no phone, just the chat. A
+      // header with an avatar, the incoming bubble with the call (title) stands from frame 0; the reply bubble shows typing
+      // dots, then the word types in letter by letter, the bubble grows with it, the sent ticks turn accent and a heart pops.
+      const K = DK("dkdm", { min: 2 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const word = String(V.word ?? "").trim(), title = String(V.title ?? "").trim(); // only what the plan gives
+      const land = Math.min(DUR - 0.6, Math.max(1.4, DUR * 0.6));
+      K.dust(40, false);
+      const IN = K.INK, OUT = K.ACC;
+      const x0 = (LAND ? 0.2 : 0.11) * W, x1 = (LAND ? 0.8 : 0.89) * W;
+      const hy = (LAND ? 0.17 : 0.31) * H;
+      // header: avatar ring with a person, two name bars, an online dot, a hairline under it
+      const g = K.svg();
+      const av = 5.4 * U, ax = x0 + av, ay = hy;
+      const ring = K.s("circle", { cx: ax, cy: ay, r: av, fill: K.BG2, stroke: K.ACC, "stroke-width": 0.4, filter: g.glow }, g);
+      const head = K.s("path", { d: "M" + (ax - 1.5 * U) + " " + (ay - 1.6 * U) + " a" + 1.5 * U + " " + 1.5 * U + " 0 1 0 " + 3 * U + " 0 a" + 1.5 * U + " " + 1.5 * U + " 0 1 0 " + -3 * U + " 0 M" + (ax - 2.8 * U) + " " + (ay + 2.8 * U) + " q" + 2.8 * U + " " + -4.4 * U + " " + 5.6 * U + " 0", fill: "none", stroke: K.INK, "stroke-width": 0.3, "stroke-linecap": "round" }, g);
+      const bar1 = K.s("path", { d: "M" + (x0 + 2 * av + 2.6 * U) + " " + (ay - 1.2 * U) + " h" + 16 * U, stroke: K.INK60, "stroke-width": 1.3, "stroke-linecap": "round", fill: "none" }, g);
+      const bar2 = K.s("path", { d: "M" + (x0 + 2 * av + 2.6 * U) + " " + (ay + 1.6 * U) + " h" + 9 * U, stroke: K.INK25, "stroke-width": 0.9, "stroke-linecap": "round", fill: "none" }, g);
+      const online = K.s("circle", { cx: ax + av * 0.72, cy: ay + av * 0.72, r: 1.1 * U, fill: K.ACC, stroke: K.BG, "stroke-width": 0.35 }, g);
+      const rule = K.s("path", { d: "M" + x0 + " " + (hy + av + 3.2 * U) + " H" + x1, stroke: K.INK25, "stroke-width": 0.16, fill: "none" }, g);
+      // a bubble: a plate behind its text, a tail corner, measured around the text
+      const bubble = (side, txt, cls, size, top) => {
+        const wrap = K.mk("div", "dk-l");
+        wrap.setAttribute("data-plate", side ? OUT : IN);
+        const bg = K.mk("div", "bub", wrap);
+        const pad = [2.6 * U, 1.6 * U];
+        const max = (x1 - x0) * 0.82 / W - (2 * pad[0]) / W;
+        const t = K.text(txt, cls, { par: wrap, words: !side, size, max, lines: side ? 1 : 2, ax: side ? 1 : 0, ay: 0, x: side ? x1 - pad[0] : x0 + pad[0], y: top + pad[1], color: K.BG });
+        const r = 2.8 * U;
+        K.after(() => {
+          const b = K.box(t);
+          Object.assign(bg.style, { left: b.x - pad[0] + "px", top: b.y - pad[1] + "px", width: b.w + 2 * pad[0] + "px", height: b.h + 2 * pad[1] + "px", background: side ? OUT : IN,
+            borderRadius: side ? r + "px " + r + "px " + 0.6 * U + "px " + r + "px" : r + "px " + r + "px " + r + "px " + 0.6 * U + "px", transformOrigin: side ? "100% 100%" : "0% 100%" });
+        });
+        return { wrap, bg, t };
+      };
+      const inTop = hy + av + 7 * U;
+      const inc = bubble(0, title || word, "dk-b", LAND ? 5.6 : 7.2, inTop);
+      const outTop = () => K.box(inc.bg).b + 4 * U;
+      // the reply: the word as letters (typed), dots before it
+      const out = bubble(1, word, "dk-d", LAND ? 10 : 15, inTop + 16 * U);
+      const letters = word.split("").map((ch) => '<span class="dk-w" style="opacity:0">' + K.esc(ch) + "</span>").join("");
+      out.t.innerHTML = letters;
+      K.after(() => { out.t.style.top = outTop() + 1.6 * U + "px"; const b = K.box(out.t); Object.assign(out.bg.style, { top: b.y - 1.6 * U + "px" }); });
+      const dots = [0, 1, 2].map(() => { const d = K.mk("div", "dot", out.wrap); Object.assign(d.style, { width: 1.5 * U + "px", height: 1.5 * U + "px", background: K.BG }); return d; });
+      const ticks = K.s("path", { d: "", fill: "none", stroke: K.INK40, "stroke-width": 0.36, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+      const heart = K.mk("div", "dk-a");
+      const hs = 7.5 * U;
+      Object.assign(heart.style, { width: hs + "px", height: hs + "px", borderRadius: "50%", background: K.BG2, border: (0.3 * U).toFixed(1) + "px solid " + K.INK25 });
+      const hsv = K.s("svg", { width: hs, height: hs, viewBox: "0 0 24 24", style: "position:absolute;left:0;top:0" }, heart);
+      K.s("path", { d: "M12 19 C5 14 4 11 4 9 a4 4 0 0 1 8 -1 a4 4 0 0 1 8 1 c0 2 -1 5 -8 10 Z", fill: K.ACC2, stroke: "none" }, hsv);
+      K.after(() => {
+        const b = K.box(out.bg), r = K.box(out.t).r + 2.6 * U;
+        dots.forEach((d, i) => Object.assign(d.style, { left: r - 14 * U + 4.2 * U + i * 2.3 * U + "px", top: b.cy - 0.75 * U + "px" }));
+        const tx = b.r - 8 * U, ty = b.b + 3 * U, k = 1.5 * U;
+        ticks.setAttribute("d", "M" + tx + " " + ty + " l" + k + " " + k + " l" + 2.2 * k + " " + -2.2 * k + " M" + (tx + 1.6 * k) + " " + (ty + 0.2 * k) + " l" + 0.8 * k + " " + 0.8 * k + " l" + 2.2 * k + " " + -2.2 * k);
+        Object.assign(heart.style, { left: b.x - hs * 0.45 + "px", top: b.b - hs * 0.55 + "px" });
+      });
+      // the input bar under the thread: plus, a pill, the send button that fires on the landing
+      const bar = K.s("rect", { x: x0, y: 0, width: x1 - x0, height: 9 * U, rx: 4.5 * U, fill: K.BG2, stroke: K.INK40, "stroke-width": 0.22 }, g);
+      const plus = K.s("path", { d: "", fill: "none", stroke: K.INK60, "stroke-width": 0.32, "stroke-linecap": "round" }, g);
+      const ghost = K.s("path", { d: "", fill: "none", stroke: K.INK25, "stroke-width": 1, "stroke-linecap": "round" }, g);
+      const send = K.s("circle", { cx: 0, cy: 0, r: 3.4 * U, fill: K.ACC, stroke: "none", filter: g.glow }, g);
+      const arrow = K.s("path", { d: "", fill: "none", stroke: K.BG, "stroke-width": 0.45, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+      K.after(() => {
+        const y = K.box(out.bg).b + (LAND ? 8 : 11) * U, cy = y + 4.5 * U;
+        bar.setAttribute("y", y);
+        plus.setAttribute("d", "M" + (x0 + 4.5 * U) + " " + (cy - 1.6 * U) + " v" + 3.2 * U + " M" + (x0 + 2.9 * U) + " " + cy + " h" + 3.2 * U);
+        ghost.setAttribute("d", "M" + (x0 + 9.5 * U) + " " + cy + " h" + 0.3 * (x1 - x0));
+        send.setAttribute("cx", x1 - 4.5 * U); send.setAttribute("cy", cy);
+        arrow.setAttribute("d", "M" + (x1 - 4.5 * U) + " " + (cy + 1.5 * U) + " v" + -3 * U + " m" + -1.3 * U + " " + 1.3 * U + " l" + 1.3 * U + " " + -1.3 * U + " l" + 1.3 * U + " " + 1.3 * U);
+      });
+      tl.fromTo([bar, plus, ghost, send, arrow], { opacity: 0.6, y: 1.5 * U }, { opacity: 1, y: 0, duration: 8 * F, ease: "power3.out", stagger: 1 * F }, 0);
+      tl.fromTo(send, { attr: { r: 3.4 * U } }, { attr: { r: 4.4 * U }, duration: 3 * F, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, land - 2 * F);
+      // frame 0: header and the incoming bubble already there
+      tl.fromTo([ring, online], { opacity: 0.7 }, { opacity: 1, duration: 6 * F }, 0);
+      K.draw(head, 0, 8);
+      K.draw([bar1, bar2], 1 * F, 8, { stagger: 2 });
+      K.draw(rule, 0, 10, { ease: "power3.out" });
+      tl.fromTo(inc.bg, { scale: 0.92, opacity: 0.85 }, { scale: 1, opacity: 1, duration: 8 * F, ease: "back.out(2)" }, 0);
+      K.blurIn(inc.t.querySelectorAll(".dk-w"), 0, { from: 0.8, stagger: 1.5, blur: 0.4 });
+      // typing: the reply bubble pops small with three bouncing dots, then grows to the left as the letters type in (the
+      // typed part always sits at the bubble's right end, as in a real chat)
+      const tIn = 0.5, tType = Math.max(tIn + 0.45, land - 0.75);
+      const sp = [...out.t.querySelectorAll(".dk-w")];
+      const pad = 2.6 * U, dotsW = 14 * U;
+      let wk = [0], wFull = 1;
+      K.after(() => { const l0 = sp[0].offsetLeft; wk = [0, ...sp.map((e) => e.offsetLeft + e.offsetWidth - l0)]; wFull = wk[wk.length - 1]; });
+      const ty = { n: 0 };
+      const typeUpd = () => {
+        const k = Math.min(sp.length, Math.floor(ty.n + 1e-6));
+        sp.forEach((e, i) => (e.style.opacity = i < k ? 1 : 0));
+        out.t.style.transform = "translateX(" + (wFull - wk[k]).toFixed(1) + "px)";
+        out.bg.style.width = Math.max(dotsW, wk[k] + 2 * pad).toFixed(1) + "px";
+        out.bg.style.left = K.box(out.t).r + pad - Math.max(dotsW, wk[k] + 2 * pad) + "px";
+      };
+      K.after(typeUpd);
+      tl.fromTo(ty, { n: 0 }, { n: 0, duration: 0.01, immediateRender: false, onUpdate: typeUpd }, 0);
+      tl.fromTo(out.bg, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 8 * F, ease: "back.out(2.2)" }, tIn);
+      const step = Math.min(0.12, (land - 0.12 - tType) / Math.max(1, sp.length));
+      tl.fromTo(ty, { n: 0 }, { n: sp.length, duration: sp.length * step, ease: "steps(" + sp.length + ")", immediateRender: false, onUpdate: typeUpd }, tType);
+      dots.forEach((d, i) => {
+        tl.fromTo(d, { opacity: 0 }, { opacity: 1, duration: 2 * F }, tIn + 4 * F);
+        tl.fromTo(d, { y: 0 }, { y: -0.9 * U, duration: 5 * F, yoyo: true, repeat: Math.max(1, Math.floor((tType - tIn - 0.3) / (10 * F)) * 2 - 1), ease: "sine.inOut", immediateRender: false }, tIn + 6 * F + i * 3 * F);
+        tl.to(d, { opacity: 0, duration: 2 * F }, tType);
+      });
+      // sent: ticks draw and turn accent, the heart pops on the bubble
+      K.draw(ticks, land, 6);
+      tl.to(ticks, { stroke: K.ACC, duration: 3 * F }, land + 6 * F);
+      K.punch(out.bg, land, 0.05);
+      tl.fromTo(heart, { scale: 0, rotation: -25 }, { scale: 1, rotation: 0, duration: 9 * F, ease: "back.out(3)" }, Math.min(DUR - 0.45, land + 0.22));
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

@@ -68,9 +68,10 @@
       Object.entries({ bg: BG, bg2: BG2, ink: INK, dim: DIM, acc: ACC, acc2: ACC2, ink60: INK60, ink25: INK25, ink10: INK10 }).forEach(([k, v]) => root.style.setProperty("--" + k, v));
       root.style.setProperty("--ly", LAND ? "63%" : "48%");
       const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 10000;
-      const suffix = String(V.suffix ?? "€");
-      const label = String(V.label ?? "Deine");
-      const word = String(V.word ?? "ersten");
+      // only what the plan gives (2026-11-28: no invented default texts)
+      const suffix = String(V.suffix ?? "");
+      const label = String(V.label ?? "");
+      const word = String(V.word ?? "");
       const sub = String(V.sub ?? "");
       const max = Number(V.max) > 0 ? Number(V.max) : value || 1;
       const frac = Math.max(0, Math.min(1, value / max));

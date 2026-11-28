@@ -237,8 +237,8 @@
       const k = NK("nkalender", { dur: 2.4, min: 1.8, ly: [60, 52] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, BG2, INK60, INK25 } = k;
       const days = Math.max(2, Math.min(100, Math.round(k.num("days", 30))));
-      const unit = k.str("unit", "Tage"), label = k.str("label", ""), word = k.str("word", ""), mark = k.str("mark", "check") === "cross" ? "cross" : "check";
-      const value = k.num("value", null), suffix = k.str("suffix", "€"), hasV = value != null && value > 0;
+      const unit = k.str("unit", ""), label = k.str("label", ""), word = k.str("word", ""), mark = k.str("mark", "check") === "cross" ? "cross" : "check";
+      const value = k.num("value", null), suffix = k.str("suffix", ""), hasV = value != null && value > 0;
       const dec = Math.min(2, (String(k.V.value ?? "").split(".")[1] || "").length);
       const land = Math.max(0.95, Math.min(DUR - (hasV ? 0.9 : 0.55), k.num("landAt", Math.min(1.45, DUR * 0.52))));
       const vAt = Math.max(land + 0.2, Math.min(DUR - 0.45, k.num("valueAt", land + 0.4)));

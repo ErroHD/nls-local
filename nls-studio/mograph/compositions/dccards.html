@@ -1,0 +1,89 @@
+<template>
+  <style>
+    #dccards .card { position: absolute; transform-style: preserve-3d; }
+    #dccards .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+    #dccards .back { transform: rotateY(180deg); }
+  </style>
+  <div id="dccards" data-composition-id="dccards" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dccards-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // COMPARISON as versus cards (owner 2026-11-28: the same bars in every video): two cards lie face down (solid backs
+      // with a line pattern) from frame 0, flip over one after the other, both values count on their faces; on the landing
+      // the winner card lifts with an accent border and a check badge, the loser sinks back.
+      const K = DK("dccards", { min: 2 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = [...(Array.isArray(V.items) ? V.items : []), ["", 0], ["", 0]]; // only the plan's two sides
+      const items = raw.slice(0, 2).map((x) => [String(x[0] ?? "").trim(), Number(x[1]) || 0]);
+      const win = Number(V.winner) === 0 ? 0 : 1, lose = 1 - win;
+      const suffix = String(V.suffix ?? "").trim(), title = String(V.title ?? V.word ?? "").trim();
+      const land = Math.min(DUR - 0.75, Math.max(1.2, DUR * 0.48));
+      const onPlate = (c, p) => { let k = 0, out = c; while (K.cr(out, p) < 4.7 && k < 20) { k++; out = K.mix(K.INK, c, k / 20); } return out; };
+      const CARD = K.mix(K.INK, K.BG2, K.LIGHT ? 0.1 : 0.08), BACK = K.LIGHT ? K.INK : K.mix(K.INK, K.BG2, 0.9);
+      K.dust(44, false);
+      K.bp.style.perspective = (2.2 * Math.max(W, H)).toFixed(0) + "px";
+      const cw = (LAND ? 0.27 : 0.37) * W, ch = (LAND ? 0.6 : 0.3) * H, gap = (LAND ? 0.07 : 0.08) * W;
+      const cy = (LAND ? 0.56 : 0.52) * H;
+      const cards = items.map((it, i) => {
+        const x = W / 2 + (i === 0 ? -gap / 2 - cw : gap / 2), y = cy - ch / 2;
+        const c = K.mk("div", "card");
+        Object.assign(c.style, { left: x + "px", top: y + "px", width: cw + "px", height: ch + "px", transformOrigin: "50% 50%" });
+        const r = (1.6 * U).toFixed(1) + "px";
+        const front = K.mk("div", "face", c), back = K.mk("div", "face back", c);
+        front.setAttribute("data-plate", CARD);
+        Object.assign(front.style, { background: CARD, borderRadius: r, border: (0.22 * U * K.SW).toFixed(1) + "px solid " + K.INK25 });
+        // layered shadow, lit from straight above
+        const sh = "0 " + (0.3 * U).toFixed(1) + "px " + (0.5 * U).toFixed(1) + "px rgba(0,0,0,0.22), 0 " + (1.6 * U).toFixed(1) + "px " + (3 * U).toFixed(1) + "px rgba(0,0,0," + (K.LIGHT ? 0.2 : 0.45) + ")";
+        front.style.boxShadow = sh;
+        back.style.boxShadow = sh;
+        front.style.overflow = back.style.overflow = "visible";
+        // the back: solid, a diagonal line pattern and a centred ring (decorative)
+        Object.assign(back.style, { background: BACK, borderRadius: r, backgroundImage: "repeating-linear-gradient(45deg, transparent 0 " + (1.4 * U).toFixed(1) + "px, " + K.mix(K.BG, BACK, 0.22) + " " + (1.4 * U).toFixed(1) + "px " + (1.7 * U).toFixed(1) + "px)" });
+        const ring = K.mk("div", "dk-a", back);
+        Object.assign(ring.style, { left: cw / 2 - 7 * U + "px", top: ch / 2 - 7 * U + "px", width: 14 * U + "px", height: 14 * U + "px", borderRadius: "50%", border: (0.5 * U).toFixed(1) + "px solid " + K.ACC, background: BACK });
+        // the face: tracked label at the top, a rule, the value big in the middle
+        const lab = K.text(it[0] || " ", "dk-b dk-cap", { par: front, size: 2.6, max: (cw * 0.68) / W, lines: 2, x: cw / 2, y: ch * 0.2, color: onPlate(i === win ? K.ACCT : K.LAB, CARD) });
+        lab.style.lineHeight = "1.25";
+        const rule = K.mk("div", "dk-a", front);
+        Object.assign(rule.style, { left: cw * 0.2 + "px", top: ch * 0.34 + "px", width: cw * 0.6 + "px", height: Math.max(1, 0.18 * U * K.SW) + "px", background: K.INK25 });
+        const fin = K.fmt(it[1], K.decOf(it[1])) + (suffix ? " " + suffix : "");
+        const val = K.text(K.fmt(0) + (suffix ? " " + suffix : ""), "dk-d dk-num", { par: front, size: LAND ? 8 : 9.5, max: (cw * 0.68) / W, lock: fin, x: cw / 2, y: ch * 0.58, color: onPlate(K.INK, CARD) });
+        return { c, front, back, lab, val, rule };
+      });
+      // the winner's check badge at its top corner
+      const wc = cards[win], bs = 7 * U;
+      const badge = K.mk("div", "dk-a", wc.c);
+      Object.assign(badge.style, { left: cw - bs * 0.7 + "px", top: -bs * 0.3 + "px", width: bs + "px", height: bs + "px", borderRadius: "50%", background: K.ACC, transform: "translateZ(1px)", boxShadow: K.GLOW ? "0 0 " + 2.4 * U + "px " + K.ACC : "none" });
+      const bsv = K.s("svg", { width: bs, height: bs, viewBox: "0 0 10 10", style: "position:absolute;left:0;top:0" }, badge);
+      const tick = K.s("path", { d: "M2.6 5.2 L4.4 7 L7.6 3.3", fill: "none", stroke: K.BG, "stroke-width": 0.1, "stroke-linecap": "round", "stroke-linejoin": "round" }, bsv);
+      tick.setAttribute("stroke-width", "1.1");
+      // VS between the cards
+      const vs = K.text("vs", "dk-i", { size: 4.4, max: 0.1, x: W / 2, y: cy, color: K.INK });
+      let title0 = null;
+      if (title) title0 = K.text(title, "dk-b dk-cap", { size: 2.8, max: 0.7, x: W / 2, y: cy - ch / 2 - (LAND ? 6 : 7) * U, color: K.LAB });
+      // frame 0: both cards face down; then they flip, A first
+      const flipAt = [0.12, 0.38];
+      cards.forEach((c, i) => {
+        tl.fromTo(c.c, { rotationY: -180, y: 2 * U, rotationZ: i ? 3 : -3 }, { rotationY: 0, y: 0, rotationZ: 0, duration: 14 * F, ease: "back.out(1.4)" }, flipAt[i]);
+        K.blurIn(c.lab, flipAt[i] + 7 * F, { y: 1 * U, f: 4 });
+        tl.fromTo(c.rule, { scaleX: 0 }, { scaleX: 1, duration: 8 * F, ease: "power3.out" }, flipAt[i] + 8 * F);
+        const cnt = { v: 0 }, dec = K.decOf(items[i][1]), end = i === win ? land : land - 0.25;
+        tl.fromTo(cnt, { v: 0 }, { v: items[i][1], duration: end - flipAt[i] - 0.3, ease: "expo.out", immediateRender: false, onUpdate: () => (c.val.textContent = K.fmt(cnt.v, dec) + (suffix ? " " + suffix : "")) }, flipAt[i] + 0.3);
+      });
+      K.blurIn(vs, 0.3, { scale: 1.6, f: 5 });
+      if (title0) K.rise(title0, 1 * F);
+      // landing: winner lifts, accent border, badge pops; the loser sinks back
+      tl.to(wc.c, { scale: 1.06, y: -1.2 * U, duration: 10 * F, ease: "back.out(2.2)" }, land);
+      tl.to(wc.front, { borderColor: K.ACC, boxShadow: (K.GLOW ? "0 0 " + 3 * U + "px " + K.mix(K.ACC, K.BG, 0.5) : "0 0 0 rgba(0,0,0,0)") + ", 0 " + 1.8 * U + "px " + 3.4 * U + "px rgba(0,0,0," + (K.LIGHT ? 0.22 : 0.5) + ")", duration: 4 * F }, land);
+      tl.to(cards[lose].c, { scale: 0.95, y: 1 * U, duration: 10 * F, ease: "power2.out" }, land - 0.15);
+      tl.to(cards[lose].val, { color: onPlate(K.LAB, CARD), duration: 6 * F }, land - 0.15);
+      tl.fromTo(badge, { scale: 0, rotation: -40 }, { scale: 1, rotation: 0, duration: 9 * F, ease: "back.out(3)" }, land + 3 * F);
+      K.draw(tick, land + 7 * F, 6);
+      K.punch(wc.val, land, 0.1);
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

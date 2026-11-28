@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useReducedMotion } from "motion/react"
-import { AlertTriangle, Clock3, Download, MoonStar, Play, PowerOff, RotateCcw, Trash2 } from "lucide-react"
+import { AlertTriangle, Clock3, Download, MoonStar, PenLine, Play, PowerOff, RotateCcw, Trash2 } from "lucide-react"
 import { useData } from "@/lib/data"
 import { FORMAT_INFO, formatLabel } from "@/lib/formats"
 import { berlinClock } from "@/lib/day"
 import { useDayStatus } from "@/lib/useDay"
-import { clock, etas, type Eta } from "@/lib/eta"
+import { clock, etas, type Eta, type Timings } from "@/lib/eta"
+import { useLocalTimings } from "@/lib/useTimings"
 import { LOCAL, store } from "@/lib/store"
 import type { VideoJob } from "@/lib/types"
 import { Empty, PageHead, fmtDate } from "@/components/ui"
@@ -30,7 +31,8 @@ export function Videos() {
     const queue = running.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
     return { queue, waiting: queue.filter((j) => j.status === "wartet"), done: jobs.filter((j) => j.status === "fertig"), failed: jobs.filter((j) => j.status === "fehler").slice(0, 5) }
   }, [jobs])
-  const eta = useEta(queue, done)
+  const timings = useLocalTimings(done.length)
+  const eta = useEta(queue, done, timings)
 
   return (
     <div>
@@ -69,19 +71,24 @@ const WorkCard = memo(function WorkCard({ job, index, eta, night = false, place 
   const [busy, setBusy] = useState(false)
   const failed = job.status === "fehler"
   const live = job.status === "laeuft"
+  // NLS Local: the worker holds the video until Claude Code has written its plan (its own state, no clock: when the plan
+  // comes is up to the customer's Claude session)
+  const planWait = live && job.plan?.state === "wartet"
   const label = formatLabel(job.format)
-  const state = failed ? "fail" : live ? "live" : night ? "night" : "wait"
-  const said = failed ? `fehlgeschlagen: ${job.message || "ohne Grund"}` : live ? `${job.progress} Prozent` : night ? "heute Nacht" : `wartet, Platz ${place}`
+  const state = failed ? "fail" : planWait ? "plan" : live ? "live" : night ? "night" : "wait"
+  const said = failed ? `fehlgeschlagen: ${job.message || "ohne Grund"}` : planWait ? "wartet auf Plan von Claude" : live ? `${job.progress} Prozent` : night ? "heute Nacht" : `wartet, Platz ${place}`
 
   return (
     <li className={`rise cv-card flex flex-col gap-2 ${job.orientation === "landscape" ? "col-span-2" : ""}`} style={delay(index)}>
       <div className={`video-tile grid ${job.orientation === "landscape" ? "aspect-video" : "aspect-[9/16]"} place-items-center ${failed ? "ring-1 ring-alert/60" : ""}`}>
-        <img src={`/previews/${job.format}.jpg`} alt="" aria-hidden width={270} height={480} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <img src={`/previews/${job.format}.jpg`} alt="" aria-hidden width={270} height={480} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" onError={hideBroken} />
         <span aria-hidden className="shade" />
         <Ring className="rounded-full bg-ground/80" value={failed ? 100 : live ? job.progress : 0} size={76} stroke={6} tone={failed ? "alert" : "accent"} live={live} label={`${label}: ${said}`}>
           <Fade k={state}>
             {failed ? (
               <AlertTriangle size={22} aria-hidden className="text-alert-text" />
+            ) : planWait ? (
+              <PenLine size={22} aria-hidden className="text-accent" />
             ) : live ? (
               <span className="font-mono text-lg text-ink-000" data-tabular>{job.progress}%</span>
             ) : night ? (
@@ -121,22 +128,27 @@ const WorkCard = memo(function WorkCard({ job, index, eta, night = false, place 
       </div>
       <p className="flex items-baseline justify-between gap-2 px-0.5">
         <span className="truncate text-sm font-semibold text-ink-100">{label}</span>
-        {eta && !failed && <span className="shrink-0 font-mono text-micro text-ink-300" data-tabular aria-label={`fertig gegen ${clock(eta.at)} Uhr`}>~{clock(eta.at)}</span>}
+        {eta && !failed && !eta.waitingPlan && <span className="shrink-0 font-mono text-micro text-ink-300" data-tabular aria-label={`fertig gegen ${clock(eta.at)} Uhr`}>~{clock(eta.at)}</span>}
       </p>
       {failed && <p className="-mt-1 line-clamp-2 px-0.5 text-micro text-alert-text" title={job.message}>{job.message || "Fehlgeschlagen"}</p>}
       {/* NLS Local: what the worker is doing, and when it waits for a plan from Claude Code, where */}
-      {LOCAL && live && job.message && <p className="-mt-1 line-clamp-2 px-0.5 text-micro text-ink-300" title={job.plan?.state === "wartet" ? job.plan.dump : job.message}>{job.message}</p>}
+      {LOCAL && live && (planWait ? <p className="-mt-1 line-clamp-2 px-0.5 text-micro text-accent" title={job.plan?.dump}>wartet auf Plan von Claude</p> : job.message && <p className="-mt-1 line-clamp-2 px-0.5 text-micro text-ink-300" title={job.message}>{job.message}</p>)}
     </li>
   )
 })
 
-function useEta(running: VideoJob[], done: VideoJob[]) {
+function useEta(running: VideoJob[], done: VideoJob[], timings: Timings | null) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(t)
   }, [])
-  return useMemo(() => etas(running, done, now), [running, done, now])
+  return useMemo(() => etas(running, done, now, timings), [running, done, now, timings])
+}
+
+/** A preview that is not there (the public repo ships no Just Cut preview: it shows a real person) leaves no broken image. */
+const hideBroken = (e: { currentTarget: HTMLImageElement }) => {
+  e.currentTarget.style.visibility = "hidden"
 }
 
 /** If nothing has moved for a while, the render PC is most likely off. Icon and a few words. */
@@ -281,7 +293,7 @@ const VideoCard = memo(function VideoCard({ job, still, file, playing, index, on
           />
         ) : (
           <>
-            <img src={img} alt={slideshow ? `${label} vom ${date}, erste Slide` : ""} aria-hidden={slideshow ? undefined : true} width={270} height={480} loading="lazy" decoding="async" className={`size-full object-cover ${still ? "" : "opacity-40"}`} />
+            <img src={img} alt={slideshow ? `${label} vom ${date}, erste Slide` : ""} aria-hidden={slideshow ? undefined : true} width={270} height={480} loading="lazy" decoding="async" className={`size-full object-cover ${still ? "" : "opacity-40"}`} onError={hideBroken} />
             {!slideshow && (
               <button type="button" className="play-hit" disabled={!file} aria-label={`${label} vom ${date} abspielen`} onClick={() => onPlay(job.id, "tap")}>
                 <span className="play-badge">
@@ -298,15 +310,27 @@ const VideoCard = memo(function VideoCard({ job, still, file, playing, index, on
           <span className="block truncate text-sm font-semibold text-ink-100">{label}</span>
           <span className="block truncate font-mono text-label text-ink-300" data-tabular>{date}</span>
           {/* NLS Local ships no third-party sounds: viral videos come silent, slideshows without audio */}
-          {LOCAL && (job.format === "viral" || job.format === "slideshow") && <span className="block text-label text-pretty text-ink-300">Sound in TikTok beim Posten hinzufügen</span>}
+          {LOCAL && job.format === "viral" && <span className="block text-label text-pretty text-ink-300">Sound in TikTok beim Posten hinzufügen</span>}
+          {slideshow && <span className="block text-label text-pretty text-ink-300">Bilder zum Hochladen in TikTok</span>}
         </span>
-        <button type="button" className="btn press size-11 px-0" aria-label={`${label} vom ${date} herunterladen${FORMAT_INFO[job.format]?.zip ? " (ZIP)" : ""}`} onClick={() => onDownload(job)}>
+        <button type="button" className="btn press size-11 px-0" aria-label={slideshow ? `${label} vom ${date}: Bilder als ZIP herunterladen` : `${label} vom ${date} herunterladen${FORMAT_INFO[job.format]?.zip ? " (ZIP)" : ""}`} onClick={() => onDownload(job)}>
           <Download size={17} aria-hidden />
         </button>
-        <button type="button" className="btn-quiet press size-11 px-0 text-alert-text" aria-label={`${label} vom ${date} löschen`} onClick={() => confirm("Video löschen?") && void deleteJob(job)}>
+        <button type="button" className="btn-quiet press size-11 px-0 text-alert-text" aria-label={`${label} vom ${date} löschen`} onClick={() => confirm(slideshow ? "Slideshow löschen?" : "Video löschen?") && void deleteJob(job)}>
           <Trash2 size={16} aria-hidden />
         </button>
       </div>
+      {slideshow && (
+        <details className="-mt-1 px-0.5 text-label text-pretty text-ink-300">
+          <summary className="cursor-pointer text-ink-100">So postest du sie</summary>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+            <li>ZIP herunterladen und entpacken (01.png, 02.png …).</li>
+            <li>In TikTok auf + tippen, „Foto“ wählen und die Bilder der Reihe nach auswählen.</li>
+            <li>Den Text aus caption.txt als Beschreibung einfügen.</li>
+            <li>Sound in TikTok beim Posten hinzufügen.</li>
+          </ol>
+        </details>
+      )}
     </li>
   )
 })

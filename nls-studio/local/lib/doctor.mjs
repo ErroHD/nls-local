@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statfsSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { viaCmd } from '../../worker/lib/cmdline.mjs'
 import { ERIK_ROOT, findPython, readSettings, REPO, SITE_DIR, STUDIO_APP, TIKTOK_STUDIO, WORKER_DIR } from './config.mjs'
 
 const run = promisify(execFile)
@@ -20,9 +21,9 @@ function count(dir, re) {
   }
 }
 
-async function tool(cmd, args, timeout = 20_000, shell = false) {
+async function tool(cmd, args, timeout = 20_000, extra = {}) {
   try {
-    const { stdout, stderr } = await run(cmd, args, { timeout, windowsHide: true, maxBuffer: 8 * 1024 * 1024, shell })
+    const { stdout, stderr } = await run(cmd, args, { timeout, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...extra })
     return { ok: true, out: `${stdout}${stderr}` }
   } catch (e) {
     return { ok: false, out: String(e?.stdout ?? '') + String(e?.stderr ?? e?.message ?? '') }
@@ -73,7 +74,9 @@ export async function doctor(L, { slow = true } = {}) {
   }
   if (slow) {
     // HyperFrames (3D/line scenes of Just Cut) comes through npx: offline it only works once it is in the npm cache
-    const hf = await tool(isWin ? 'npx.cmd' : 'npx', ['--offline', '-y', 'hyperframes@0.8.225', '--version'], 90_000, isWin).catch(() => ({ ok: false }))
+    // npx.cmd through cmd.exe, no shell option (Node's DEP0190 warning in the middle of the check)
+    const [npx, npxArgs, how] = viaCmd(isWin ? 'npx.cmd' : 'npx', ['--offline', '-y', 'hyperframes@0.8.225', '--version'])
+    const hf = await tool(npx, npxArgs, 90_000, how).catch(() => ({ ok: false }))
     add('hyperframes', hf.ok, 'HyperFrames (Grafik-Szenen) bereit', 'einmal mit Internet: "npx -y hyperframes@0.8.225 --version" (lädt das Werkzeug und seinen Browser)', 'warnung')
   }
 

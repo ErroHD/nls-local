@@ -239,7 +239,7 @@
       // ping and lands on the spoken sum. The bell keeps swinging.
       const k = NK("nnotif", { dur: 3, min: 2, ly: [56, 52] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, INK60, INK40, INK25 } = k;
-      const title = k.str("title", "Neuer Verkauf"), suffix = k.str("suffix", "€"), label = k.str("label", ""), word = k.str("word", "");
+      const title = k.str("title", ""), suffix = k.str("suffix", ""), label = k.str("label", ""), word = k.str("word", "");
       let items = (Array.isArray(k.V.items) ? k.V.items : []).filter((x) => Array.isArray(x)).slice(0, 5).map((x) => [String(x[0] ?? title).trim() || title, x[1] != null && x[1] !== "" && isFinite(Number(x[1])) ? Number(x[1]) : null, x[2]]);
       if (items.length < 2) { const c = Math.max(2, Math.min(5, Math.round(k.num("count", 3)))), a = k.num("amount", null); items = Array.from({ length: c }, () => [title, a, null]); }
       const n = items.length, total = k.num("total", null), hasT = total != null && total > 0;

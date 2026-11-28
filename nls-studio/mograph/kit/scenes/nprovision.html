@@ -11,8 +11,8 @@
       // its amount counts under a bracket. The hatching keeps running.
       const k = NK("nprovision", { dur: 2.8, min: 2.2, ly: [56, 52] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, INK60, INK40, INK25 } = k;
-      const deal = Math.max(1, k.num("deal", 5000)), share = Math.max(0, Math.min(deal, k.num("share", 1000))), percent = k.num("percent", null), suffix = k.str("suffix", "€");
-      const dealLabel = k.str("dealLabel", "Deal"), shareLabel = k.str("shareLabel", "Deine Provision"), label = k.str("label", ""), word = k.str("word", "");
+      const deal = Math.max(1, k.num("deal", 5000)), share = Math.max(0, Math.min(deal, k.num("share", 1000))), percent = k.num("percent", null), suffix = k.str("suffix", "");
+      const dealLabel = k.str("dealLabel", ""), shareLabel = k.str("shareLabel", ""), label = k.str("label", ""), word = k.str("word", "");
       const decOf = (n) => Math.min(2, (String(k.V[n] ?? "").split(".")[1] || "").length), dD = decOf("deal"), dS = decOf("share");
       const tD = Math.max(0.7, Math.min(DUR - 1.6, k.num("atDeal", 0.95))), tS = Math.max(tD + 0.6, Math.min(DUR - 0.7, k.num("atShare", tD + 0.95)));
       const BW = (LAND ? 112 : 72) * U, BH = (LAND ? 11.5 : 11.5) * U, cx = W / 2, by = (LAND ? 0.54 : 0.5) * H, x0 = cx - BW / 2, x1 = x0 + BW, rad = 1.6 * U;

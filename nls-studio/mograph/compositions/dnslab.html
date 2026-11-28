@@ -1,0 +1,77 @@
+<template>
+  <style>
+    #dnslab .bar { position: absolute; border-radius: 999px; }
+    #dnslab .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transform-origin: 0 50%; }
+  </style>
+  <div id="dnslab" data-composition-id="dnslab" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dnslab-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // NUMBER as a slab (owner 2026-11-28: the same dial in every video): the number stands as one heavy block of type
+      // across the frame, left-aligned on a margin, counting up; under it a thick track fills with the accent in step with
+      // the count and a cursor rides its front edge; on the landing the bar flashes and the percent ticks light up.
+      const K = DK("dnslab", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "€").trim(), label = String(V.label ?? "").trim(), word = String(V.word ?? "").trim(), sub = String(V.sub ?? "").trim();
+      const land = Math.min(DUR - 0.6, Math.max(1.0, Number(V.landAt ?? 1.5)));
+      const dec = K.decOf(V.value);
+      const inl = suffix.length > 0 && suffix.length <= 2;
+      const x0 = 0.12 * W, x1 = 0.88 * W, cy = (LAND ? 0.52 : 0.52) * H;
+      K.dust(40, false);
+      // the slab: the final width is measured with the landed number (lock), then counted from zero
+      const fin = K.esc(K.fmt(value, dec)) + (inl ? '<span style="color:var(--acct);font-size:0.62em;margin-left:0.06em">' + K.esc(suffix) + "</span>" : "");
+      const num = K.text('<span id="dnslab-v">' + K.fmt(0, dec) + "</span>" + (inl ? '<span style="color:var(--acct);font-size:0.62em;margin-left:0.06em">' + K.esc(suffix) + "</span>" : ""), "dk-d dk-num", { html: true, lock: fin, size: LAND ? 24 : 30, max: 0.76, x: x0, ax: 0, y: cy, ay: 1 });
+      num.style.letterSpacing = "-0.035em";
+      // serif faces draw their glyph boxes taller than the line: the label clears the taller one
+      const over = () => { const sp = num.firstChild; return sp && sp.offsetHeight ? Math.max(0, (sp.offsetHeight - num.offsetHeight) / 2) : 0; };
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.6, max: 0.72, x: x0, ax: 0, y: () => K.box(num).y - over() - 3 * U, ay: 1, color: K.LAB }) : null;
+      const wd = word ? K.text(word, "dk-i", { size: 6.4, max: 0.72, x: x0, ax: 0, y: () => K.box(num).y - over() - (lab ? 7.5 * U : 2.5 * U), ay: 1 }) : null;
+      // the track and its fill, the ticks under it
+      const by = () => cy + 4.2 * U, bh = (LAND ? 2.6 : 3.4) * U;
+      const bar = K.mk("div", "bar");
+      bar.style.cssText += "background:" + K.INK10 + ";box-shadow:inset 0 0 0 " + Math.max(1, 0.18 * U * K.SW).toFixed(1) + "px " + K.INK25 + ";";
+      const fill = K.mk("div", "fill", bar);
+      fill.style.background = "linear-gradient(90deg," + K.mix(K.ACC, K.BG, 0.55) + "," + K.ACC + ")";
+      if (K.GLOW) fill.style.boxShadow = "0 0 " + (1.6 * U).toFixed(1) + "px " + K.mix(K.ACC, K.BG, 0.6);
+      const g = K.svg(null, 2);
+      const ticks = Array.from({ length: 11 }, (_, k) => K.s("path", { fill: "none", stroke: k % 5 ? K.INK25 : K.INK60, "stroke-width": k % 5 ? 0.2 : 0.3, "stroke-linecap": "round" }, g));
+      const cursor = K.s("path", { fill: "none", stroke: K.INK, "stroke-width": 0.42, "stroke-linecap": "round", filter: g.glow }, g);
+      const pct = ["0", "50", "100"].map((t) => K.text(t + " %", "dk-b dk-num", { size: 2.2, max: 0.2, x: 0, y: 0, color: K.LAB }));
+      const sufL = !inl && suffix ? K.text(suffix, "dk-b dk-cap", { size: 3.2, max: 0.7, x: x1, ax: 1, y: () => by() + bh + 8.4 * U, ay: 0, color: K.ACCT }) : null;
+      const sb = sub ? K.text(sub, "dk-b", { size: 3, max: 0.72, x: x0, ax: 0, y: () => by() + bh + 8.4 * U + (sufL ? 5.5 * U : 0), ay: 0, color: K.LAB }) : null;
+      const prog = { p: 0 };
+      const place = () => {
+        const p = prog.p, xe = x0 + (x1 - x0) * p, y = by();
+        cursor.setAttribute("d", "M" + xe.toFixed(1) + " " + (y - 1.4 * U).toFixed(1) + " V" + (y + bh + 1.4 * U).toFixed(1));
+      };
+      K.after(() => {
+        const y = by();
+        bar.style.cssText += "left:" + x0 + "px;top:" + y + "px;width:" + (x1 - x0) + "px;height:" + bh + "px;";
+        ticks.forEach((t, k) => { const x = x0 + ((x1 - x0) * k) / 10; t.setAttribute("d", "M" + x.toFixed(1) + " " + (y + bh + 1.2 * U) + " v" + ((k % 5 ? 1.2 : 2.4) * U).toFixed(1)); });
+        pct.forEach((e, k) => { e.style.left = x0 + ((x1 - x0) * k) / 2 - e.offsetWidth * (k / 2) + "px"; e.style.top = y + bh + 4.2 * U + "px"; });
+        place();
+      });
+      // frame 0: the slab is there in outline weight, the track already drawn; then the count drives number and fill
+      tl.fromTo(num, { opacity: 0.4, x: -1.5 * U }, { opacity: 1, x: 0, duration: 7 * F, ease: "power3.out" }, 0);
+      if (lab) K.rise(lab, 1 * F);
+      if (wd) K.blurIn(wd, 3 * F, { y: 2 * U, scale: 1.04 });
+      tl.fromTo(bar, { scaleX: 0.3, opacity: 0.5, transformOrigin: "0% 50%" }, { scaleX: 1, opacity: 1, duration: 9 * F, ease: "power3.out" }, 0);
+      K.draw(ticks, 5 * F, 3, { stagger: 0.6 });
+      K.blurIn(pct, 8 * F, { stagger: 2, y: 1 * U });
+      const c0 = Math.min(0.45, land - 0.6);
+      tl.fromTo(prog, { p: 0 }, { p: 1, duration: land - c0, ease: "expo.out", immediateRender: false, onUpdate: () => { num.querySelector("#dnslab-v").textContent = K.fmt(value * prog.p, dec); gsap.set(fill, { scaleX: prog.p }); place(); } }, c0);
+      gsap.set(fill, { scaleX: 0, width: "100%" });
+      tl.set(fill, { scaleX: 0 }, 0);
+      K.punch(num, land, 0.04);
+      tl.fromTo(fill, { filter: "brightness(1)" }, { filter: "brightness(1.5)", duration: 3 * F, yoyo: true, repeat: 1, ease: "sine.inOut", immediateRender: false }, land);
+      tl.fromTo(ticks, { stroke: K.INK25 }, { stroke: K.ACC, duration: 3 * F, stagger: 0.5 * F, ease: "none", immediateRender: false }, land);
+      if (sufL) K.blurIn(sufL, land, { y: 1.5 * U });
+      if (sb) K.blurIn(sb, Math.min(DUR - 0.45, land + 0.2), { y: 1.5 * U });
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

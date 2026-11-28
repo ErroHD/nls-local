@@ -1,0 +1,97 @@
+<template>
+  <style>
+    #dgstairs .blk { position: absolute; transform-origin: 50% 100%; }
+    #dgstairs .blk i { position: absolute; left: 0; right: 0; top: 0; }
+  </style>
+  <div id="dgstairs" data-composition-id="dgstairs" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dgstairs-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // GROWTH as a staircase (owner 2026-11-28: the same curve in every video): a dashed stair silhouette waits from the
+      // first frame, every milestone is a block that grows up out of the baseline on its spoken time, a marker hops from
+      // step to step, and the value counts up to land on the top step, which lights in the accent.
+      const K = DK("dgstairs", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = K.early(V.points, 1); // only the plan's milestones, on screen in time
+      const pts = raw.slice(0, 3).map((it, i) => { const q = Array.isArray(it) ? it : [it, 0.3 + i * 0.6]; return { text: String(q[0] ?? "").trim(), at: Number(q[1]) }; }).filter((x) => x.text);
+      pts.forEach((x, i) => { x.at = Math.max(0.15 + i * 0.25, Math.min(DUR - 0.9, Number.isFinite(x.at) ? x.at : 0.3 + i * 0.6)); if (i && x.at < pts[i - 1].at + 0.25) x.at = Math.min(DUR - 0.8, pts[i - 1].at + 0.25); });
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "").trim(), word = String(V.word ?? "").trim(), label = String(V.label ?? "").trim();
+      const dec = K.decOf(V.value);
+      const key = Math.min(DUR - 0.5, (pts.length ? pts[pts.length - 1].at : 0.6) + 0.45);
+      K.dust(44, false);
+      const m = pts.length + 1, x0 = 0.12 * W, x1 = 0.88 * W, gap = 0.9 * U, bw = (x1 - x0 - gap * (m - 1)) / m;
+      const yB = (LAND ? 0.82 : 0.76) * H, stepH = ((LAND ? 0.38 : 0.36) * H) / m;
+      const bx = (k) => x0 + k * (bw + gap), top = (k) => yB - (k + 1) * stepH;
+      // head: caps label, the word in the italic voice
+      const yT = (LAND ? 0.08 : 0.15) * H;
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.5, max: 0.7, x: x0, y: yT, ax: 0, ay: 0, color: K.LAB }) : null;
+      const wd = word ? K.text(word, "dk-i", { size: LAND ? 6.4 : 7.8, max: 0.76, lines: 2, x: x0, y: () => (lab ? K.box(lab).b + 0.8 * U : yT), ax: 0, ay: 0 }) : null;
+      // the value over the top step, right-aligned, measured at its final width
+      const fin = K.fmt(value, dec);
+      const sufH = suffix ? '<span style="color:var(--acct);font-size:0.56em;margin-left:0.14em">' + K.esc(suffix) + "</span>" : "";
+      const val = K.text('<span id="dgstairs-v">' + fin + "</span>" + sufH, "dk-d dk-num", { html: true, lock: '<span id="dgstairs-v">' + fin + "</span>" + sufH, size: LAND ? 13 : 15, max: 0.72, x: 0.85 * W, y: top(m - 1) - 2.6 * U, ax: 1, ay: 1 });
+      // stage furniture from frame 0: the baseline and the dashed silhouette of the stairs
+      const g = K.svg();
+      let sil = "M" + x0 + " " + yB;
+      for (let k = 0; k < m; k++) sil += " V" + top(k).toFixed(1) + " H" + (bx(k) + bw).toFixed(1);
+      sil += " V" + yB;
+      const ghost = K.s("path", { d: sil, fill: "none", stroke: K.INK25, "stroke-width": 0.22, "stroke-dasharray": (0.6 * U).toFixed(1) + " " + (0.9 * U).toFixed(1), "stroke-linejoin": "round" }, g);
+      const base = K.s("path", { d: "M" + (x0 - 2 * U) + " " + yB + " H" + (x1 + 2 * U), fill: "none", stroke: K.INK60, "stroke-width": 0.3, "stroke-linecap": "round" }, g);
+      K.blurIn(ghost, 0, { from: 0.8, scale: 1, f: 6 });
+      gsap.set(base, { attr: { pathLength: 1 }, strokeDasharray: "1 1" });
+      tl.fromTo(base, { strokeDashoffset: 0.5 }, { strokeDashoffset: 0, duration: 12 * F, ease: "power3.out" }, 0);
+      const hatch = "repeating-linear-gradient(135deg," + K.INK10 + " 0 " + (0.35 * U).toFixed(1) + "px,transparent " + (0.35 * U).toFixed(1) + "px " + (1.3 * U).toFixed(1) + "px)";
+      const times = [...pts.map((p) => p.at), key];
+      const blocks = times.map((at, k) => {
+        const last = k === m - 1;
+        const b = K.mk("div", "blk");
+        b.style.cssText += "left:" + bx(k).toFixed(1) + "px;top:" + top(k).toFixed(1) + "px;width:" + bw.toFixed(1) + "px;height:" + ((k + 1) * stepH).toFixed(1) + "px;" +
+          (last ? "background:" + K.ACC + ";" + (K.GLOW ? "box-shadow:0 0 " + 3 * U + "px " + K.mix(K.ACC, K.BG, 0.35) + ";" : "") : "background:" + hatch + "," + K.mix(K.INK, K.BG2, 0.05) + ";");
+        const edge = K.mk("i", "", b);
+        edge.style.cssText += "height:" + Math.max(1.5, 0.34 * U * K.SW).toFixed(1) + "px;background:" + (last ? K.mix(K.INK, K.ACC, 0.35) : K.INK60);
+        tl.fromTo(b, { scaleY: 0, opacity: 1 }, { scaleY: 1, duration: 9 * F, ease: "back.out(1.6)", immediateRender: true }, Math.max(0, at - 3 * F));
+        tl.fromTo(b, { filter: K.blur(0.6) }, { filter: "blur(0px)", duration: 6 * F, ease: "power2.out", immediateRender: false }, Math.max(0, at - 3 * F));
+        // milestone label under its step
+        const lb = k < pts.length ? K.text(pts[k].text, "dk-b", { size: LAND ? 3 : 3.4, max: (bw * 0.96) / W, lines: 2, x: bx(k) + bw / 2, y: yB + 2.2 * U, ay: 0, color: K.LAB }) : null;
+        if (lb) { K.blurIn(lb, at, { y: 1.2 * U, f: 5 }); tl.to(lb, { color: K.INK, duration: 3 * F }, at); if (k < pts.length - 1) tl.to(lb, { color: K.LAB, duration: 5 * F }, times[k + 1]); }
+        return b;
+      });
+      // the marker hops onto each new step
+      const mk = K.s("g", {}, g);
+      K.s("circle", { r: (2.2 * U).toFixed(1), fill: "none", stroke: K.ACC, "stroke-width": 0.3, opacity: 0.6 }, mk);
+      K.s("circle", { r: (1.1 * U).toFixed(1), fill: K.LIGHT ? K.INK : K.INK, stroke: K.ACC, "stroke-width": 0.3 }, mk);
+      const mx = (k) => bx(k) + bw / 2, my = (k) => top(k) - 2.6 * U;
+      gsap.set(mk, { x: mx(0), y: yB - 2.6 * U, opacity: 0 });
+      times.forEach((at, k) => {
+        if (k === m - 1) return; // the value sits on the top step
+        const t0 = at + 3 * F;
+        if (k === 0) { tl.fromTo(mk, { x: mx(0), y: my(0) - 4 * U, opacity: 0 }, { y: my(0), opacity: 1, duration: 6 * F, ease: "bounce.out", immediateRender: false }, t0); return; }
+        tl.to(mk, { x: mx(k), duration: 7 * F, ease: "power1.inOut" }, t0);
+        tl.to(mk, { y: Math.min(my(k), my(k - 1)) - 5 * U, duration: 3.5 * F, ease: "power2.out" }, t0);
+        tl.to(mk, { y: my(k), duration: 3.5 * F, ease: "power2.in" }, t0 + 3.5 * F);
+      });
+      tl.to(mk, { opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 4 * F, ease: "power2.in" }, key - 2 * F);
+      // the count climbs with the steps and lands on the top step
+      // the value element is re-made by every layout pass (its width is locked at the final value): look it up each frame
+      const c0 = pts.length ? pts[0].at : 0.3, cnt = { v: 0 };
+      const show = () => { const e = document.getElementById("dgstairs-v"); if (e) e.textContent = K.fmt(cnt.v, dec); };
+      tl.fromTo(cnt, { v: 0 }, { v: value, duration: key - c0, ease: "power2.in", immediateRender: false, onUpdate: show }, c0);
+      K.after(show);
+      K.blurIn(val, Math.max(0, c0 - 2 * F), { from: 0, scale: 1.1, f: 5 });
+      K.punch(val, key, 0.08);
+      // sparks off the top step on the landing
+      const sx = bx(m - 1) + bw, sy = top(m - 1);
+      const sparks = Array.from({ length: 7 }, (_, j) => { const a = (-150 + j * 22) * (Math.PI / 180), r0 = 2 * U, r1 = (4.5 + (j % 2) * 1.6) * U; return K.s("path", { d: "M" + (bx(m - 1) + bw / 2 + Math.cos(a) * r0).toFixed(1) + " " + (sy + Math.sin(a) * r0).toFixed(1) + " L" + (bx(m - 1) + bw / 2 + Math.cos(a) * r1).toFixed(1) + " " + (sy + Math.sin(a) * r1).toFixed(1), fill: "none", stroke: K.ACC, "stroke-width": 0.3, "stroke-linecap": "round" }, g); });
+      void sx;
+      K.draw(sparks, key, 5);
+      tl.to(sparks, { strokeDashoffset: -1, duration: 8 * F, ease: "power2.in" }, key + 5 * F);
+      if (lab) K.blurIn(lab, 0, { from: 0.9, blur: 0.6, f: 4 });
+      if (wd) K.blurIn(wd, 0, { from: 0.9, blur: 0.8, y: 1.4 * U, f: 6 });
+      K.dust(4, true);
+      K.done({ key });
+    })();
+  </script>
+</template>

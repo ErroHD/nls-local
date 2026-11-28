@@ -5,20 +5,49 @@
 //   node local/server.mjs        (npm run local builds the site first and starts this)
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readdirSync, statSync } from 'node:fs'
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { rename, rm, stat } from 'node:fs/promises'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { ERIK_ROOT, OWNER, SITE_DIR, TIKTOK_STUDIO, WORKER_DIR, ensureDirs, findPython, layout, readSettings, setHomePointer, studioEnv, workerEnv, writeSettings } from './lib/config.mjs'
+import { ERIK_ROOT, OWNER, REPO, SITE_DIR, STUDIO_APP, TIKTOK_STUDIO, WORKER_DIR, ensureDirs, findPython, layout, readSettings, setHomePointer, studioEnv, workerEnv, writeSettings } from './lib/config.mjs'
 import { doctor } from './lib/doctor.mjs'
+import { freePort, identity, occupiedMessage, portTaken, siteOccupant } from './lib/ports.mjs'
 import { createState } from './lib/state.mjs'
 
 const L = layout()
+const log = (m) => process.stdout.write(`[${new Date().toLocaleTimeString('de-DE')}] ${m}\n`)
+
+// the version the customer installed (nls-kit.json of the exported repo), else the package's
+function readVersion() {
+  for (const f of [path.join(REPO, 'nls-kit.json'), path.join(STUDIO_APP, 'package.json')]) {
+    try {
+      const v = JSON.parse(readFileSync(f, 'utf8')).version
+      if (v) return String(v)
+    } catch {
+      /* next */
+    }
+  }
+  return 'dev'
+}
+const VERSION = readVersion()
+// names the Studio this server starts: the worker accepts no other Studio on its port (another install's, an old one)
+const IDENT = randomBytes(9).toString('base64url')
+
+// before anything is written: is the port ours to take? (a starter that only asked "does something answer on 5190?"
+// sent the customer to another install's page)
+{
+  const occ = await siteOccupant(L.port, L.home)
+  const msg = occupiedMessage(occ, L.port, L.home)
+  if (msg) {
+    log(msg.text)
+    process.exit(msg.code)
+  }
+}
+
 ensureDirs(L)
 const state = createState(L.state)
-const log = (m) => process.stdout.write(`[${new Date().toLocaleTimeString('de-DE')}] ${m}\n`)
 
 // a job left "running" by a crash or a closed window goes back into the queue
 const back = state.requeue()
@@ -73,25 +102,53 @@ function logTo(name) {
 // NLS_WORKERS=2 (or "workers" in settings.json): two videos render side by side (needs ~16 GB RAM, 8+ cores)
 const WORKERS = Math.max(1, Math.min(4, Number(process.env.NLS_WORKERS || readSettings(L.home).workers) || 1))
 const workerName = (i) => (i === 0 ? 'lokal' : `lokal-${i + 1}`)
-const procs = { studio: null, workers: [] }
+const procs = { studio: null, workers: [], studioPort: L.studioPort }
 let quitting = false
 const restartWorker = new Set()
 
-function startStudio() {
+/**
+ * The Studio's port: NLS_STUDIO_PORT (5192) when nobody is on it, else the next free one. Whatever answers on a taken
+ * port is never used (another install's Studio, a leftover): our Studio gets its own port and the worker its address.
+ */
+async function pickStudioPort() {
+  if (!(await portTaken(L.studioPort))) return L.studioPort
+  const who = await identity(`http://127.0.0.1:${L.studioPort}/api/health`)
+  // an older Studio answers only { ok: true }: still a Studio, just not ours
+  const what = who?.app === 'tiktok-studio' || who?.ok === true ? `ein TikTok Studio${who.root ? ` (${who.root})` : ''}, nicht das dieser Installation` : 'ein anderes Programm'
+  const p = await freePort(L.studioPort + 1, { avoid: [L.port], tries: 40 })
+  if (p == null) throw new Error(`Port ${L.studioPort} ist belegt (${what}) und kein Port bis ${L.studioPort + 40} ist frei`)
+  log(`Port ${L.studioPort} ist belegt (${what}): das Studio dieser Installation läuft auf ${p}`)
+  return p
+}
+
+async function startStudio() {
   const cli = path.join(TIKTOK_STUDIO, 'node_modules', 'tsx', 'dist', 'cli.mjs')
   if (!existsSync(cli)) {
     log('TikTok Studio: Pakete fehlen (im Ordner tiktok-videos/studio einmal "npm ci"), Just Cut geht so nicht')
     return
   }
+  let port
+  try {
+    port = await pickStudioPort()
+  } catch (e) {
+    log(`TikTok Studio startet nicht: ${e.message}. Neuer Versuch in 30 s`)
+    return void setTimeout(startStudio, 30_000)
+  }
+  if (quitting) return
+  const moved = port !== procs.studioPort
+  procs.studioPort = port
   const fd = logTo('studio')
-  const child = spawn(process.execPath, [cli, 'server/index.ts', '--prod'], { cwd: TIKTOK_STUDIO, env: studioEnv(L), stdio: ['ignore', fd, fd], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'server/index.ts', '--prod'], { cwd: TIKTOK_STUDIO, env: studioEnv(L, { port, ident: IDENT }), stdio: ['ignore', fd, fd], windowsHide: true })
   lower(child)
   procs.studio = child
+  // the workers know the Studio by its address: a new port means new workers (a held job goes back into the queue)
+  if (moved) restartWorkersNow()
   child.on('exit', (code) => {
     procs.studio = null
     if (quitting) return
-    log(`TikTok Studio beendet (${code}), Neustart in 5 s (Log: ${path.join(L.logs, 'studio.log')})`)
-    setTimeout(startStudio, 5000)
+    // 2 = its port was taken in the meantime (pickStudioPort finds another one on the next start)
+    log(code === 2 ? `TikTok Studio: Port ${port} wurde belegt, starte auf einem freien Port neu` : `TikTok Studio beendet (${code}), Neustart in 5 s (Log: ${path.join(L.logs, 'studio.log')})`)
+    setTimeout(startStudio, code === 2 ? 500 : 5000)
   })
 }
 
@@ -99,7 +156,7 @@ function startWorker(i = 0) {
   const settings = readSettings(L.home)
   const python = findPython(L)
   const name = workerName(i)
-  const env = { ...workerEnv(L, settings, python), WORKER_NAME: name }
+  const env = { ...workerEnv(L, settings, python, { studioPort: procs.studioPort, studioIdent: IDENT }), WORKER_NAME: name }
   if (i > 0) env.WORKER_TMP = path.join(L.tmp, name)
   // several workers share the cores (thread pools of whisper and ffmpeg filters, lib/cpu.mjs)
   if (WORKERS > 1) env.WORKER_CPUS = String(Math.max(2, Math.floor(os.cpus().length / WORKERS)))
@@ -123,6 +180,15 @@ function startWorker(i = 0) {
     // whatever it held goes back into the queue
     state.requeue(name)
     setTimeout(() => startWorker(i), again ? 300 : 5000)
+  })
+}
+
+/** The Studio moved to another port: every worker restarts at once with its new address. */
+function restartWorkersNow() {
+  procs.workers.forEach((w, i) => {
+    if (!w) return
+    restartWorker.add(i)
+    w.kill()
   })
 }
 
@@ -344,13 +410,20 @@ async function check(fresh) {
   return r
 }
 
+/** Who answers here: a starter checks `app` and `home` before it trusts this port (lib/ports.mjs siteOccupant). */
+function whoami() {
+  return { app: 'nls-local', home: L.home, version: VERSION, port: L.port, studioPort: procs.studioPort, pid: process.pid }
+}
+
 function status() {
   const beat = state.lastBeat()
   const jobs = state.jobs()
   return {
     worker: { running: procs.workers.some(Boolean), count: procs.workers.filter(Boolean).length, lastSeen: beat?.at ?? null, current: beat?.current_job ?? null },
     studio: { running: Boolean(procs.studio) },
+    // the queue is what waits plus what renders right now ("0 in der Warteschlange" while a video rendered, 2026-11-28)
     waiting: jobs.filter((j) => j.status === 'wartet').length,
+    running: jobs.filter((j) => j.status === 'laeuft').length,
     plans: jobs.filter((j) => j.status === 'laeuft' && j.plan?.state === 'wartet').map((j) => ({ id: j.id, dump: j.plan.dump, plan: j.plan.plan, until: j.plan.until })),
   }
 }
@@ -374,6 +447,7 @@ async function api(req, res, url) {
   const p = url.pathname
   const m = req.method
   // --- the site
+  if (p === '/api/local/whoami' && m === 'GET') return send(res, 200, whoami())
   if (p === '/api/local/jobs' && m === 'GET') return send(res, 200, state.jobs())
   if (p === '/api/local/jobs' && m === 'POST') {
     const b = await readJson(req)
@@ -405,6 +479,8 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true })
   }
   if (p === '/api/local/status' && m === 'GET') return send(res, 200, status())
+  // measured minutes per format on this computer (median of the last runs): the site's ETA
+  if (p === '/api/local/timings' && m === 'GET') return send(res, 200, { kinds: state.timings(), planMode: readSettings(L.home).planMode ?? 'claude' })
   if (p === '/api/local/check' && m === 'GET') return send(res, 200, await check(url.searchParams.get('fresh') === '1'))
 
   // --- the worker (lib/localdb.mjs)
@@ -444,8 +520,9 @@ const server = http.createServer(async (req, res) => {
     if (!ALLOWED_HOSTS.has(String(req.headers.host ?? '').toLowerCase())) return fail(res, 403, 'Nur lokal erreichbar')
     const url = new URL(req.url ?? '/', `http://${req.headers.host}`)
     if (url.pathname.startsWith('/api/')) {
-      // every API call carries this header: a cross-site form or image request cannot set it (CSRF)
-      if (req.headers['x-nls'] !== '1') return fail(res, 403, 'Fehlender Header')
+      // every API call carries this header: a cross-site form or image request cannot set it (CSRF); whoami only
+      // reads, so a starter may ask it without one
+      if (req.headers['x-nls'] !== '1' && url.pathname !== '/api/local/whoami') return fail(res, 403, 'Fehlender Header')
       return await api(req, res, url)
     }
     if (url.pathname.startsWith('/files/')) {
@@ -467,18 +544,25 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
-server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') log(`Port ${L.port} ist belegt: läuft NLS Local schon? Sonst NLS_PORT setzen.`)
-  else log(`Server-Fehler: ${e.message}`)
+server.on('error', async (e) => {
+  if (e.code === 'EADDRINUSE') {
+    // taken between the check above and now: say by whom
+    const msg = occupiedMessage(await siteOccupant(L.port, L.home), L.port, L.home)
+    log(msg?.text ?? `Port ${L.port} ist belegt: NLS_PORT auf einen freien Port setzen.`)
+    process.exit(msg?.code ?? 2)
+  }
+  log(`Server-Fehler: ${e.message}`)
   process.exit(1)
 })
 
 server.listen(L.port, '127.0.0.1', () => {
-  log(`NLS Local läuft: http://127.0.0.1:${L.port}`)
+  log(`NLS Local ${VERSION} läuft: http://127.0.0.1:${L.port}`)
   log(`Ordner: ${L.home}  ·  Assets: ${L.assets}`)
   if (process.env.NLS_NO_RENDER === '1') return log('NLS_NO_RENDER=1: Studio und Worker bleiben aus')
-  startStudio()
-  for (let i = 0; i < WORKERS; i++) setTimeout(() => startWorker(i), i * 2000)
+  // the workers start once the Studio's port is known (they get its address and name)
+  void startStudio().finally(() => {
+    for (let i = 0; i < WORKERS; i++) setTimeout(() => startWorker(i), i * 2000)
+  })
 })
 
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) {

@@ -35,12 +35,14 @@
       #lstamp { --u: 1vw; }
       #lstamp .bp { transform-origin: 50% 50%; }
       #lstamp .cam { transform-origin: 50% 70%; }
-      #lstamp .head { left: 12vw; top: 13vh; }
-      #lstamp .list { left: 12vw; top: 32vh; }
-      #lstamp .row { height: calc(var(--u) * 13); }
-      #lstamp .txt { font-size: calc(var(--u) * 5.4); }
-      #lstamp .ico { width: calc(var(--u) * 6); height: calc(var(--u) * 6); }
-      #lstamp .stampwrap { left: 50vw; top: 70vh; }
+      #lstamp .head { left: 14vw; top: 13vh; }
+      /* portrait fills the frame (customer test 2026-11-28: the strike list was small text in the upper-left third) */
+      #lstamp .list { left: 14vw; top: 31vh; }
+      #lstamp .row { height: calc(var(--u) * 19); }
+      #lstamp .txt { font-size: calc(var(--u) * 9.6); }
+      #lstamp .ico { width: calc(var(--u) * 8.6); height: calc(var(--u) * 8.6); margin-right: calc(var(--u) * 3.6); }
+      #lstamp .strike { height: calc(var(--u) * 0.8); margin-top: calc(var(--u) * -0.4); }
+      #lstamp .stampwrap { left: 50vw; top: 74vh; }
     }
   </style>
   <div id="lstamp" data-composition-id="lstamp" data-width="1920" data-height="1080">
@@ -101,23 +103,25 @@
         check: '<rect pathLength="1" x="3" y="3" width="18" height="18" rx="3"/><path pathLength="1" d="M7.5 12.5l3 3 6-7"/>',
       };
       const CYCLE = ["post", "preis", "werbung", "zeit"];
-      const defItems = [["Mehr Posts = mehr Kunden", 0.15], ["Am billigsten gewinnt", 0.55], ["Werbung ist zu teuer", 0.95]];
+      const defItems = [["", 0.15]]; // only what the plan gives (2026-11-28: no invented default texts)
       let items = Array.isArray(V.items) && V.items.length ? V.items : defItems;
       items = items.slice(0, 4).map((it, i) => {
         const a = Array.isArray(it) ? it : [it];
         return { text: String(a[0] ?? ""), t: Math.min(DUR - 1, Math.max(0.05, Number(a[1] ?? 0.15 + i * 0.4))), icon: ICONS[a[2]] ? a[2] : CYCLE[i % CYCLE.length] };
       }).sort((a, b) => a.t - b.t);
       const n = items.length;
-      const stampWord = String(V.stamp ?? "FALSCH").toUpperCase();
-      const title = String(V.title ?? "Was alle sagen");
-      const word = String(V.word ?? "Mythen");
-      const note = V.note !== undefined ? String(V.note) : n + " von " + n + " daneben";
+      const stampWord = String(V.stamp ?? "").toUpperCase();
+      // only what the plan gives: no invented headline, word or note (customer test 2026-11-28)
+      const title = String(V.title ?? "");
+      const word = String(V.word ?? "");
+      const note = String(V.note ?? "");
       document.getElementById("ls-lab").textContent = title;
+      if (!title) document.getElementById("ls-lab").style.display = "none";
       document.getElementById("ls-word").textContent = word;
       if (!word) document.getElementById("ls-word").style.display = "none";
       const list = document.getElementById("ls-list");
       const longest = Math.max(...items.map((x) => x.text.length));
-      const maxCh = LAND ? 22 : 24;
+      const maxCh = LAND ? 22 : 13;
       const rows = items.map((it, i) => {
         const r = document.createElement("div");
         r.className = "row";
@@ -126,7 +130,7 @@
         list.appendChild(r);
         return r;
       });
-      if (longest > maxCh) list.querySelectorAll(".txt").forEach((t) => (t.style.fontSize = "calc(var(--u) * " + ((LAND ? 5.6 : 5.4) * maxCh / longest).toFixed(2) + ")"));
+      if (longest > maxCh) list.querySelectorAll(".txt").forEach((t) => (t.style.fontSize = "calc(var(--u) * " + ((LAND ? 5.6 : 9.6) * maxCh / longest).toFixed(2) + ")"));
       // every row inside 10-90 % of the width with the real font metrics (owner 2026-11-28); again once the fonts are in
       const SAFE_R = 0.9 * window.innerWidth;
       const fitRows = () => rows.forEach((r) => {

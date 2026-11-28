@@ -4,8 +4,12 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { UserError } from './select.mjs'
 
-/** HTTP client for the local TikTok Studio (Express on 127.0.0.1:5180). */
-export function createStudio(baseUrl) {
+/**
+ * HTTP client for the local TikTok Studio (Express on 127.0.0.1:5180). With `ident` (NLS Local: STUDIO_IDENT, the name
+ * the local server gave its Studio) only that Studio counts as healthy: another install's Studio on the same port is
+ * never used (2026-11-28: the worker rendered through a foreign Studio and logged "Studio lief schon").
+ */
+export function createStudio(baseUrl, { ident = '' } = {}) {
   async function call(p, init = {}, timeoutMs = 30_000) {
     let res
     try {
@@ -30,14 +34,22 @@ export function createStudio(baseUrl) {
     return body
   }
 
+  /** { up, ours, info }: something answers, it is our Studio, and what it says about itself. */
+  async function probe() {
+    try {
+      const r = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
+      const info = r.ok ? await r.json() : null
+      const up = info?.ok === true
+      return { up, ours: up && (!ident || info.ident === ident), info }
+    } catch {
+      return { up: false, ours: false, info: null }
+    }
+  }
+
   return {
+    probe,
     async healthy() {
-      try {
-        const r = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
-        return r.ok && (await r.json())?.ok === true
-      } catch {
-        return false
-      }
+      return (await probe()).ours
     },
     // The first listing of a folder asks Drive for every file size; give it time.
     // force=1 skips the Studio's 10-minute listing cache, so new Drive material is used at once.
@@ -93,15 +105,23 @@ export function studioBuilt(studioDir) {
  * Makes sure the Studio answers on /api/health; builds and starts it once if needed.
  * With STUDIO_EXTERNAL=1 (render server: systemd runs one Studio per worker) it only waits for it.
  */
-export async function ensureStudio(studio, { studioDir, tmpDir, log, startTimeoutMs = 180_000, external = process.env.STUDIO_EXTERNAL === '1' }) {
+export async function ensureStudio(studio, { studioDir, tmpDir, log, startTimeoutMs = 180_000, external = process.env.STUDIO_EXTERNAL === '1', pollMs = 2000 }) {
   if (await studio.healthy()) return 'lief schon'
-  if (external) {
-    log('Studio antwortet nicht, warte auf den Dienst (STUDIO_EXTERNAL) …')
+  // a Studio answers, but not ours (another install's on our port): never use it, never start a second one there
+  const foreign = async () => {
+    const p = studio.probe ? await studio.probe() : null
+    return p?.up && !p.ours ? p.info : null
+  }
+  const other = await foreign()
+  if (other) log(`Auf dem Studio-Port antwortet ein fremdes Studio${other.root ? ` (${other.root})` : ''}: wird nicht benutzt, warte auf das eigene`)
+  if (external || other) {
+    if (!other) log('Studio antwortet nicht, warte auf den Dienst (STUDIO_EXTERNAL) …')
     const until = Date.now() + startTimeoutMs
     while (Date.now() < until) {
-      await sleep(2000)
+      await sleep(pollMs)
       if (await studio.healthy()) return 'ist wieder da'
     }
+    if (await foreign()) throw new Error('Auf dem Studio-Port läuft ein fremdes Studio (andere Installation), das eigene antwortet nicht')
     throw new Error(`Studio (STUDIO_EXTERNAL) ist nach ${Math.round(startTimeoutMs / 1000)} s nicht erreichbar`)
   }
   if (!existsSync(path.join(studioDir, 'package.json'))) throw new Error(`STUDIO_DIR hat keine package.json`)

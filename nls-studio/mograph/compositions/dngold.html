@@ -1,0 +1,80 @@
+<template>
+  <style>
+    #dngold .bokeh { position: absolute; border-radius: 50%; }
+    #dngold .shine { -webkit-mask-image: linear-gradient(100deg, transparent calc(var(--sx) - 12%), #000 var(--sx), transparent calc(var(--sx) + 12%)); mask-image: linear-gradient(100deg, transparent calc(var(--sx) - 12%), #000 var(--sx), transparent calc(var(--sx) + 12%)); }
+  </style>
+  <div id="dngold" data-composition-id="dngold" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dngold-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // NUMBER in gold noir (ref 2026-11-26 [1]; owner 2026-11-28: the same dial in every video): out-of-focus discs of
+      // light drift in the accent behind, the number stands huge in the accent with a warm halo, counts up and lands;
+      // a light sweep runs across the digits on the landing, a thin rule with a centre diamond frames the label.
+      const K = DK("dngold", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "€").trim(), label = String(V.label ?? "").trim(), word = String(V.word ?? "").trim(), sub = String(V.sub ?? "").trim();
+      const land = Math.min(DUR - 0.6, Math.max(1.0, Number(V.landAt ?? 1.5)));
+      const dec = K.decOf(V.value);
+      const cy = (LAND ? 0.52 : 0.49) * H;
+      // bokeh: big soft discs in the accent and its partner, some in front of the stage glow, drifting up
+      const deco = K.mk("div", "dk-l");
+      deco.setAttribute("data-deco", "1");
+      const disc = (big) => {
+        const d = K.mk("div", "bokeh", deco), sz = (big ? 9 + K.rnd() * 14 : 3 + K.rnd() * 5) * U, c = K.rnd() < 0.75 ? K.ACC : K.ACC2;
+        d.style.cssText += "left:" + (K.rnd() * 100).toFixed(1) + "%;top:" + (8 + K.rnd() * 84).toFixed(1) + "%;width:" + sz + "px;height:" + sz + "px;margin:" + -sz / 2 + "px;" +
+          "background:radial-gradient(circle," + K.mix(c, K.BG, K.LIGHT ? 0.6 : 0.5) + " 0%," + K.mix(c, K.BG, K.LIGHT ? 0.42 : 0.28) + " 55%,transparent 72%);" + // on paper stronger: the discs are the design
+          "box-shadow:inset 0 0 0 " + (0.15 * U).toFixed(1) + "px " + K.mix(c, K.BG, 0.35) + ";filter:blur(" + ((big ? 0.5 : 0.25) * U).toFixed(1) + "px);opacity:" + (0.35 + K.rnd() * 0.4).toFixed(2);
+        const vy = -(1.5 + K.rnd() * 3) * U, vx = (K.rnd() - 0.5) * 3 * U;
+        tl.fromTo(d, { x: 0, y: 0, scale: 0.94 }, { x: vx * DUR, y: vy * DUR, scale: 1.06, duration: DUR, ease: "none", immediateRender: true }, 0);
+        return d;
+      };
+      const discs = [...Array.from({ length: 12 }, () => disc(false)), ...Array.from({ length: 7 }, () => disc(true))];
+      const pool = K.mk("div", "dk-l", deco);
+      pool.style.background = "radial-gradient(ellipse 55% 22% at 50% " + ((cy / H) * 100).toFixed(1) + "%," + K.mix(K.ACC, K.BG, K.LIGHT ? 0.14 : 0.2) + " 0%,transparent 70%)";
+      K.dust(30, false);
+      // the number: solid legible accent with a halo; a white sweep copy on top (decor)
+      const sfx = (suffix && suffix.length <= 2) ? '<span style="font-size:0.55em;margin-left:0.08em">' + K.esc(suffix) + "</span>" : "";
+      const fin = K.esc(K.fmt(value, dec)) + sfx;
+      const num = K.text('<span class="v">' + K.fmt(0, dec) + "</span>" + sfx, "dk-d dk-num", { html: true, lock: fin, size: LAND ? 26 : 32, max: 0.72, x: W / 2, y: cy, color: K.ACCT });
+      num.style.textShadow = K.GLOW ? "0 0 " + (1.5 * U).toFixed(1) + "px " + K.mix(K.ACC, K.BG, 0.7) + ", 0 0 " + (5 * U).toFixed(1) + "px " + K.mix(K.ACC, K.BG, 0.45) : "0 " + (0.5 * U).toFixed(1) + "px 0 " + K.mix(K.ACC, K.BG, 0.3);
+      const deco2 = K.mk("div", "dk-l");
+      deco2.setAttribute("data-deco", "1");
+      const shine = K.text('<span class="v">' + K.fmt(0, dec) + "</span>" + sfx, "dk-d dk-num shine", { html: true, lock: fin, par: deco2, size: LAND ? 26 : 32, max: 0.72, x: W / 2, y: cy, color: K.LIGHT ? "#ffffff" : K.mix("#ffffff", K.ACC, 0.7) });
+      shine.style.setProperty("--sx", "-20%");
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.6, max: 0.7, x: W / 2, y: () => K.box(num).y - 5.5 * U - (word ? 8 * U : 0), ay: 1, color: K.LAB }) : null;
+      const wd = word ? K.text(word, "dk-i", { size: 7, max: 0.76, x: W / 2, y: () => K.box(num).y - 2.5 * U, ay: 1, color: K.INK }) : null;
+      const sufL = suffix.length > 2 ? K.text(suffix, "dk-i", { size: 6, max: 0.7, x: W / 2, y: () => K.box(num).b + 2 * U, ay: 0, color: K.ACCT }) : null;
+      const sb = sub ? K.text(sub, "dk-b", { size: 3, max: 0.7, x: W / 2, y: () => K.box(num).b + (sufL ? 10 : 3) * U, ay: 0, color: K.LAB }) : null;
+      const g = K.svg(null, 2);
+      const ruleL = K.s("path", { fill: "none", stroke: K.ACC, "stroke-width": 0.2, "stroke-linecap": "round", opacity: 0.8 }, g);
+      const ruleR = K.s("path", { fill: "none", stroke: K.ACC, "stroke-width": 0.2, "stroke-linecap": "round", opacity: 0.8 }, g);
+      const dia = K.s("path", { fill: K.ACC, stroke: "none", filter: g.glow }, g);
+      K.after(() => {
+        const b = K.box(num), y = b.b + (sufL ? 9 : 3.2) * U + (sb ? 6 * U : 0), m = 1 * U;
+        ruleL.setAttribute("d", "M" + (W / 2 - 2.4 * U) + " " + y + " H" + Math.max(0.12 * W, b.x));
+        ruleR.setAttribute("d", "M" + (W / 2 + 2.4 * U) + " " + y + " H" + Math.min(0.88 * W, b.r));
+        dia.setAttribute("d", "M" + W / 2 + " " + (y - m) + " l" + m + " " + m + " l" + -m + " " + m + " l" + -m + " " + -m + " Z");
+      });
+      // frame 0: the discs already glowing, the number faintly present; the count lands with a flare and a sweep
+      tl.fromTo(discs, { opacity: 0.1 }, { opacity: (i, e) => Number(e.style.opacity) || 0.5, duration: 12 * F, stagger: 0.4 * F, ease: "power2.out" }, 0);
+      tl.fromTo(pool, { opacity: 0.4, scale: 0.9 }, { opacity: 1, scale: 1, duration: 14 * F, ease: "power2.out" }, 0);
+      tl.fromTo([num, shine], { opacity: 0.4, scale: 1.05, filter: K.blur(0.8) }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 10 * F, ease: "power3.out" }, 0);
+      const c0 = Math.min(0.35, land - 0.6), cnt = { v: 0 };
+      tl.fromTo(cnt, { v: 0 }, { v: value, duration: land - c0, ease: "expo.out", immediateRender: false, onUpdate: () => [num, shine].forEach((e) => (e.querySelector(".v").textContent = K.fmt(cnt.v, dec))) }, c0);
+      if (lab) K.rise(lab, 2 * F);
+      if (wd) K.blurIn(wd, 4 * F, { y: 2 * U, scale: 1.04 });
+      K.draw([ruleL, ruleR], land - 3 * F, 10, { ease: "power3.out" });
+      K.pop(dia, land, { scale: 0 });
+      K.punch([num, shine], land, 0.05);
+      tl.fromTo(shine, { "--sx": "-20%" }, { "--sx": "120%", duration: 14 * F, ease: "power2.inOut", immediateRender: false }, land - 1 * F);
+      tl.fromTo(pool, { opacity: 1 }, { opacity: 1.0, scale: 1.12, duration: 5 * F, yoyo: true, repeat: 1, ease: "sine.inOut", immediateRender: false }, land);
+      if (sufL) K.blurIn(sufL, land, { y: 1.5 * U });
+      if (sb) K.blurIn(sb, Math.min(DUR - 0.45, land + 0.2), { y: 1.5 * U });
+      K.dust(3, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

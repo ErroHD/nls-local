@@ -144,7 +144,7 @@ if [ $rc -eq 0 ] && [ -z "$MISSING" ]; then
     starter="$HOME/Desktop/NLS Studio.command"
     printf '#!/bin/bash\ncd "%s" && node install/nls.mjs start --open\n' "$REPO" > "$starter" && chmod +x "$starter" && ok "Desktop: \"NLS Studio\" (Doppelklick startet NLS Local)"
   fi
-  printf '\n\033[32mFertig.\033[0m Starten: Doppelklick auf "NLS Studio" (Schreibtisch) oder: node install/nls.mjs start --open   (Seite: http://127.0.0.1:5190)\n'
+  printf '\n\033[32mFertig.\033[0m Starten: Doppelklick auf "NLS Studio" (Schreibtisch) oder: node install/nls.mjs start --open   (die Adresse zeigt der Start an, normalerweise http://127.0.0.1:5190)\n'
   exit 0
 fi
 [ -n "$MISSING" ] && printf '\nNoch offen:%s\n' "$MISSING"

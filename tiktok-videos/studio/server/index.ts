@@ -24,7 +24,13 @@ async function main(): Promise<void> {
     const vite = await createServer({ root: STUDIO_DIR, server: { middlewareMode: true }, appType: 'spa' })
     app.use(vite.middlewares)
   }
-  app.listen(PORT, '127.0.0.1', () => {
+  // Express 5 hands a listen error to this callback: a taken port must end the process with its own code (2), not
+  // print "läuft" and exit 0 once the warm-up is done (NLS Local restarted it every 5 s on a foreign Studio's port)
+  app.listen(PORT, '127.0.0.1', (err?: Error & { code?: string }) => {
+    if (err) {
+      process.stderr.write(err.code === 'EADDRINUSE' ? `Port ${PORT} ist belegt (ein anderes Programm oder Studio läuft dort), TikTok Studio startet nicht.\n` : `TikTok Studio startet nicht: ${err.message}\n`)
+      process.exit(err.code === 'EADDRINUSE' ? 2 : 1)
+    }
     const url = `http://localhost:${PORT}`
     process.stdout.write(`TikTok Studio läuft: ${url} (Encoder: ${ctx.encoder})\n`)
     // Only now is the port open; opening the browser earlier showed "connection refused".

@@ -1,0 +1,75 @@
+<template>
+  <style>
+    #dtstack .wd { line-height: 0.92; letter-spacing: -0.025em; }
+    #dtstack .wd.sm { letter-spacing: 0.01em; }
+    #dtstack .echo { text-transform: uppercase; color: transparent; -webkit-text-stroke: calc(var(--u) * 0.3) var(--ink25); line-height: 0.9; transform-origin: 50% 50%; }
+    #dtstack .bar { position: absolute; left: 0; top: 0; background: var(--acc); transform-origin: 50% 0%; }
+  </style>
+  <div id="dtstack" data-composition-id="dtstack" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dtstack-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // STATEMENT as stacked kinetic type (ref 2026-11-26 [2] red kinetic editorial; owner 2026-11-28: every graphic looks
+      // the same): the sentence builds as a tight left-aligned stack, one word per line, each slamming in on the time it
+      // is spoken from alternating sides, small connecting words and big carrying words, the key word biggest in the
+      // accent; an accent bar grows down the left edge with the stack.
+      const K = DK("dtstack", { min: 1.6 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const ph = Array.isArray(V.phrases) && V.phrases[0] ? V.phrases[0] : ["", 0];
+      let words = Array.isArray(V.words) && V.words.length ? V.words.map((w) => [String(w[0] ?? ""), Number(w[1]) || 0]) : [];
+      if (!words.length) words = String(ph[0] ?? "").split(/\s+/).filter(Boolean).map((w, k) => [w, (Number(ph[1]) || 0) + 0.12 + k * 0.26]);
+      words = K.early(words, 1); // on screen within 0.25 s, the last word before the end
+      words = words.filter((w) => w[0].trim()).slice(0, 8).map(([w, t]) => [w, Math.max(0, Math.min(DUR - 0.6, t))]);
+      const bare = (s) => String(s).replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+      const his = new Set((Array.isArray(V.hi) ? V.hi : []).map(bare).filter(Boolean));
+      let hiIdx = words.map((w, k) => (his.has(bare(w[0])) ? k : -1)).filter((k) => k >= 0);
+      if (!hiIdx.length) hiIdx = [words.reduce((b, w, k) => (bare(w[0]).length > bare(words[b][0]).length ? k : b), 0)];
+      // sizes: small connecting words, big carrying words, the key word biggest; the whole stack fits 78 % of the height
+      const kind = words.map(([w], k) => (hiIdx.includes(k) ? "hi" : bare(w).length <= 4 ? "sm" : "big"));
+      const base = { sm: LAND ? 7.5 : 9.5, big: LAND ? 14 : 19, hi: LAND ? 17 : 24 };
+      const est = kind.reduce((a, k) => a + base[k] * U * 0.95, 0);
+      const sk = Math.min(1, (0.78 * H) / est);
+      K.dust(40, false);
+      // an outlined echo of the key word running up the right edge (decor, there from the first frame)
+      const deco = K.mk("div", "dk-l");
+      deco.setAttribute("data-deco", "1");
+      const echo = K.text(words[hiIdx[0]][0].replace(/[^\p{L}\p{N}€%]/gu, ""), "dk-d echo", { par: deco, size: LAND ? 40 : 46, max: () => (LAND ? 0.9 : 0.88) * H / W, x: W * (LAND ? 0.8 : 0.84), y: H * 0.5 });
+      gsap.set(echo, { rotation: -90 });
+      tl.fromTo(echo, { y: 6 * U }, { y: -6 * U, duration: DUR, ease: "none" }, 0);
+      const els = words.map(([w], k) => {
+        const e = K.text(w, "dk-d wd" + (kind[k] === "sm" ? " sm" : ""), { size: base[kind[k]] * sk, max: 0.74, x: 0, y: 0, ax: 0, ay: 0, color: kind[k] === "hi" ? K.ACCT : K.INK });
+        if (kind[k] === "hi") e.style.textShadow = K.glowText(K.ACC, 0.6);
+        return e;
+      });
+      const bar = K.mk("div", "bar");
+      const tops = [];
+      K.after(() => {
+        const gap = 0.5 * U, maxW = Math.max(...els.map((e) => e.offsetWidth));
+        const x0 = Math.max(0.13 * W, (W - maxW) / 2);
+        const total = els.reduce((a, e) => a + e.offsetHeight, 0) + gap * (els.length - 1);
+        let y = (LAND ? 0.5 : 0.48) * H - total / 2;
+        tops.length = 0;
+        els.forEach((e) => { e.style.left = x0 + "px"; e.style.top = y + "px"; tops.push([y, e.offsetHeight]); y += e.offsetHeight + gap; });
+        const bw = Math.max(0.9, 1.1 * K.SW) * U;
+        bar.style.cssText += "left:" + (x0 - 3 * U - bw).toFixed(1) + "px;top:" + tops[0][0].toFixed(1) + "px;width:" + bw.toFixed(1) + "px;height:" + (y - gap - tops[0][0]).toFixed(1) + "px;";
+      });
+      // the bar grows to the bottom of each word as it lands (its height is the full stack: scaleY steps)
+      const totalH = () => tops.length ? tops.at(-1)[0] + tops.at(-1)[1] - tops[0][0] : 1;
+      const stepTo = (k) => (tops.length ? (tops[k][0] + tops[k][1] - tops[0][0]) / totalH() : (k + 1) / els.length);
+      tl.fromTo(bar, { scaleY: 0.7 * stepTo(0) }, { scaleY: stepTo(0), duration: 5 * F, ease: "power3.out" }, 0);
+      els.forEach((e, k) => {
+        const t = k === 0 ? 0 : words[k][1];
+        const dir = k % 2 ? 1 : -1;
+        if (kind[k] === "hi") tl.fromTo(e, { opacity: 0, scale: 1.12, x: dir * 5 * U, filter: K.blur(1.2), transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, x: 0, filter: "blur(0px)", duration: 5 * F, ease: "power4.out" }, t);
+        else tl.fromTo(e, { opacity: k === 0 ? 1 : 0, x: dir * (k === 0 ? 1.5 : 9) * U, filter: K.blur(k === 0 ? 0 : 1) }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 4 * F, ease: "power4.out" }, t);
+        if (k) tl.to(bar, { scaleY: stepTo(k), duration: 5 * F, ease: "power3.out" }, t);
+        // the stack above gives a nudge when a word lands under it
+        if (k) tl.fromTo(els.slice(0, k), { y: 0 }, { y: -0.5 * U, duration: 2 * F, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, t + F);
+      });
+      K.dust(4, true);
+      K.done({ key: words[hiIdx[0]][1] });
+    })();
+  </script>
+</template>

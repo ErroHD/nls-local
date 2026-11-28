@@ -1,0 +1,75 @@
+<template>
+  <style>
+    #dtmarker .line { font-weight: 600; line-height: 1.42; letter-spacing: -0.01em; }
+    #dtmarker .line .dk-w { line-height: 1.12; }
+    #dtmarker .line .hi { margin: 0 0.16em; }
+    #dtmarker .mark { position: absolute; left: 0; top: 0; transform-origin: 0% 50%; border-radius: calc(var(--u) * 0.5); }
+    #dtmarker .quote { line-height: 1; }
+  </style>
+  <div id="dtmarker" data-composition-id="dtmarker" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dtmarker-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // STATEMENT as a marked sentence (owner 2026-11-28: every graphic looks the same): the spoken sentence stands in
+      // the plain body voice in a centred column, already faintly there, each word coming up to full ink on its time;
+      // on the key word a skewed accent marker swipes on behind it and the word flips to the stage colour on the marker.
+      const K = DK("dtmarker", { min: 1.6 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const ph = Array.isArray(V.phrases) && V.phrases[0] ? V.phrases[0] : ["", 0];
+      let words = Array.isArray(V.words) && V.words.length ? V.words.map((w) => [String(w[0] ?? ""), Number(w[1]) || 0]) : [];
+      if (!words.length) words = String(ph[0] ?? "").split(/\s+/).filter(Boolean).map((w, k) => [w, (Number(ph[1]) || 0) + 0.12 + k * 0.26]);
+      words = K.early(words, 1); // on screen within 0.25 s, the last word before the end
+      words = words.filter((w) => w[0].trim()).map(([w, t]) => [w, Math.max(0, Math.min(DUR - 0.7, t))]);
+      const bare = (s) => String(s).replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+      const his = new Set((Array.isArray(V.hi) ? V.hi : []).map(bare).filter(Boolean));
+      let hiIdx = words.map((w, k) => (his.has(bare(w[0])) ? k : -1)).filter((k) => k >= 0);
+      if (!hiIdx.length) hiIdx = [words.reduce((b, w, k) => (bare(w[0]).length > bare(words[b][0]).length ? k : b), 0)];
+      const cy = (LAND ? 0.5 : 0.47) * H;
+      K.dust(36, false);
+      // the markers sit under the words (created first)
+      const marks = hiIdx.map(() => { const m = K.mk("div", "mark"); m.style.background = K.ACC; return m; });
+      const deco = K.mk("div", "dk-l");
+      deco.setAttribute("data-deco", "1");
+      const quote = K.text("“", "dk-i quote", { par: deco, size: LAND ? 22 : 28, max: 0.3, x: 0, y: 0, ax: 0, ay: 0, color: K.ACC });
+      const html = words.map(([w], k) => '<span class="dk-w' + (hiIdx.includes(k) ? " hi" : "") + '">' + K.esc(w) + "</span>").join(" ");
+      const line = K.text(html, "dk-b line", { html: true, size: LAND ? 9.5 : 14, max: 0.72, lines: 4, x: W / 2, y: cy });
+      const spans = [...line.querySelectorAll(".dk-w")];
+      const g = K.svg(null, 2);
+      const rule = K.s("path", { fill: "none", stroke: K.INK40, "stroke-width": 0.22, "stroke-linecap": "round" }, g);
+      K.after(() => {
+        hiIdx.forEach((k, i) => {
+          const s = spans[k], px = 0.12 * s.offsetHeight, py = 0.04 * s.offsetHeight;
+          marks[i].style.cssText += "left:" + (line.offsetLeft + s.offsetLeft - px).toFixed(1) + "px;top:" + (line.offsetTop + s.offsetTop + py).toFixed(1) + "px;width:" + (s.offsetWidth + 2 * px).toFixed(1) + "px;height:" + (s.offsetHeight - 2 * py).toFixed(1) + "px;";
+        });
+        const b = K.box(line);
+        quote.style.left = Math.max(0.12 * W, b.x - 2 * U) + "px";
+        quote.style.top = b.y - quote.offsetHeight * 0.62 + "px";
+        rule.setAttribute("d", "M" + (W / 2 - 9 * U) + " " + (b.b + 4.5 * U) + " H" + (W / 2 + 9 * U));
+      });
+      // frame 0: the sentence already faintly there, the quote mark glowing in
+      tl.fromTo(quote, { opacity: 0.5, scale: 1.2, filter: K.blur(0.8) }, { opacity: 0.85, scale: 1, filter: "blur(0px)", duration: 8 * F, ease: "power3.out" }, 0);
+      K.draw(rule, 4 * F, 12, { ease: "power3.out" });
+      gsap.set(marks, { skewX: -10 });
+      const markAt = [];
+      spans.forEach((s, k) => {
+        const t = words[k][1];
+        tl.fromTo(s, { opacity: 0.24, y: 0.8 * U, filter: K.blur(0.4) }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 5 * F, ease: "power2.out" }, k === 0 ? Math.min(t, 2 * F) : t);
+        const i = hiIdx.indexOf(k);
+        if (i >= 0) {
+          const at = t + 3 * F;
+          markAt.push([s, at + 2 * F]);
+          tl.fromTo(marks[i], { scaleX: 0 }, { scaleX: 1, duration: 7 * F, ease: "power3.inOut" }, at);
+          tl.fromTo(s, { color: K.INK }, { color: K.BG, duration: 3 * F, ease: "none", immediateRender: false }, at + 2 * F);
+          tl.fromTo(s, { scale: 1 }, { scale: 1.06, duration: 3 * F, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, at + 4 * F);
+        }
+      });
+      // the key word is read on its marker once the marker is under it
+      const clk = { t: 0 };
+      tl.fromTo(clk, { t: 0 }, { t: DUR, duration: DUR, ease: "none", immediateRender: false, onUpdate: () => markAt.forEach(([s, at]) => (clk.t >= at + 3 * F ? s.setAttribute("data-plate", K.ACC) : s.removeAttribute("data-plate"))) }, 0);
+      K.dust(4, true);
+      K.done({ key: words[hiIdx[0]][1] + 3 * F });
+    })();
+  </script>
+</template>

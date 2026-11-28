@@ -1,0 +1,66 @@
+<template>
+  <style>
+    #dnbars .col { position: absolute; transform-origin: 50% 100%; border-radius: 0.6vmin 0.6vmin 0 0; }
+  </style>
+  <div id="dnbars" data-composition-id="dnbars" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dnbars-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // NUMBER as a rising bar stack (owner 2026-11-28: the same dial in every video): a row of columns grows one after
+      // the other, each a step higher, the last one in the accent towering over the rest; the number rides the top of the
+      // last column, counting while it grows, and lands with it. No values on the other columns: they are rhythm, not data.
+      const K = DK("dnbars", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "€").trim(), label = String(V.label ?? "").trim(), word = String(V.word ?? "").trim(), sub = String(V.sub ?? "").trim();
+      const land = Math.min(DUR - 0.6, Math.max(1.0, Number(V.landAt ?? 1.5)));
+      const dec = K.decOf(V.value);
+      const n = LAND ? 9 : 7, x0 = 0.12 * W, x1 = 0.88 * W, base = (LAND ? 0.84 : 0.76) * H, top = (LAND ? 0.34 : 0.36) * H;
+      const gap = ((x1 - x0) / n) * 0.22, cw = ((x1 - x0) - gap * (n - 1)) / n;
+      // heights: an easy climb, the last one the full height
+      const hs = Array.from({ length: n }, (_, k) => (k === n - 1 ? 1 : 0.16 + 0.5 * Math.pow(k / (n - 1), 1.5) + (k % 2 ? 0.04 : 0)));
+      K.dust(40, false);
+      const g = K.svg(null, 0);
+      const grid = Array.from({ length: 5 }, (_, k) => K.s("path", { d: "M" + x0 + " " + (base - ((base - top) * (k + 1)) / 5).toFixed(1) + " H" + x1, fill: "none", stroke: K.INK10, "stroke-width": 0.16, "stroke-dasharray": (0.5 * U).toFixed(1) + " " + (0.9 * U).toFixed(1) }, g));
+      const axis = K.s("path", { d: "M" + (x0 - 1 * U) + " " + base + " H" + (x1 + 1 * U), fill: "none", stroke: K.INK60, "stroke-width": 0.28, "stroke-linecap": "round" }, g);
+      const cols = hs.map((h, k) => {
+        const c = K.mk("div", "col");
+        const last = k === n - 1;
+        c.style.cssText += "left:" + (x0 + k * (cw + gap)).toFixed(1) + "px;top:" + (base - (base - top) * h).toFixed(1) + "px;width:" + cw.toFixed(1) + "px;height:" + ((base - top) * h).toFixed(1) + "px;" +
+          "background:" + (last ? "linear-gradient(180deg," + K.ACC + "," + K.mix(K.ACC, K.BG, 0.6) + ")" : "linear-gradient(180deg," + K.INK25 + "," + K.INK10 + ")") + ";" +
+          (last && K.GLOW ? "box-shadow:0 0 " + (2 * U).toFixed(1) + "px " + K.mix(K.ACC, K.BG, 0.5) + ";" : "") +
+          (last ? "" : "box-shadow:inset 0 " + (0.3 * U).toFixed(1) + "px 0 " + K.INK40 + ";");
+        return c;
+      });
+      // the number above the last column (right-aligned to the frame margin), label and word on the left
+      const fin = K.fmt(value, dec) + (suffix && suffix.length <= 2 ? " " + suffix : "");
+      const num = K.text(K.fmt(0, dec) + (suffix && suffix.length <= 2 ? " " + suffix : ""), "dk-d dk-num", { lock: K.esc(fin), size: LAND ? 13 : 17, max: 0.76, x: x1, ax: 1, y: top - 2.6 * U, ay: 1, color: K.INK });
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.6, max: 0.76, x: x0, ax: 0, y: () => K.box(num).y - (word ? 10 * U : 3 * U), ay: 1, color: K.LAB }) : null;
+      const wd = word ? K.text(word, "dk-i", { size: 6.2, max: 0.76, x: x0, ax: 0, y: () => K.box(num).y - 2.5 * U, ay: 1 }) : null;
+      const sufL = suffix.length > 2 ? K.text(suffix, "dk-b dk-cap", { size: 3, max: 0.7, x: x1, ax: 1, y: base + 3 * U, ay: 0, color: K.ACCT }) : null;
+      const sb = sub ? K.text(sub, "dk-b", { size: 3, max: 0.76, x: x0, ax: 0, y: base + 3 * U, ay: 0, color: K.LAB }) : null;
+      const flag = K.s("path", { fill: "none", stroke: K.ACC, "stroke-width": 0.32, "stroke-linecap": "round", filter: g.glow }, g);
+      K.after(() => { const b = K.box(num), c = K.box(cols[n - 1]); flag.setAttribute("d", "M" + (c.cx).toFixed(1) + " " + (b.b + 0.6 * U).toFixed(1) + " V" + (c.y - 0.8 * U).toFixed(1)); });
+      // frame 0: grid and axis on, the first columns already sprouting; then they climb one by one
+      K.draw(axis, 0, 8, { ease: "power3.out" });
+      tl.set(axis, { strokeDashoffset: 0.5 }, 0);
+      tl.fromTo(grid, { opacity: 0 }, { opacity: 1, duration: 6 * F, stagger: 1 * F }, 0);
+      const c0 = Math.min(0.06, land - 0.8), step = Math.max(1.5 * F, (land - c0 - 12 * F) / n);
+      cols.forEach((c, k) => tl.fromTo(c, { scaleY: k === 0 ? 0.25 : 0.02 }, { scaleY: 1, duration: k === n - 1 ? land - (c0 + k * step) : 9 * F, ease: k === n - 1 ? "expo.out" : "back.out(1.6)", immediateRender: true }, c0 + k * step));
+      const cnt = { v: 0 }, lastAt = c0 + (n - 1) * step;
+      tl.fromTo(cnt, { v: 0 }, { v: value, duration: land - lastAt, ease: "expo.out", immediateRender: false, onUpdate: () => (num.textContent = K.fmt(cnt.v, dec) + (suffix && suffix.length <= 2 ? " " + suffix : "")) }, lastAt);
+      tl.fromTo(num, { opacity: 1, y: 3 * U }, { opacity: 1, y: 0, duration: land - lastAt, ease: "expo.out" }, lastAt);
+      if (lab) K.rise(lab, 1 * F);
+      if (wd) K.blurIn(wd, 3 * F, { y: 2 * U, scale: 1.04 });
+      K.draw(flag, land - 2 * F, 6, { ease: "expo.out" });
+      K.punch(num, land, 0.05);
+      tl.fromTo(cols.slice(0, -1), { opacity: 1 }, { opacity: 0.55, duration: 6 * F, ease: "power2.out", immediateRender: false }, land);
+      if (sufL) K.blurIn(sufL, land, { y: 1.5 * U });
+      if (sb) K.blurIn(sb, Math.min(DUR - 0.45, land + 0.2), { y: 1.5 * U });
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

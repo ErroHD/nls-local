@@ -6,12 +6,22 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 export const FORMATS = ['justcut', 'storytelling', 'slideshow', 'viral', 'ki']
 /** What the site may read of a job (the columns supabaseStore selects), plus the Claude-in-the-loop state. */
-const PUBLIC = ['id', 'owner_email', 'orientation', 'format', 'title', 'status', 'progress', 'message', 'storage_path', 'duration', 'size_bytes', 'created_at', 'started_at', 'finished_at', 'plan']
+const PUBLIC = ['id', 'owner_email', 'orientation', 'format', 'title', 'topic', 'status', 'progress', 'message', 'storage_path', 'duration', 'size_bytes', 'created_at', 'started_at', 'finished_at', 'plan']
 /** Columns the worker may set (studio_video_jobs). */
 const WRITABLE = new Set(['status', 'progress', 'message', 'storage_path', 'duration', 'size_bytes', 'started_at', 'finished_at', 'source_ids', 'worker', 'plan'])
 
 export function emptyState() {
-  return { version: 1, jobs: [], combos: {}, beat: null }
+  return { version: 1, jobs: [], combos: {}, beat: null, timings: {} }
+}
+
+/** The ETA's kind of a job: format and orientation (slideshows exist only upright). */
+export const kindOf = (j) => `${j.format}:${j.format === 'slideshow' ? 'portrait' : j.orientation === 'landscape' ? 'landscape' : 'portrait'}`
+/** Finished runs kept per kind; the ETA takes their median. */
+export const TIMING_RUNS = 9
+
+const median = (xs) => {
+  const a = [...xs].sort((p, q) => p - q)
+  return a.length ? (a.length % 2 ? a[(a.length - 1) >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null
 }
 
 export function createState(file, { now = () => new Date().toISOString(), saveDelayMs = 50 } = {}) {
@@ -37,6 +47,20 @@ export function createState(file, { now = () => new Date().toISOString(), saveDe
   const find = (id) => s.jobs.find((j) => j.id === id) ?? null
   const pub = (j) => Object.fromEntries(PUBLIC.filter((k) => j[k] !== undefined).map((k) => [k, j[k]]))
 
+  /** A finished job's time goes into the record of its kind (seconds; the wait for a plan apart). */
+  function recordTiming(j) {
+    const t0 = Date.parse(j.started_at ?? '')
+    const t1 = Date.parse(j.finished_at ?? '') || Date.parse(now())
+    if (!(t1 > t0)) return
+    const plan = Math.max(0, Number(j.plan?.waited_s) || 0)
+    const work = (t1 - t0) / 1000 - plan
+    // a run of a few seconds is a failure or a test, one of hours a sleeping computer: neither says how long a video takes
+    if (!(work >= 2 && work <= 3 * 3600)) return
+    s.timings ??= {}
+    const k = kindOf(j)
+    s.timings[k] = [...(s.timings[k] ?? []), { s: Math.round(work), plan: Math.round(plan), at: new Date(t1).toISOString() }].slice(-TIMING_RUNS)
+  }
+
   return {
     flush() {
       if (timer) clearTimeout(timer)
@@ -50,14 +74,17 @@ export function createState(file, { now = () => new Date().toISOString(), saveDe
       return j ? pub(j) : null
     },
     fullJob: find,
-    create({ format, title, orientation }, owner) {
+    create({ format, title, orientation, topic }, owner) {
       if (!FORMATS.includes(format)) throw new Error('Unbekanntes Format')
       const job = {
         id: randomUUID(),
         owner_email: owner,
-        orientation: orientation === 'landscape' ? 'landscape' : 'portrait',
+        // slideshow, viral and KI-Story exist only upright (the order page shows no choice for them)
+        orientation: orientation === 'landscape' && ['justcut', 'storytelling'].includes(format) ? 'landscape' : 'portrait',
         format,
         title: String(title ?? '').slice(0, 120),
+        // what the customer typed as title/topic on the order page: context for the plan (worker: job.topic)
+        topic: String(topic ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
         status: 'wartet',
         progress: 0,
         message: 'Wartet auf den Worker',
@@ -96,8 +123,22 @@ export function createState(file, { now = () => new Date().toISOString(), saveDe
       const j = find(id)
       if (!j || j.status !== 'laeuft' || (worker && j.worker !== worker)) return false
       for (const [k, v] of Object.entries(patch ?? {})) if (WRITABLE.has(k)) j[k] = v
+      if (patch?.status === 'fertig') recordTiming(j)
       save()
       return true
+    },
+    /**
+     * Measured minutes per kind on this computer: the median of the last runs (render time without the wait for a plan
+     * from Claude Code, which is counted apart), { [kind]: { minutes, n, planMinutes } }. The site's ETA uses it.
+     */
+    timings() {
+      const out = {}
+      for (const [k, runs] of Object.entries(s.timings ?? {})) {
+        if (!runs?.length) continue
+        const plans = runs.map((r) => r.plan).filter((x) => x > 0)
+        out[k] = { minutes: Math.round((median(runs.map((r) => r.s)) / 60) * 100) / 100, n: runs.length, ...(plans.length ? { planMinutes: Math.round((median(plans) / 60) * 100) / 100 } : {}) }
+      }
+      return out
     },
     /** Every job left running (crash, restart) goes back into the queue, unharmed. */
     requeue(worker = null) {

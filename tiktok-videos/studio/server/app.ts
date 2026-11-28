@@ -32,8 +32,10 @@ export function createApp(ctx: AppContext) {
   const app = express()
   app.use(express.json({ limit: '2mb' }))
 
+  // who answers here: NLS Local checks `ident` (STUDIO_IDENT, set by the server that started this Studio) so a worker
+  // never renders through another install's Studio that happens to sit on the same port
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true })
+    res.json({ ok: true, app: 'tiktok-studio', ident: process.env.STUDIO_IDENT ?? '', root: ctx.dirs.root })
   })
 
   app.get('/api/library/:folder', async (req, res) => {

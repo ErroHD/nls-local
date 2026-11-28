@@ -1,0 +1,67 @@
+<template>
+  <div id="dstimeline" data-composition-id="dstimeline" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dstimeline-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // STEPS as a vertical timeline (owner 2026-11-28: the same gears in every video): a spine draws down, every step is a
+      // ring that lights up in the accent on its spoken time with a pulse, its number and label rising in beside it; the
+      // accent runs down the spine to the newest step, earlier labels step back to the label colour.
+      const K = DK("dstimeline", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = K.early(V.items, 1); // only the plan's steps, on screen in time
+      const items = raw.slice(0, 3).map((it, i) => { const q = Array.isArray(it) ? it : [it, 0.2 + i * 0.6]; return { text: String(q[0] ?? "").trim(), at: Number(q[1]) }; }).filter((x) => x.text);
+      items.forEach((x, i) => { x.at = Math.max(0.15 + i * 0.25, Math.min(DUR - 0.6, Number.isFinite(x.at) ? x.at : 0.2 + i * 0.6)); if (i && x.at < items[i - 1].at + 0.25) x.at = Math.min(DUR - 0.5, items[i - 1].at + 0.25); });
+      const n = Math.max(1, items.length);
+      const title = String(V.title ?? "").trim(), label = String(V.label ?? "").trim();
+      K.dust(44, false);
+      const sx = (LAND ? 0.3 : 0.2) * W, y0 = (LAND ? 0.34 : 0.35) * H, y1 = (LAND ? 0.92 : 0.88) * H;
+      const ny = (i) => y0 + ((y1 - y0) * (i + 0.5)) / n;
+      // head: tracked caps label, the title in the display voice
+      const yT = (LAND ? 0.1 : 0.17) * H;
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.5, max: 0.7, x: sx - 2.2 * U, y: yT, ax: 0, ay: 0, color: K.LAB }) : null;
+      const tit = title ? K.text(title, "dk-d", { size: LAND ? 7 : 8.4, max: (0.88 * W - (sx - 2.2 * U)) / W, lines: 2, x: sx - 2.2 * U, y: () => (lab ? K.box(lab).b + 1.2 * U : yT), ax: 0, ay: 0 }) : null;
+      // the spine: a dashed guide from frame 0, the solid line drawing down, the accent progress on top
+      const g = K.svg();
+      const top = y0 - 0.03 * H, bot = y1 - 0.02 * H;
+      const guide = K.s("path", { d: "M" + sx + " " + top + " V" + bot, fill: "none", stroke: K.INK25, "stroke-width": 0.22, "stroke-dasharray": (0.5 * U).toFixed(1) + " " + (1.1 * U).toFixed(1) }, g);
+      const spine = K.s("path", { d: "M" + sx + " " + top + " V" + bot, fill: "none", stroke: K.INK60, "stroke-width": 0.3, "stroke-linecap": "round" }, g);
+      const prog = K.s("path", { d: "M" + sx + " " + top + " V" + ny(n - 1), fill: "none", stroke: K.ACC, "stroke-width": 0.62, "stroke-linecap": "round", filter: g.glow }, g);
+      gsap.set([spine, prog], { attr: { pathLength: 1 }, strokeDasharray: "1 1", strokeDashoffset: 1 });
+      tl.fromTo(spine, { strokeDashoffset: 0.6 }, { strokeDashoffset: 0, duration: 16 * F, ease: "power2.out" }, 0);
+      tl.set(prog, { strokeDashoffset: 1 }, 0);
+      const span = ny(n - 1) - top;
+      // end caps of the spine
+      const capT = K.s("circle", { cx: sx, cy: top, r: (0.6 * U).toFixed(1), fill: K.INK60 }, g);
+      K.pop(capT, 0, { scale: 0.6, f: 6 });
+      const rows = items.map((it, i) => {
+        const y = ny(i);
+        const ring = K.s("circle", { cx: sx, cy: y, r: (3 * U).toFixed(1), fill: K.BG, stroke: K.INK40, "stroke-width": 0.3 }, g);
+        const pulse = K.s("circle", { cx: sx, cy: y, r: (3 * U).toFixed(1), fill: "none", stroke: K.ACC, "stroke-width": 0.3, opacity: 0 }, g);
+        const dot = K.s("circle", { cx: sx, cy: y, r: (1.5 * U).toFixed(1), fill: K.ACC, filter: g.glow }, g);
+        const tick = K.s("path", { d: "M" + (sx + 4 * U) + " " + y + " h" + (3 * U).toFixed(1), fill: "none", stroke: K.INK60, "stroke-width": 0.24, "stroke-linecap": "round" }, g);
+        const tx = sx + 9 * U;
+        const num = K.text(String(i + 1).padStart(2, "0"), "dk-b dk-cap dk-num", { size: 3.1, max: 0.3, x: tx, y: y - 1.1 * U, ax: 0, ay: 1, color: K.ACCT });
+        const txt = K.text(it.text, "dk-d", { size: LAND ? 5.4 : 8, max: (0.87 * W - tx) / W, lines: 2, x: tx, y: y - 0.2 * U, ax: 0, ay: 0 });
+        // the ring arrives with the spine, lights on the step's time
+        K.blurIn(ring, i * 3 * F, { from: 0.5, scale: 0.8, f: 5 });
+        const at = it.at;
+        tl.fromTo(prog, { strokeDashoffset: i ? 1 - (ny(i - 1) - top) / span : 1 }, { strokeDashoffset: 1 - (y - top) / span, duration: 7 * F, ease: "power3.inOut", immediateRender: false }, Math.max(0, at - 7 * F));
+        K.pop(dot, at, { scale: 0, back: 2.6, f: 7 });
+        tl.fromTo(ring, { attr: { stroke: K.INK40 } }, { attr: { stroke: K.ACC }, duration: 3 * F, immediateRender: false }, at);
+        tl.fromTo(pulse, { opacity: 0.9, scale: 1, transformOrigin: "50% 50%" }, { opacity: 0, scale: 2.6, duration: 14 * F, ease: "expo.out", immediateRender: false }, at);
+        K.draw(tick, at, 5);
+        K.blurIn(num, at + 1 * F, { y: 1.2 * U, f: 4 });
+        K.rise(txt, at + 2 * F, { yp: 40, rx: 50 });
+        return { num, txt, at };
+      });
+      // the newest step leads: earlier labels and numbers step back to the label colour
+      rows.forEach((r, i) => { const nx = rows[i + 1]; if (nx) tl.to([r.txt, r.num], { color: K.LAB, duration: 6 * F, ease: "power1.out" }, nx.at); });
+      if (lab) K.blurIn(lab, 0, { from: 0.9, blur: 0.6, f: 4 });
+      if (tit) K.blurIn(tit, 0, { from: 0.9, blur: 0.8, y: 1.4 * U, f: 6 });
+      K.dust(4, true);
+      K.done({ key: rows.length ? rows[rows.length - 1].at : 1 });
+    })();
+  </script>
+</template>

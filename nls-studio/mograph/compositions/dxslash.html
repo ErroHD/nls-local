@@ -1,0 +1,79 @@
+<template>
+  <style>
+    #dxslash .item { letter-spacing: -0.015em; }
+  </style>
+  <div id="dxslash" data-composition-id="dxslash" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dxslash-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // NEGATION as a giant X (owner 2026-11-28: the same NEIN stamp in every video): the wrong assumptions stand big
+      // and stacked, then two thick brush strokes slash an X across all of them, they sink back, and the verdict pops
+      // under the X in the accent.
+      const K = DK("dxslash", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = K.early(V.items, 1); // only the plan's claims, on screen in time
+      const stampAt = Math.min(DUR - 0.5, Math.max(0.9, Number(V.stampAt ?? DUR - 1)));
+      const items = raw.map((it, k) => (Array.isArray(it) ? [String(it[0] ?? ""), Number(it[1])] : [String(it), NaN])).filter((x) => x[0].trim()).slice(0, 3)
+        .map(([t, at], k) => [t.trim(), Math.min(stampAt - 0.45, Math.max(0, Number.isFinite(at) ? at : 0.15 + k * 0.35))]);
+      const stamp = String(V.stamp ?? "").trim(), title = String(V.title ?? "").trim();
+      K.dust(44, false);
+      const n = items.length;
+      const size = (LAND ? 14 : 17) - (n - 1) * 1.5;
+      const tit = title ? K.text(title, "dk-b dk-cap", { size: 2.6, max: 0.7, x: W / 2, y: 0, color: K.LAB }) : null;
+      const els = items.map(([t]) => K.text(t, "dk-d item", { size, max: 0.74, lines: t.split(/\s+/).length > 2 ? 2 : 1, x: W / 2, y: 0 }));
+      const st = K.text(stamp.toUpperCase(), "dk-d", { size: LAND ? 13 : 16, max: 0.6, x: W / 2, y: 0, color: K.ACCT });
+      st.style.textShadow = K.glowText(K.ACC, 0.8);
+      // the brush X and the two rules beside the verdict
+      const g = K.svg(null, 2);
+      const brush = (w, c, o) => K.s("path", { fill: "none", stroke: c, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: o, filter: g.glow }, g);
+      const x1 = [brush(2.3, K.ACC, 1), brush(0.7, K.ACC, 0.55)], x2 = [brush(2.3, K.ACC, 1), brush(0.7, K.ACC, 0.55)];
+      const ruleL = K.s("path", { fill: "none", stroke: K.INK60, "stroke-width": 0.25, "stroke-linecap": "round" }, g);
+      const ruleR = K.s("path", { fill: "none", stroke: K.INK60, "stroke-width": 0.25, "stroke-linecap": "round" }, g);
+      const guide = K.s("path", { fill: "none", stroke: K.INK40, "stroke-width": 0.3, "stroke-dasharray": (0.6 * U).toFixed(1) + " " + (0.9 * U).toFixed(1) }, g);
+      K.after(() => {
+        const gap = 1.6 * U, hs = els.map((e) => e.offsetHeight), total = hs.reduce((a, b) => a + b, 0) + gap * (n - 1);
+        const stH = st.offsetHeight, titH = tit ? tit.offsetHeight + 4 * U : 0;
+        const all = titH + total + 5 * U + stH, top = (LAND ? 0.5 : 0.47) * H - all / 2;
+        if (tit) tit.style.top = top + "px";
+        let y = top + titH;
+        els.forEach((e, k) => { e.style.top = y + "px"; y += hs[k] + gap; });
+        const by0 = top + titH - 1.5 * U, by1 = y - gap + 1.5 * U;
+        st.style.top = by1 + 4 * U + "px";
+        const bx0 = Math.max(0.13 * W, Math.min(...els.map((e) => e.offsetLeft)) - 3 * U), bx1 = Math.min(0.87 * W, Math.max(...els.map((e) => e.offsetLeft + e.offsetWidth)) + 3 * U);
+        const sag = 1.8 * U;
+        const p1 = "M" + bx0 + " " + by0 + " Q" + ((bx0 + bx1) / 2 + sag) + " " + ((by0 + by1) / 2 - sag) + " " + bx1 + " " + by1;
+        const p2 = "M" + bx1 + " " + by0 + " Q" + ((bx0 + bx1) / 2 - sag) + " " + ((by0 + by1) / 2 - sag * 0.6) + " " + bx0 + " " + by1;
+        x1[0].setAttribute("d", p1); x1[1].setAttribute("d", p1.replace(/^M(\S+) (\S+)/, (m, a, b) => "M" + (+a + 0.8 * U) + " " + (+b + 1.2 * U)));
+        x2[0].setAttribute("d", p2); x2[1].setAttribute("d", p2.replace(/^M(\S+) (\S+)/, (m, a, b) => "M" + (+a - 0.9 * U) + " " + (+b + 1.1 * U)));
+        const sy = st.offsetTop + stH * 0.52, sl = st.offsetLeft, sr = st.offsetLeft + st.offsetWidth;
+        ruleL.setAttribute("d", "M" + Math.max(0.12 * W, sl - 14 * U) + " " + sy + " H" + (sl - 2.5 * U));
+        ruleR.setAttribute("d", "M" + (sr + 2.5 * U) + " " + sy + " H" + Math.min(0.88 * W, sr + 14 * U));
+        guide.setAttribute("d", "M" + 0.12 * W + " " + (by1 + 1.5 * U) + " H" + 0.88 * W);
+      });
+      // frame 0: the dashed guide and the first assumption already coming out of blur
+      if (tit) K.rise(tit, 0);
+      K.draw(guide, 0, 14);
+      tl.set(guide, { strokeDashoffset: 0.5 }, 0);
+      els.forEach((e, k) => {
+        const at = k === 0 ? 0 : items[k][1];
+        tl.fromTo(e, { opacity: k === 0 ? 1 : 0, x: (k % 2 ? 1 : -1) * (k === 0 ? 1.5 : 4) * U, filter: K.blur(k === 0 ? 0 : 1.1) }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 6 * F, ease: "power3.out" }, at);
+      });
+      // the slash: two strokes 4 f apart, a shove on each hit, the assumptions sink back
+      const s1 = stampAt - 0.46, s2 = s1 + 5 * F;
+      K.draw(x1, s1, 5, { ease: "power4.out" });
+      K.draw(x2, s2, 5, { ease: "power4.out" });
+      els.forEach((e, k) => {
+        tl.to(e, { x: "+=" + (k % 2 ? -1 : 1) * 1.2 * U, duration: 2 * F, ease: "power2.out" }, s1 + 2 * F);
+        tl.to(e, { x: 0, color: K.LAB, duration: 6 * F, ease: "power2.out" }, s2 + 2 * F);
+        tl.to(e, { opacity: 0.3, duration: 3 * F, ease: "power2.in" }, stampAt + 4 * F);
+      });
+      // the verdict: pop with overshoot under the X, rules draw out from it
+      K.pop(st, stampAt, { scale: 1.7, back: 2.6, f: 7 });
+      K.draw([ruleL, ruleR], stampAt + 4 * F, 8, { ease: "expo.out" });
+      K.dust(4, true);
+      K.done({ key: stampAt });
+    })();
+  </script>
+</template>

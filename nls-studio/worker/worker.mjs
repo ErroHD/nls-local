@@ -21,7 +21,7 @@ import { driveTime, pickJustcut, pickStorytelling, usageCounts, UserError } from
 import { comboKey, comboRow, isComboClash, isMissingTable, legacyRows, othersOf, withUsed } from './lib/unique.mjs'
 import { createStudio, ensureStudio, studioBuilt } from './lib/studio.mjs'
 import { createSupabase } from './lib/supabase.mjs'
-import { createLocalDb, localEnv, waitForPlan } from './lib/localdb.mjs'
+import { createLocalDb, lineDump, localEnv, waitForPlan } from './lib/localdb.mjs'
 import { venvPython } from './lib/cpu.mjs'
 import { profileRoot, sweepChromes } from './lib/chrome.mjs'
 import { GB, diskReady } from './lib/disk.mjs'
@@ -46,9 +46,10 @@ import { parseAmount } from './lib/scenes.mjs'
 import { footagePalette } from './lib/palette.mjs'
 import { pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
 import { mixScenes } from './lib/scenemix.mjs'
+import { applyDesigns, designKey, designName, pickDesigns } from './lib/mgdesign.mjs'
 import { getAnthropicKey } from './lib/secrets.mjs'
 import { applyLineScenes, planLineScenes } from './lib/lineplanner.mjs'
-import { boostAccent, iconOf, overlayHf, overlayUi, renderHf, showWindows } from './lib/hfinsert.mjs'
+import { blankWindows, boostAccent, iconOf, overlayHf, overlayUi, renderHf, showWindows } from './lib/hfinsert.mjs'
 import { toLinePack, JOSEPH_FULL, JOSEPH_OVER, josephPlan, josephTrack, josephBlurs, josephCaptions, josephFrames, josephSfx, refIntroBlock, refChapters, faceAll, refFill, pickRefStyle, refOpener, refPace, refVary, refPunches, refTransitionKinds, refCaptions, refSentencesFromCards, refPills, refPost, refSfx, refTransitions, refZoom } from './lib/refedit.mjs'
 // Just cut edits like reference 16.39.52 (user 2026-11-16); JUSTCUT_EDIT=hf brings back the 3D-scene edit of 2026-11-15
 const REF_EDIT = process.env.JUSTCUT_EDIT !== 'hf'
@@ -126,7 +127,8 @@ if (env.missing.length && !DRY) {
 // WORKER_NAME (.env or environment) names several workers on one machine apart (render-pc-w1, -w2); default: the host name.
 const WORKER_NAME = process.env.WORKER_NAME || hostname()
 const db = NLS_LOCAL ? createLocalDb({ serverUrl: env.serverUrl, home: env.home, workerName: WORKER_NAME, log }) : createSupabase({ ...env, workerName: WORKER_NAME })
-const studio = createStudio(env.studioUrl)
+// NLS Local names its Studio (STUDIO_IDENT): a Studio of another install on the same port is never used
+const studio = createStudio(env.studioUrl, { ident: process.env.STUDIO_IDENT || '' })
 const outputDir = env.studioRoot ? path.join(env.studioRoot, 'output') : path.resolve(env.studioDir, '..', 'output')
 // this worker's Chrome profiles (motion graphics); swept at start, one fresh profile per launch
 const CHROME_PROFILES = profileRoot(TMP, WORKER_NAME)
@@ -334,6 +336,24 @@ const RENDER_MAP = {
   schneiden: [40, 65, 'Schneiden'],
   rendern: [65, 90, 'Rendern'],
 }
+/**
+ * Just Cut: about a third of the time comes after the Studio (heard words, faces, the plan, zooms, graphics; measured on a
+ * customer PC 2026-11-28: Studio 10 min, after it 5.5 min). Its Studio part ends at 58 %, the steps after it report
+ * 60-97 % (JC_STEP), so the ring keeps moving instead of sitting at 90 % (it sat there ~7 min in the customer test).
+ */
+const JC_ANALYZE_MAP = {
+  laden: [3, 6, 'Vorbereiten'],
+  transkribieren: [6, 38, 'Untertitel'],
+  schneiden: [38, 40, 'Untertitel'],
+  rendern: [38, 40, 'Untertitel'],
+}
+const JC_RENDER_MAP = {
+  laden: [42, 42, 'Untertitel'],
+  transkribieren: [42, 42, 'Untertitel'],
+  schneiden: [42, 48, 'Schneiden'],
+  rendern: [48, 58, 'Rendern'],
+}
+const JC_STEP = { render: 42, check: 58, heard: 60, plan: 66, waitPlan: 68, zoom: 72, captions: 78, graphics: 84, finish: 92, shrink: 94, upload: 97 }
 
 async function waitStudioJob(jobId, map, timeoutMs, report) {
   const until = Date.now() + timeoutMs
@@ -459,6 +479,7 @@ async function remember(owner, plan) {
   if (plan.stackLook) push('stackLooks', plan.stackLook)
   if (plan.mgTheme) push('mgThemes', plan.mgTheme)
   if (plan.mgComps) push('mgComps', plan.mgComps)
+  if (plan.mgDesign) push('mgDesigns', plan.mgDesign)
   all[owner] = h
   mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
   await writeFile(HISTORY_FILE, JSON.stringify(all))
@@ -544,6 +565,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
     // silent start is cut off (the Studio's word times are estimates: captions ran 4.5 s ahead of the voice)
     if (job?.format === 'justcut' && Array.isArray(cards.sentences) && cards.sentences.length) {
       try {
+        report.set(JC_STEP.heard, 'Wörter werden gehört', true)
         const heard = await heardWords(file, { erikRoot: ERIK_ROOT, tmpDir: TMP })
         if (heard?.length) {
           cards = { ...retime(cards, heard), heard }
@@ -563,7 +585,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         log(`  Wort-Zeiten nicht gehört (${String(e.message).slice(0, 90)}), Schätzung bleibt`)
       }
     }
-    report.set(88, 'Motion Graphics', true)
+    report.set(job?.format === 'justcut' ? JC_STEP.plan : 88, job?.format === 'justcut' ? 'Grafiken werden geplant' : 'Motion Graphics', true)
     const out = path.join(TMP, `${tag}-motion.mp4`)
     let r
     if (Array.isArray(cards.sentences) && cards.sentences.length) {
@@ -720,25 +742,32 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             windows.forEach((w, i) => { const nx = windows[i + 1]; if (nx) w.end = Math.min(w.end, nx.start - 0.3) })
             // a hand-written plan (LINE_PLAN_FILE) or a dump of the windows for one (LINE_DUMP)
             if (process.env.LINE_DUMP) {
-              const ws = refSents.flatMap((x) => x.words)
-              const said = (a, b) => ws.filter((w) => w.s >= a && w.s <= b).map((w) => w.w).join(' ')
-              writeFileSync(process.env.LINE_DUMP, JSON.stringify({ text: ws.map((w) => w.w).join(' '), windows: windows.map((w, i) => ({ i, start: w.start, end: w.end, before: said(w.start - 4, w.start - 0.01), now: said(w.start - 0.3, w.end + 0.5), words: ws.filter((v) => v.s >= w.start - 0.3 && v.s <= w.end + 0.5).map((v) => [v.w, Math.round((v.s - w.start) * 100) / 100]) })), all: ws.map((v) => [v.w, Math.round(v.s * 100) / 100]) }, null, 1))
+              writeFileSync(process.env.LINE_DUMP, JSON.stringify({ topic: String(job.topic ?? ''), ...lineDump(windows, refSents, { dur: cards.duration }) }, null, 1))
               if (process.env.LINE_DUMP_ONLY) throw new Error('LINE_DUMP_ONLY')
             }
             let choices = process.env.LINE_PLAN_FILE && existsSync(process.env.LINE_PLAN_FILE) ? JSON.parse(readFileSync(process.env.LINE_PLAN_FILE, 'utf8')).scenes : null
             const lineKey = choices ? null : await getAnthropicKey(db, { log }).catch(() => null)
-            if (!choices && lineKey) choices = await planLineScenes({ plan: windows, sentences: refSents, apiKey: lineKey, log })
+            if (!choices && lineKey) choices = await planLineScenes({ plan: windows, sentences: refSents, apiKey: lineKey, topic: String(job.topic ?? ''), log })
             // NLS Local without an API key: Claude Code in the customer's session writes the plan (local/skills/plan-video.md);
             // after NLS_PLAN_WAIT_MIN without a plan the rule plan below takes over
-            else if (!choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) choices = await waitForPlan({ dir: process.env.NLS_PLAN_DIR, job, windows, sentences: refSents, db, report, log, isStopping: () => stopping })
-            const planned = choices ? applyLineScenes(windows, choices, { palette, sentences: refSents }) : null
-            ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette })
+            else if (!choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) choices = await waitForPlan({ dir: process.env.NLS_PLAN_DIR, job, windows, sentences: refSents, db, report, log, isStopping: () => stopping, dur: cards.duration, progressAt: JC_STEP.waitPlan })
+            // kinetic phrases land on their spoken words; one that is not said there (or does not fit) is left out
+            const planned = choices ? applyLineScenes(windows, choices, { palette, sentences: refSents, dur: cards.duration, onSkip: (k) => log(`  Plan: Fenster ${k.i} (${k.comp} "${k.phrase}") weggelassen: ${k.reason}`) }) : null
+            ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette, dur: cards.duration })
             // many graphic types: each line scene may become a designed scene of the same content, never twice a type
             if (process.env.MG_MIX !== 'off') {
               const mixed = mixScenes(ins, { seed, recent: (hist.mgComps ?? []).at(-1) ?? [], palette })
               ins = mixed.inserts
               plan.mgComps = mixed.comps
               log(`  Grafik-Typen: ${mixed.comps.join(', ')}`)
+            }
+            // one DESIGN per scene kind (owner 2026-11-28: the same dial, stamp and gears in every video): the scenes that
+            // stayed line scenes become the video's design of their kind, a set unlike the customer's last ones (RULES.md)
+            if (process.env.MG_DESIGN !== 'off') {
+              const designs = pickDesigns(seed, hist.mgDesigns ?? [])
+              ins = applyDesigns(ins, designs, plan.mgVars ?? palette)
+              plan.mgDesign = designKey(designs)
+              log(`  Grafik-Designs: ${Object.entries(designs).map(([k, d]) => `${k}=${designName(d)}`).join(', ')}`)
             }
             plan.scenes = plan.scenes.filter((x) => x.type !== 'hfInsert')
             log(`  Farben aus dem Bild: Töne ${palette.hues.join('° / ')}° -> ${palette.bg} ${palette.ink} ${palette.accent} ${palette.accent2}`)
@@ -935,6 +964,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
       const fps = Number(cards.fps) || 30
       if (ref) {
         const zf = path.join(TMP, `${tag}-zoom.mp4`)
+        if (jc) report.set(JC_STEP.zoom, 'Kamera-Zooms', true)
         const tZ = performance.now()
         await refZoom({ video: file, out: zf, fps, landings: refT.look === 'joseph' ? [] : hfIns.filter((x) => x.comp !== 'uicard').map((x) => x.end), closeAt: refT.closeAt, open: refT.look === 'joseph' ? 'blurin' : refT.style.open, punches: refT.punches, frames: refT.frames, track: refT.track ?? [] })
         temps.push(zf)
@@ -942,12 +972,14 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         log(`  Zooms: Open, ${hfIns.length} Landungen, Close-up ${refT.closeAt ?? '-'} ⏱ ${((performance.now() - tZ) / 1000).toFixed(1)} s`)
       }
       const refFinish = async (v) => {
+        if (jc) report.set(JC_STEP.finish, 'Übergänge', true)
         const o = path.join(TMP, `${tag}-ref.mp4`)
         await refPost({ video: v, out: o, fps, burns: refT.burns, trans: refT.trans, closeAt: refT.closeAt, blurs: refT.blurs, blurIn: refT.look === 'joseph' })
         temps.push(o)
         log(`  Referenz-Übergänge: ${refT.burns.length} Film-Burns${refT.closeAt != null ? ', 1 Invert' : ''}, Schwarz am Ende`)
         return o
       }
+      if (jc) report.set(JC_STEP.captions, 'Untertitel und Sounds', true)
       r = await renderMotionRetry({ cards: { scenes: plan.scenes, look: plan.look, seed: seed % 1_000_000 }, video: base, out, tmpDir: TMP, log, sfx: existsSync(SFX_DIR) ? plan.sfx : [], sfxDir: SFX_DIR, master: true, ...filters, ...(story ? {} : { finalFilter: jcFinal }) })
       if (r && hfIns.length) {
         hfIns.forEach((x, i) => (x.vars = { ...x.vars, dur: Math.round((x.end - x.start) * 100) / 100, accent: x.vars?.accent ?? boostAccent(plan.hfAccent), n: x.vars?.n ?? String(i + 1).padStart(2, '0') }))
@@ -960,9 +992,13 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         let cur = out
         try {
           const tH = performance.now()
+          if (jc) report.set(JC_STEP.graphics, 'Motion Graphics', true)
           if (fullIns.length) {
             const clip = await renderHf(fullIns, { width: cards.width, height: cards.height, tmpDir: TMP, tag, log })
             if (clip) {
+              // gate (customer test 2026-11-28): a scene window that rendered as nothing but stage colour is reported
+              const blank = await blankWindows(clip, fullIns, { width: cards.width, height: cards.height }).catch(() => [])
+              if (blank.length) log(`  WARNUNG leere Grafik: ${blank.map((x) => `${x.comp}@${x.start}`).join(', ')}`)
               const withHf = path.join(TMP, `${tag}-hf.mp4`)
               await overlayHf({ video: cur, clip, inserts: fullIns, out: withHf, width: cards.width, height: cards.height, hard: !!ref })
               temps.push(cur, clip, withHf)
@@ -1143,17 +1179,18 @@ async function processJob(job) {
     await studio.updateProject(project.id, { ...edits, captions: { enabled: false, position: 'lower', style: (job.captionStyle = await nextCaptionStyle(job.owner_email)) }, music, sfx: job.format !== 'justcut', cards: 'json', orientation: job.orientation === 'landscape' ? 'landscape' : 'portrait', seed: seedOf(job.id) % 1_000_000 })
     log(`  Studio-Projekt ${project.id}${music ? ' mit Musik' : ''}`)
 
-    report.set(5, 'Vorbereiten', true)
+    report.set(job.format === 'justcut' ? 3 : 5, 'Vorbereiten', true)
+    const jcJob = job.format === 'justcut'
     const analyze = await studio.analyze(project.id)
-    await waitStudioJob(analyze.id, ANALYZE_MAP, ANALYZE_TIMEOUT_MS, report)
+    await waitStudioJob(analyze.id, jcJob ? JC_ANALYZE_MAP : ANALYZE_MAP, ANALYZE_TIMEOUT_MS, report)
     // landscape: the stock goes in later, on the spoken word (lib/wordstock.mjs), not per sentence
     if (job.format === 'justcut' && job.orientation !== 'landscape') await placeBroll(job, project.id, counts, sources, report)
     if (job.format === 'storytelling') await placeStory(job, project.id, counts, sources, report)
-    report.set(40, 'Rendern', true)
+    report.set(jcJob ? JC_STEP.render : 40, 'Rendern', true)
     const render = await studio.render(project.id)
-    const rendered = await waitStudioJob(render.id, RENDER_MAP, RENDER_TIMEOUT_MS, report)
+    const rendered = await waitStudioJob(render.id, jcJob ? JC_RENDER_MAP : RENDER_MAP, RENDER_TIMEOUT_MS, report)
 
-    report.set(90, 'Video wird geprüft', true)
+    report.set(jcJob ? JC_STEP.check : 90, 'Video wird geprüft', true)
     file = await locateOutput(rendered, project.id, temps, short)
     file = await addMotion(file, project.id, temps, short, report, job)
     }
@@ -1162,7 +1199,7 @@ async function processJob(job) {
     // a file already encoded at the target bitrate is as small as shrink() would make it
     if (size > CAP_BYTES && !(atTarget.has(file) && size < HARD_LIMIT)) {
       log(`  ${(size / MB).toFixed(1)} MB > ${CAP_BYTES / MB} MB, komprimiere …`)
-      report.set(91, 'Komprimieren', true)
+      report.set(job.format === 'justcut' ? JC_STEP.shrink : 91, 'Komprimieren', true)
       const tShrink = performance.now()
       file = await shrink(file, duration, TMP, short)
       log(`  ⏱ Komprimieren ${((performance.now() - tShrink) / 1000).toFixed(1)} s`)
@@ -1172,7 +1209,7 @@ async function processJob(job) {
       if (size >= HARD_LIMIT) throw new UserError('Video ist auch komprimiert zu groß für den Upload')
     }
 
-    report.set(95, 'Hochladen', true)
+    report.set(job.format === 'justcut' ? JC_STEP.upload : 95, NLS_LOCAL ? 'Speichern' : 'Hochladen', true)
     const storagePath = `${job.owner_email}/${job.id}.mp4`
     // a short network drop must not throw away a finished video: retry with growing pauses
     for (let attempt = 1; ; attempt++) {

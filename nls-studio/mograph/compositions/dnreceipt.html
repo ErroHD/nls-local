@@ -1,0 +1,101 @@
+<template>
+  <style>
+    #dnreceipt .slot { position: absolute; border-radius: 1.2vmin; }
+    #dnreceipt .clip { position: absolute; overflow: hidden; }
+    #dnreceipt .paper { position: absolute; left: 0; bottom: 0; width: 100%; }
+    #dnreceipt .row { position: absolute; height: 1.1vmin; border-radius: 999px; }
+    #dnreceipt .dash { position: absolute; height: 0; border-top-style: dashed; }
+  </style>
+  <div id="dnreceipt" data-composition-id="dnreceipt" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dnreceipt-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // NUMBER as a ticket printout (owner 2026-11-28: the same dial in every video): a printer slot sits high in the
+      // frame and a paper ticket feeds out of it in jerky line steps: the label as the header, a dashed rule, three
+      // skeleton lines (no invented items or figures), the total in big type counting as it prints, a barcode, the torn
+      // zigzag edge. No "Beleg" wording (local/skills/plan-video.md: nothing that reads like faked proof).
+      const K = DK("dnreceipt", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "€").trim(), label = String(V.label ?? "").trim(), word = String(V.word ?? "").trim();
+      const land = Math.min(DUR - 0.6, Math.max(1.0, Number(V.landAt ?? 1.5)));
+      const dec = K.decOf(V.value);
+      // the paper is the stage turned over: ink-coloured on dark stages, white on light ones; text on it reads 4.5:1
+      const PAPER = K.LIGHT ? K.mix("#ffffff", K.BG, 0.75) : K.mix(K.INK, K.BG2, 0.94);
+      const PINK = K.LIGHT ? K.INK : K.BG;
+      const onPlate = (c) => { let k = 0, out = c; while (K.cr(out, PAPER) < 4.7 && k < 20) { k++; out = K.mix(PINK, c, k / 20); } return out; };
+      const PACC = onPlate(K.ACC), PDIM = onPlate(K.mix(PINK, PAPER, 0.55));
+      const pw = (LAND ? 0.4 : 0.72) * W, px = (W - pw) / 2, slotY = (LAND ? 0.14 : 0.23) * H;
+      const ph = (LAND ? 0.74 : 0.6) * H;
+      K.dust(36, false);
+      // the slot (a dark bar, wider than the paper) and the window the paper feeds through
+      const slot = K.mk("div", "slot");
+      slot.style.cssText += "left:" + (px - 4 * U) + "px;top:" + (slotY - 2.2 * U) + "px;width:" + (pw + 8 * U) + "px;height:" + 3.4 * U + "px;background:" + K.mix(K.INK, K.BG, K.LIGHT ? 0.85 : 0.18) + ";box-shadow:0 " + 0.4 * U + "px " + 1.2 * U + "px " + K.mix("#000000", K.BG, 0.5) + ", inset 0 " + -0.5 * U + "px 0 " + K.mix(K.INK, K.BG, 0.3) + ";z-index:3";
+      const lip = K.mk("div", "slot");
+      lip.style.cssText += "left:" + (px - 1 * U) + "px;top:" + (slotY - 0.25 * U) + "px;width:" + (pw + 2 * U) + "px;height:" + 0.5 * U + "px;background:" + K.mix(K.ACC, K.BG, 0.8) + ";z-index:4" + (K.GLOW ? ";box-shadow:0 0 " + 1.2 * U + "px " + K.ACC : "");
+      const clip = K.mk("div", "clip");
+      clip.style.cssText += "left:" + (px - 2 * U) + "px;top:" + slotY + "px;width:" + (pw + 4 * U) + "px;height:" + (ph + 4 * U) + "px;";
+      const paper = K.mk("div", "paper", clip);
+      const zig = 1.6 * U, zz = Array.from({ length: 25 }, (_, k) => (k * 100) / 24).map((x, k) => x.toFixed(2) + "% " + (k % 2 ? "100%" : "calc(100% - " + zig.toFixed(1) + "px)")).join(",");
+      paper.style.cssText += "left:" + 2 * U + "px;width:" + pw + "px;height:" + ph + "px;top:0;bottom:auto;background:" + PAPER + ";clip-path:polygon(0 0,100% 0," + zz.split(",").reverse().join(",") + ");";
+      paper.setAttribute("data-plate", PAPER);
+      if (K.LIGHT) paper.style.boxShadow = "inset 0 0 0 " + Math.max(1, 0.15 * U).toFixed(1) + "px " + K.mix(K.INK, PAPER, 0.16);
+      // contents, laid out top-down in paper coordinates
+      const pad = 0.09 * pw, inner = (pw - 2 * pad) / W;
+      const head = K.text(label.toUpperCase(), "dk-b dk-cap", { par: paper, size: 2.5, max: inner, x: pw / 2, y: 6 * U, ay: 0, color: PDIM });
+      const dash = (y) => { const d = K.mk("div", "dash", paper); d.style.cssText += "left:" + pad + "px;width:" + (pw - 2 * pad) + "px;top:" + y + "px;border-top-width:" + Math.max(1, 0.22 * U * K.SW).toFixed(1) + "px;border-top-color:" + K.mix(PINK, PAPER, 0.35) + ";"; return d; };
+      const d1 = dash(12 * U);
+      const rows = [0.78, 0.56, 0.68].map((w, k) => {
+        const r = K.mk("div", "row", paper);
+        r.style.cssText += "left:" + pad + "px;top:" + (16 * U + k * 4.2 * U) + "px;width:" + ((pw - 2 * pad) * w).toFixed(1) + "px;background:" + K.mix(PINK, PAPER, 0.16) + ";";
+        const r2 = K.mk("div", "row", paper);
+        r2.style.cssText += "left:" + (pw - pad - (pw - 2 * pad) * 0.14).toFixed(1) + "px;top:" + (16 * U + k * 4.2 * U) + "px;width:" + ((pw - 2 * pad) * 0.14).toFixed(1) + "px;background:" + K.mix(PINK, PAPER, 0.22) + ";";
+        return [r, r2];
+      });
+      const d2 = dash(30 * U);
+      const tot = K.text(word, "dk-i", { par: paper, size: 4.2, max: inner, x: pad, ax: 0, y: 34 * U, ay: 0, color: PDIM });
+      const fin = K.fmt(value, dec) + (suffix ? " " + suffix : "");
+      const num = K.text(K.fmt(0, dec) + (suffix ? " " + suffix : ""), "dk-d dk-num", { par: paper, lock: K.esc(fin), size: LAND ? 9 : 13, max: inner, x: pw / 2, y: () => K.box(tot).b + 2 * U, ay: 0, color: PINK });
+      const d3 = K.mk("div", "dash", paper);
+      // a barcode: thin and thick strokes, deterministic
+      const bars = K.mk("div", "dk-a", paper);
+      bars.setAttribute("data-deco", "1");
+      let bx = 0;
+      const bw = pw - 2 * pad, unit = bw / 120;
+      while (bx < bw - unit * 3) { const w = (1 + Math.floor(K.rnd() * 3)) * unit, b = K.mk("div", "dk-a", bars); b.style.cssText += "left:" + bx.toFixed(1) + "px;top:0;width:" + w.toFixed(1) + "px;height:" + 7 * U + "px;background:" + PINK + ";"; bx += w + (1 + Math.floor(K.rnd() * 2)) * unit; }
+      const stamp = K.mk("div", "dk-a", paper);
+      K.after(() => {
+        const nb = K.box(num);
+        d3.style.cssText += "left:" + pad + "px;width:" + (pw - 2 * pad) + "px;top:" + (nb.b + 3 * U) + "px;border-top-width:" + Math.max(1, 0.22 * U * K.SW).toFixed(1) + "px;border-top-color:" + K.mix(PINK, PAPER, 0.35) + ";";
+        bars.style.left = pad + "px"; bars.style.top = nb.b + 6.5 * U + "px";
+        const used = nb.b + 6.5 * U + 7 * U + 4 * U + zig;
+        paper.style.height = Math.min(ph, used) + "px";
+        clip.style.height = Math.min(ph, used) + 2 * U + "px";
+        stamp.style.cssText += "left:" + (nb.x - 1.2 * U) + "px;top:" + (nb.b + 0.6 * U) + "px;width:" + (nb.w + 2.4 * U) + "px;height:" + Math.max(2, 0.5 * U) + "px;background:" + PACC + ";transform-origin:0 50%;";
+      });
+      // the feed: the paper starts with its header already out (frame 0 is not empty), then jerks down line by line
+      const c0 = 2 * F, feedEnd = Math.max(c0 + 0.4, land - 0.15);
+      const steps = 7;
+      // printed top-down: the paper reveals line by line under the slot and slides a touch with every step
+      const pos = { p: 0.34 };
+      const placeFeed = () => { clip.style.clipPath = "inset(0 0 " + ((1 - pos.p) * 100).toFixed(2) + "% 0)"; gsap.set(paper, { y: -1.2 * U * (1 - pos.p) }); };
+      tl.fromTo(pos, { p: 0.34 }, { p: 1, duration: feedEnd - c0, ease: "steps(" + steps + ")", immediateRender: false, onUpdate: placeFeed }, c0);
+      tl.set(pos, { p: 0.34, onComplete: placeFeed }, 0);
+      K.after(placeFeed);
+      tl.fromTo(paper, { x: -0.25 * U }, { x: 0.25 * U, duration: 1.5 * F, repeat: Math.round((feedEnd - c0) / (3 * F)), yoyo: true, ease: "none", immediateRender: false }, c0);
+      tl.to(paper, { x: 0, duration: 2 * F }, feedEnd);
+      tl.fromTo(lip, { opacity: 0.6 }, { opacity: 1, duration: 2 * F, repeat: Math.round((feedEnd - c0) / (4 * F)), yoyo: true, ease: "none", immediateRender: false }, c0);
+      tl.fromTo([slot, lip], { y: -2 * U, opacity: 0.6 }, { y: 0, opacity: 1, duration: 7 * F, ease: "power3.out" }, 0);
+      // the total counts while it prints
+      const cnt = { v: 0 }, n0 = c0 + (feedEnd - c0) * 0.45;
+      tl.fromTo(cnt, { v: 0 }, { v: value, duration: land - n0, ease: "expo.out", immediateRender: false, onUpdate: () => (num.textContent = K.fmt(cnt.v, dec) + (suffix ? " " + suffix : "")) }, n0);
+      tl.fromTo(stamp, { scaleX: 0 }, { scaleX: 1, duration: 6 * F, ease: "power3.inOut" }, land);
+      K.punch(num, land, 0.06);
+      tl.fromTo(clip, { rotation: 0 }, { rotation: -1.2, duration: 10 * F, ease: "back.out(2)", transformOrigin: "50% 0%", immediateRender: false }, feedEnd);
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

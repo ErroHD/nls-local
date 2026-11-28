@@ -72,7 +72,7 @@
       const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
       // ---- variables
-      const defItems = [["Kunden", 0.15], ["Anruf", 0.5], ["Abschluss", 0.85]];
+      const defItems = [["", 0.15], ["", 0.5], ["", 0.85]]; // only what the plan gives (2026-11-28: no invented default texts): only the times
       let raw = Array.isArray(V.items) && V.items.length ? V.items : defItems;
       raw = raw.slice(0, 3).map((it, i) => Array.isArray(it) ? it : [it, defItems[i] ? defItems[i][1] : 0.15 + i * 0.35]);
       if (raw.length < 2) raw.push(defItems[1]);
@@ -80,8 +80,8 @@
       const tMax = Math.max(0.3, DUR - 1.4);
       const items = raw.map((it, i) => ({ label: String(it[0] ?? "").replace(/[.,!?;:]+$/, ""), t: Math.min(tMax, Math.max(0.05 + i * 0.2, Number(it[1] ?? 0.15 + i * 0.35))) }));
       for (let i = 1; i < N; i++) items[i].t = Math.max(items[i].t, items[i - 1].t + 0.2); // 6 f minimum stagger
-      document.getElementById("lg-lab").textContent = String(V.label ?? "Dein System");
-      document.getElementById("lg-tit").textContent = String(V.title ?? "greift ineinander");
+      document.getElementById("lg-lab").textContent = String(V.label ?? "");
+      document.getElementById("lg-tit").textContent = String(V.title ?? "");
 
       // ---- icons (24 grid line icons), picked by the label
       const ICONS = {

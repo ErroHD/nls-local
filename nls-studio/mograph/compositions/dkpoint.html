@@ -1,0 +1,88 @@
+<template>
+  <style>
+    #dkpoint .echo { color: transparent; -webkit-text-stroke: calc(var(--u) * 0.16) var(--ink25); }
+  </style>
+  <div id="dkpoint" data-composition-id="dkpoint" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dkpoint-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // CALL / COMMENT as big type with a pointing hand (owner 2026-11-28: the same comment box in every video): the word
+      // stands giant across the width from frame 0 with two outline echoes behind it, the call (title) as a kicker; a
+      // line-art hand slides up and points at the word, taps once (a ripple), a scribble underline draws on and the word
+      // turns accent.
+      const K = DK("dkpoint", { min: 2 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const word = String(V.word ?? "").trim(), title = String(V.title ?? "").trim(); // only what the plan gives
+      const land = Math.min(DUR - 0.65, Math.max(1.2, DUR * 0.5));
+      K.dust(46, false);
+      const wy = (LAND ? 0.46 : 0.45) * H;
+      // echoes (decorative outline copies), then the word
+      const echoes = [0, 1].map((k) => {
+        const e = K.text(word, "dk-d echo", { size: LAND ? 24 : 30, max: 0.72, x: W / 2, y: wy });
+        e.setAttribute("data-deco", "1");
+        return e;
+      });
+      const wd = K.text(word, "dk-d", { size: LAND ? 24 : 30, max: 0.72, x: W / 2, y: wy, color: K.INK });
+      wd.style.letterSpacing = "-0.02em";
+      echoes.forEach((e) => (e.style.letterSpacing = "-0.02em"));
+      const kick = title ? K.text(title, "dk-b dk-cap", { size: 3, max: 0.7, x: W / 2, y: () => K.box(wd).y - 3.4 * U, ay: 1, color: K.LAB }) : null;
+      // a small comment glyph before the kicker
+      const g = K.svg();
+      const glyph = K.s("path", { d: "", fill: "none", stroke: K.ACC, "stroke-width": 0.32, "stroke-linejoin": "round", "stroke-linecap": "round" }, g);
+      // the scribble underline: two loose passes under the word
+      const scrib = K.s("path", { d: "", fill: "none", stroke: K.ACC, "stroke-width": 0.75, "stroke-linecap": "round", "stroke-linejoin": "round", filter: g.glow }, g);
+      // the hand: line art (filled with the stage so it covers what is behind), drawn pointing up, rotated toward the word
+      const handG = K.s("g", {}, g);
+      const handIn = K.s("g", {}, handG);
+      const HP = "M40 8 Q40 0 46 0 Q52 0 52 8 L52 42 Q52 36 58 36 Q64 36 64 44 Q64 39 70 39 Q76 39 76 47 Q76 43 81 43 Q86 43 86 51 L86 72 Q86 92 68 96 L48 96 Q38 96 34 86 L22 66 Q19 60 24 58 Q29 56 33 62 L40 72 Z";
+      const hs = (LAND ? 0.24 : 0.28) * U;
+      const hand = K.s("path", { d: HP, fill: K.BG2, stroke: K.INK, "stroke-width": 0.32 / hs, "stroke-linejoin": "round", "stroke-linecap": "round" }, handIn);
+      const cuff = K.s("path", { d: "M44 99 H74 V112 H44 Z", fill: K.ACC, stroke: K.INK, "stroke-width": 0.32 / hs, "stroke-linejoin": "round" }, handIn);
+      const knuck = K.s("path", { d: "M58 50 v5 M70 52 v5 M81 56 v5 M46 30 h4", fill: "none", stroke: K.INK40, "stroke-width": 0.22 / hs, "stroke-linecap": "round" }, handIn);
+      const ripple = K.s("circle", { cx: 0, cy: 0, r: 2 * U, fill: "none", stroke: K.ACC, "stroke-width": 0.4, opacity: 0 }, g);
+      const ripple2 = K.s("circle", { cx: 0, cy: 0, r: 2 * U, fill: "none", stroke: K.ACC, "stroke-width": 0.25, opacity: 0 }, g);
+      const ROT = -24;
+      let tip = [0, 0];
+      K.after(() => {
+        const b = K.box(wd);
+        // the fingertip lands just under the word, right of its centre
+        tip = [b.x + b.w * 0.7, b.b + 0.6 * U];
+        const r = (ROT * Math.PI) / 180, tx = 46 * hs, ty = 0;
+        // place the group so that the tip (46,0 in hand space, scaled and rotated) is at `tip`
+        const ox = tip[0] - (tx * Math.cos(r) - ty * Math.sin(r)), oy = tip[1] - (tx * Math.sin(r) + ty * Math.cos(r));
+        handG.setAttribute("transform", "translate(" + ox.toFixed(1) + " " + oy.toFixed(1) + ") rotate(" + ROT + ") scale(" + hs.toFixed(4) + ")");
+        [ripple, ripple2].forEach((c) => { c.setAttribute("cx", tip[0]); c.setAttribute("cy", tip[1]); });
+        // scribble: a wave under the word that doubles back once
+        const x0 = b.x + b.w * 0.04, x1 = b.r - b.w * 0.04, y = b.b + 1.6 * U, n = 7;
+        let d = "M" + x0.toFixed(1) + " " + y.toFixed(1);
+        for (let k = 1; k <= n; k++) d += " Q" + (x0 + ((k - 0.5) / n) * (x1 - x0)).toFixed(1) + " " + (y + (k % 2 ? 1.6 : -1.2) * U).toFixed(1) + " " + (x0 + (k / n) * (x1 - x0)).toFixed(1) + " " + (y + (k % 2 ? 0.4 : -0.2) * U).toFixed(1);
+        d += " Q" + ((x0 + x1) / 2).toFixed(1) + " " + (y + 3.6 * U).toFixed(1) + " " + (x0 + 0.1 * (x1 - x0)).toFixed(1) + " " + (y + 2.4 * U).toFixed(1);
+        scrib.setAttribute("d", d);
+        if (kick) {
+          const k = K.box(kick), gx = k.x - 4.4 * U, gy = k.cy, s = 1.5 * U;
+          glyph.setAttribute("d", "M" + (gx - s) + " " + (gy - s) + " h" + 2 * s + " a" + 0.4 * s + " " + 0.4 * s + " 0 0 1 " + 0.4 * s + " " + 0.4 * s + " v" + 1.2 * s + " a" + 0.4 * s + " " + 0.4 * s + " 0 0 1 " + -0.4 * s + " " + 0.4 * s + " h" + -1.2 * s + " l" + -0.8 * s + " " + 0.8 * s + " v" + -0.8 * s + " a" + 0.4 * s + " " + 0.4 * s + " 0 0 1 " + -0.4 * s + " " + -0.4 * s + " v" + -1.2 * s + " a" + 0.4 * s + " " + 0.4 * s + " 0 0 1 " + 0.4 * s + " " + -0.4 * s + " Z");
+        }
+      });
+      // frame 0: the word is there (out of blur), the echoes spread behind it
+      K.blurIn(wd, 0, { from: 0.75, scale: 1.12, blur: 0.8, f: 5 });
+      echoes.forEach((e, k) => tl.fromTo(e, { y: 0, opacity: 0.9 }, { y: () => (k + 1) * 0.42 * (wd.dkSize || 30 * U), opacity: 0.9 - k * 0.35, duration: 14 * F, ease: "expo.out" }, 0));
+      if (kick) { K.rise(kick, 3 * F); K.blurIn(glyph, 3 * F, { scale: 1.4 }); }
+      // the hand slides up from below and settles pointing at the word
+      const hIn = Math.max(0.35, land - 0.75);
+      tl.fromTo(handIn, { y: 160, rotation: 14, svgOrigin: "60 100", opacity: 0 }, { y: 0, rotation: 0, svgOrigin: "60 100", opacity: 1, duration: 14 * F, ease: "back.out(1.6)" }, hIn);
+      // the tap: in, back, a double ripple at the fingertip
+      tl.to(handIn, { y: -6, duration: 3 * F, ease: "power2.in" }, land - 3 * F);
+      tl.to(handIn, { y: 0, duration: 6 * F, ease: "back.out(3)" }, land);
+      [ripple, ripple2].forEach((c, k) => tl.fromTo(c, { attr: { r: 1.2 * U }, opacity: 1 }, { attr: { r: (5 + k * 3) * U }, opacity: 0, duration: 14 * F, ease: "expo.out", immediateRender: false }, land + k * 3 * F));
+      K.draw(scrib, land - 1 * F, 12, { ease: "power2.inOut" });
+      tl.to(wd, { color: K.ACCT, duration: 4 * F, ease: "power2.out" }, land);
+      if (K.GLOW) tl.to(wd, { textShadow: K.glowText(K.ACC, 0.8), duration: 6 * F }, land);
+      K.punch(wd, land, 0.04);
+      tl.to(echoes, { y: 0, opacity: 0.4, duration: 8 * F, ease: "power3.out" }, land);
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

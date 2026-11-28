@@ -107,11 +107,13 @@ const BOXED = (x) => (x.type === 'titleSlam' && x.style === 'box') || (x.type ==
 
 /**
  * Adapts our graphics to the footage under them (in place). sample(t) -> band sample (injectable for tests).
- * Returns { accent, bright } for the log.
+ * Returns { accent, bright, caps } for the log.
  */
 export function adaptScenes(scenes, sample) {
   const ours = scenes.filter((x) => !x.caption && (PLATED.has(x.type) || BARE.has(x.type)))
-  if (!ours.length) return { accent: null, bright: 0 }
+  // no graphics of ours: nothing to adapt (the captions keep their look), but the log names every count (it said
+  // "undefined Untertitel", 2026-11-28)
+  if (!ours.length) return { accent: null, bright: 0, caps: 0 }
   const samples = ours.map((x) => ({ x, s: sample(x.start + Math.min(0.4, (x.end - x.start) / 2)) }))
   const accent = accentFor(samples.map((o) => o.s).filter(Boolean))
   // the video's own accent is the most common one on our graphics; red ones (losses) stay red

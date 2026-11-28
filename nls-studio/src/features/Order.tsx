@@ -1,11 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useReducedMotion } from "motion/react"
 import { Clock3, MoonStar, Play } from "lucide-react"
 import { useData } from "@/lib/data"
-import { FORMATS, FORMAT_INFO, formatLabel, type FormatInfo } from "@/lib/formats"
+import { FORMATS, FORMAT_INFO, formatLabel, unitText, type FormatInfo } from "@/lib/formats"
 import { berlinClock } from "@/lib/day"
 import { useDayStatus } from "@/lib/useDay"
-import { clock, etas, renderMinutes } from "@/lib/eta"
+import { clock, etas, planMinutes, renderMinutes, type Timings } from "@/lib/eta"
+import { useLocalTimings } from "@/lib/useTimings"
 import { createGuard } from "@/lib/guard"
 import type { JobFormat, Orientation, VideoJob } from "@/lib/types"
 import { DayMeter } from "@/components/DayStatus"
@@ -39,19 +40,22 @@ export function Order() {
 
   const running = useMemo(() => jobs.filter((j) => j.status === "wartet" || j.status === "laeuft"), [jobs])
   const done = useMemo(() => jobs.filter((j) => j.status === "fertig"), [jobs])
+  const timings = useLocalTimings(done.length)
 
   // One order at a time: a double tap gets the running order back instead of sending a second one.
-  const order = (f: JobFormat, count: number, orientation: Orientation) =>
+  const order = (f: JobFormat, count: number, orientation: Orientation, topic = "") =>
     guard.current.run(async () => {
       const n = Math.min(count, left)
+      // NLS Local: the typed title/topic names the job (and its file) and goes to the plan as context
+      const title = topic.trim() || `${formatLabel(f)} ${new Date().toLocaleDateString("de-DE")}`
       let made = 0
       for (let i = 0; i < n; i++) {
         // the database refuses past the limit; the first refusal ends the loop (its message is already a toast)
-        if (!(await createJob(f, `${formatLabel(f)} ${new Date().toLocaleDateString("de-DE")}`, FORMAT_INFO[f].portraitOnly ? "portrait" : orientation))) break
+        if (!(await createJob(f, title, FORMAT_INFO[f].portraitOnly ? "portrait" : orientation, topic.trim()))) break
         made++
       }
       if (!made) return
-      const what = made === 1 ? "1 Video" : `${made} Videos`
+      const what = unitText(f, made)
       toast(rendering ? `${what} gestartet` : `${what} bestellt, fertig ~${status?.readyBy ? berlinClock(status.readyBy) : "06:00"}`)
       setPicked(null)
       window.location.hash = "videos"
@@ -79,7 +83,7 @@ export function Order() {
         </div>
       )}
 
-      <OrderSheet f={picked} left={left} rendering={rendering} readyBy={status?.readyBy ?? null} running={running} done={done} onClose={() => setPicked(null)} onOrder={order} />
+      <OrderSheet f={picked} left={left} rendering={rendering} readyBy={status?.readyBy ?? null} running={running} done={done} timings={timings} onClose={() => setPicked(null)} onOrder={order} />
     </div>
   )
 }
@@ -151,8 +155,10 @@ function Preview({ id, index }: { id: JobFormat; index: number }) {
   const [armed, setArmed] = useState(false)
   const [inView, setInView] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const still = reduce || lightNetwork()
+  const [broken, setBroken] = useState(false)
+  const still = reduce || lightNetwork() || broken
   const p = preview(id)
+  const Icon = FORMAT_INFO[id].icon
   const turn = useSyncExternalStore(subscribeTurn, () => turns.current, () => null)
   const myTurn = !ONE_AT_A_TIME || turn === id
 
@@ -201,7 +207,14 @@ function Preview({ id, index }: { id: JobFormat; index: number }) {
   const mountVideo = armed && !still && myTurn && (ONE_AT_A_TIME ? inView : inView || playing)
   return (
     <span ref={box} aria-hidden className="media">
-      <img className="absolute inset-0 size-full object-cover" src={p.poster} alt="" width={270} height={480} decoding="async" loading={index < 2 ? "eager" : "lazy"} />
+      {broken ? (
+        // no preview shipped for this format (the public repo has no Just Cut preview: it shows a real person)
+        <span className="absolute inset-0 grid place-items-center text-ink-300">
+          <Icon size={36} strokeWidth={1.5} />
+        </span>
+      ) : (
+        <img className="absolute inset-0 size-full object-cover" src={p.poster} alt="" width={270} height={480} decoding="async" loading={index < 2 ? "eager" : "lazy"} onError={() => setBroken(true)} />
+      )}
       {mountVideo && (
         <video
           ref={videoRef}
@@ -225,10 +238,23 @@ function Preview({ id, index }: { id: JobFormat; index: number }) {
   )
 }
 
-function OrderSheet({ f, left, rendering, readyBy, running, done, onClose, onOrder }: { f: FormatInfo | null; left: number; rendering: boolean; readyBy: number | null; running: VideoJob[]; done: VideoJob[]; onClose: () => void; onOrder: (f: JobFormat, n: number, o: Orientation) => Promise<void> }) {
-  const [count, setCount] = useState(3)
+function OrderSheet({ f, left, rendering, readyBy, running, done, timings, onClose, onOrder }: { f: FormatInfo | null; left: number; rendering: boolean; readyBy: number | null; running: VideoJob[]; done: VideoJob[]; timings: Timings | null; onClose: () => void; onOrder: (f: JobFormat, n: number, o: Orientation, topic?: string) => Promise<void> }) {
+  // one video unless asked for more (the order prompt says "ein Video"; 3 was the old default)
+  const [count, setCount] = useState(1)
   const [orientation, setOrientation] = useState<Orientation>("portrait")
+  const [topic, setTopic] = useState("")
   const [busy, setBusy] = useState(false)
+  const topicId = useId()
+  // every opening starts fresh: one video, no topic (state adjusted while rendering, when the sheet opens)
+  const fid = f?.id ?? null
+  const [openFor, setOpenFor] = useState<string | null>(null)
+  if (fid !== openFor) {
+    setOpenFor(fid)
+    if (fid) {
+      setCount(1)
+      setTopic("")
+    }
+  }
   const counts = [...new Set([...COUNTS.filter((n) => n <= left), ...(left > 0 && left < 10 ? [left] : [])])].sort((a, b) => a - b)
   const n = Math.max(1, Math.min(count, left))
 
@@ -236,8 +262,9 @@ function OrderSheet({ f, left, rendering, readyBy, running, done, onClose, onOrd
   let eta = readyBy ? berlinClock(readyBy) : ""
   if (f && rendering) {
     const now = Date.now()
-    const per = renderMinutes(done)({ format: f.id, orientation: f.portraitOnly ? "portrait" : orientation } as VideoJob)
-    const queued = [...etas(running, done, now).values()].reduce((m, e) => Math.max(m, e.left), 0)
+    const shape = { format: f.id, orientation: f.portraitOnly ? "portrait" : orientation } as const
+    const per = renderMinutes(done, timings)(shape) + planMinutes(shape, timings)
+    const queued = [...etas(running, done, now, timings).values()].reduce((m, e) => Math.max(m, e.left), 0)
     eta = clock(new Date(now + Math.ceil(queued + per * n) * 60_000))
   }
 
@@ -258,33 +285,49 @@ function OrderSheet({ f, left, rendering, readyBy, running, done, onClose, onOrd
               if (busy) return
               setBusy(true)
               try {
-                await onOrder(f.id, n, orientation)
+                await onOrder(f.id, n, orientation, topic)
               } finally {
                 setBusy(false)
               }
             }}
           >
             {rendering ? <Play size={16} aria-hidden /> : <MoonStar size={16} aria-hidden />}
-            {busy ? "Läuft…" : `${n === 1 ? "1 Video" : `${n} Videos`} ${rendering ? "starten" : "bestellen"}`}
+            {busy ? "Läuft…" : `${unitText(f.id, n)} ${rendering ? "starten" : "bestellen"}`}
           </button>
         )
       }
     >
       {f && (
         <div className="flex flex-col gap-4">
-          {!f.portraitOnly && (
-            <div role="group" aria-label="Seitenverhältnis" className="flex gap-1">
+          {/* a slideshow is a set of images to post, not a video: say what comes out before it is ordered */}
+          {f.zip && <p className="text-sm text-pretty text-ink-300">Ergebnis: Bilder (ZIP) zum Hochladen in TikTok, kein Video.</p>}
+          {LOCAL && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={topicId} className="text-sm text-ink-100">
+                Titel oder Thema <span className="text-ink-300">(optional)</span>
+              </label>
+              <input id={topicId} className="field" maxLength={120} placeholder="z. B. Wie ich angefangen habe" autoComplete="off" value={topic} onChange={(e) => setTopic(e.target.value)} />
+              <p className="text-micro text-pretty text-ink-300">Name der Datei und Hinweis für die Grafiken. Im Bild steht nur, was gesagt wird.</p>
+            </div>
+          )}
+          {/* the orientation only where the format has both (slideshow, viral and KI-Story exist upright only) */}
+          {f.portraitOnly ? (
+            <p className="flex items-center gap-1.5 text-sm text-ink-300">
+              <span aria-hidden className="inline-block h-4 w-2.5 rounded-[3px] ring-1 ring-current" /> Nur Hochformat 9:16
+            </p>
+          ) : (
+            <div role="group" aria-label="Hoch- oder Querformat" className="flex flex-wrap items-center gap-1">
               {(["portrait", "landscape"] as const).map((o) => (
                 <button key={o} type="button" aria-pressed={orientation === o} onClick={() => setOrientation(o)} className="chip press" aria-label={o === "portrait" ? "Hochformat 9:16" : "Querformat 16:9"}>
                   <span aria-hidden className={`inline-block rounded-[3px] ring-1 ring-current ${o === "portrait" ? "h-4 w-2.5" : "h-2.5 w-4"}`} />
-                  {o === "portrait" ? "9:16" : "16:9"}
+                  {o === "portrait" ? "Hoch 9:16" : "Quer 16:9"}
                 </button>
               ))}
             </div>
           )}
           <div role="group" aria-label="Anzahl" className="flex flex-wrap gap-1">
             {(counts.length ? counts : [1]).map((c) => (
-              <button key={c} type="button" aria-pressed={n === c} onClick={() => setCount(c)} className="chip press min-w-12 justify-center font-mono" data-tabular aria-label={`${c} ${c === 1 ? "Video" : "Videos"}`}>
+              <button key={c} type="button" aria-pressed={n === c} onClick={() => setCount(c)} className="chip press min-w-12 justify-center font-mono" data-tabular aria-label={unitText(f.id, c)}>
                 {c}×
               </button>
             ))}

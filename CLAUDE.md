@@ -13,7 +13,7 @@ Der Kunde ist in der Regel kein Entwickler.
 
 | Merkmal | Umgebung | Weg |
 | --- | --- | --- |
-| `CLAUDE_CODE_REMOTE` gesetzt oder Datei `/.nls-cloud`, Linux, Nutzer root | **Cloud** (Claude Code im Web oder in der Claude-App am Handy) | `bash install/linux.sh`, Bedienung mit `node install/nls.mjs`, Videos per `liefern` aufs Handy |
+| `CLAUDE_CODE_REMOTE` gesetzt oder Datei `/.nls-cloud`, Linux, Nutzer root | **Cloud** (Claude Code im Web oder in der Claude-App am Handy, meist ohne Repo, Programm in `~/NLS-Programm`) | `bash install/get.sh` bzw. `bash install/linux.sh --install` (ohne Rückfrage, die Maschine gehört nicht dem Kunden), Bedienung mit `node install/nls.mjs`, Videos per `liefern` (Link) aufs Handy |
 | Windows | **PC** | `powershell -ExecutionPolicy Bypass -File install\windows.ps1` |
 | macOS | **Mac** | `bash install/macos.sh` |
 | sonstiges Linux | **Linux-PC** | `bash install/linux.sh` |
@@ -34,9 +34,9 @@ Wichtige Orte: Programm = dieses Repo. Daten = NLS-Ordner `~/NLS` (Windows `%USE
 3. **Fehlende Programme: immer erst fragen.** Liste zeigen, je Programm ein Satz, wozu es da ist (Tabelle unten), und dass
    die Installation die Lizenz des jeweiligen Programms annimmt. Erst nach einem klaren Ja den Installer mit `-Install`
    (Windows) bzw. `--install` (macOS/Linux) starten. Ohne Ja: nichts installieren, Alternative nennen.
-4. **Keine Anmeldung nötig:** Programm und Material kommen aus dem öffentlichen Repo `ErroHD/nls-local`. Niemals ein
-   Passwort oder Token erfragen, eintippen oder speichern. (Nur `liefern`/`eingang` in der Cloud nutzen den GitHub-Zugang
-   der Sitzung.)
+4. **Keine Anmeldung nötig:** Programm und Material kommen aus dem öffentlichen Repo `ErroHD/nls-local` (in der Cloud
+   ohne Repo: Programm über raw.githubusercontent.com, Material vom Hugging-Face-Spiegel `ErroHD/nls-local-assets`, ffmpeg aus Docker Hub). Niemals ein
+   Passwort oder Token erfragen, eintippen oder speichern. `liefern` und `eingang` gehen über Links, ohne GitHub.
 5. Installer nochmal laufen lassen, bis er mit `0` endet. Er ist wiederholbar und setzt Downloads fort.
 6. Starten (Abschnitt 4) und ein erstes Testvideo machen (Abschnitt 5).
 
@@ -59,10 +59,18 @@ nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat
 ## 4. Starten und bedienen
 
 - Starten: `node install/nls.mjs start` (Server, TikTok Studio und Worker im Hintergrund; Log in `~/NLS/logs`).
-- **PC:** dann im Browser **http://127.0.0.1:5190** öffnen. Dort Videos bestellen, Material hochladen, Einstellungen.
+- `start` prüft über `/api/local/whoami`, dass auf dem Port wirklich DIESES NLS Local (gleicher NLS-Ordner) antwortet.
+  Ist der Port von etwas anderem belegt, nimmt es den nächsten freien, merkt ihn sich (`~/NLS/port.json`) und nennt die
+  Adresse. `node install/nls.mjs adresse` nennt sie jederzeit. Nie eine fremde Seite als NLS Local ausgeben.
+- **PC:** die genannte Adresse im Browser öffnen (normalerweise **http://127.0.0.1:5190**). Dort Videos bestellen,
+  Material hochladen, Einstellungen.
 - **Cloud/Handy:** die Seite ist vom Handy aus nicht erreichbar. Du bedienst das System für den Kunden:
-  `node install/nls.mjs neu <format> [--titel "…"] [--anzahl N] [--quer]`, `node install/nls.mjs warten`,
-  `node install/nls.mjs status`, danach `node install/nls.mjs liefern`.
+  `node install/nls.mjs neu <format> [--anzahl N] [--quer] [--titel "…"]` (Anzahl ohne Angabe 1; `--quer` nur bei
+  Just Cut und Storytelling, die anderen sind immer 9:16; `--titel` = optionaler Titel oder Thema, geht als Kontext in den Plan), `node install/nls.mjs warten`, `node install/nls.mjs status`, danach
+  `node install/nls.mjs liefern`.
+- `warten` läuft höchstens 9 Minuten (Befehle im Vordergrund dürfen 10). Exit 11 = nur das Zeitlimit, einfach nochmal.
+  Exit 10 = ein Just Cut **wartet auf deinen Plan** (Abschnitt 6). Just Cut braucht oft mehr als 10 Minuten bis zum
+  Plan. Im Hintergrund geht auch `node install/nls.mjs warten --max-min 0` (ohne Zeitlimit).
 - Stoppen: `node install/nls.mjs stop`. Prüfen: `cd nls-studio && npm run local:check`.
 
 ## 5. Formate
@@ -75,9 +83,12 @@ nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat
 | Viral | `viral` | Clip-Pool + Viral-Sounds (Paket) |
 | KI-Story | `ki` | KI-Stimmen (Paket) + Clip-Pool |
 
-Dauer (Richtwerte von unseren Render-Servern, nicht pro Kunden-PC gemessen): ein Just-Cut- oder Storytelling-Video
-braucht mit 8 Kernen ca. 20-30 Minuten, mit 4 Kernen (auch die Cloud-Sitzung) ca. 40-60 Minuten; Slideshows gehen in
-wenigen Minuten. Sag das dem Kunden vorher, und plane in der Cloud nicht mehr als 2-3 Videos pro Sitzung.
+Dauer: ein Just Cut brauchte auf einem Test-PC 16 Minuten samt Planung, Storytelling ist ähnlich; Slideshows gehen in
+Sekunden. In der Cloud-Sitzung (4 Kerne) ist es nicht gemessen: sag 20-45 Minuten pro Video. Sag das dem Kunden vorher,
+und plane in der Cloud nicht mehr als 2-3 große Videos pro Sitzung.
+
+**Slideshows sind kein Video:** Ergebnis ist eine ZIP mit den Bildern, `caption.txt` (Text zum Posten) und `sound.txt`
+(passender Sound). Erklär dem Kunden: Bilder in TikTok als Foto-Slideshow posten, Text einfügen, Sound auswählen.
 
 Slideshows und Viral-Videos kommen **ohne Musik** (keine Rechte an Trend-Sounds): dem Kunden sagen, dass er den
 Trend-Sound beim Posten in TikTok hinzufügt.
@@ -118,11 +129,16 @@ In der Cloud muss `ErroHD/nls-local` der Sitzung zusätzlich hinzugefügt sein (
 
 ## 9. Handy: Material rein, Videos raus
 
-- **Videos aufs Handy:** `node install/nls.mjs liefern` (lädt neue Videos als Release in das private Repo des Kunden und
-  zeigt die Links). Am Handy: Link öffnen (bei GitHub angemeldet), Video öffnen, Teilen → "Video sichern".
-  `--zip` legt zusätzlich eine ZIP mit `galerie.html` dazu.
-- **Eigene Takes/Fotos/Audios vom Handy:** Kunde legt am Handy auf github.com in seinem Repo einen Release mit Tag
-  `eingang-1` (dann `eingang-2`, …) an und hängt die Dateien an. Dann `node install/nls.mjs eingang`.
+- **Videos aufs Handy:** `node install/nls.mjs liefern`. Ohne eigenes Repo des Kunden (Normalfall) lädt es jedes neue
+  Video zu **filebin.net** hoch (sonst **gofile.io**), prüft die Prüfsumme und zeigt je Video einen Link. Am Handy:
+  antippen, beim ersten Mal „Proceed to download“, Teilen → „Video sichern“. Dem Kunden ehrlich sagen: Der Link ist nicht
+  gelistet und nicht zu erraten, aber nicht passwortgeschützt; filebin löscht nach 6 Tagen. Hat er alles:
+  `node install/nls.mjs liefern --loeschen`. Mit eigenem privaten Repo als `origin` geht es per GitHub-Release
+  (`--github`). Ins öffentliche Vorlagen-Repo wird nie etwas hochgeladen.
+  Netzwerk der Cloud-Umgebung: „Full“ oder filebin.net, *.filebin.net, *.gofile.io erlaubt.
+- **Eigene Takes/Fotos/Audios vom Handy:** Der Kunde lädt sie am Handy auf **https://filebin.net** hoch („Upload files“)
+  und schickt dir die Adresse; Google-Drive-Dateien („Jeder mit dem Link“) und Dropbox-Links gehen auch. Dann
+  `node install/nls.mjs eingang --link <Adresse>`. Mit eigenem Repo geht weiterhin der `eingang-1`-Release.
 
 ## 10. Fehlerhilfe (Skill `/nls-hilfe`)
 
@@ -141,5 +157,6 @@ Häufige Fälle stehen im Skill `/nls-hilfe`.
   oder Rechten, um Abfragen zu sparen. Der Kunde entscheidet.
 - Programme nur nach Ja des Kunden installieren (Abschnitt 2).
 - Kein `git push --force`, kein Löschen von Branches/Repos, das eigene Repo des Kunden nie öffentlich machen, nichts nach `ErroHD/nls-local` pushen.
-- Kein Material weitergeben oder hochladen außer in das eigene private Repo des Kunden (Lieferung).
+- Kein Material weitergeben oder hochladen. Fertige Videos des Kunden gehen nur zu filebin.net/gofile.io (`liefern`)
+  oder in sein eigenes privates Repo, nirgends sonst.
 - Keine Qualität senken (Abschnitt 7).

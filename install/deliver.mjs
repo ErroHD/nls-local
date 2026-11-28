@@ -1,20 +1,27 @@
 #!/usr/bin/env node
-// Bringt fertige Videos aufs Handy (oder auf einen anderen Rechner): lädt sie in DEIN privates GitHub-Repo hoch und
-// zeigt die Links. Auf dem Handy: Link öffnen (bei GitHub angemeldet), Video antippen, "Teilen" -> "Video sichern".
+// Bringt fertige Videos aufs Handy (oder auf einen anderen Rechner).
 //
-//   node install/deliver.mjs                  alle Videos, die seit der letzten Lieferung fertig wurden
+// Weg A, ohne GitHub (Standard in der Cloud-Sitzung ohne eigenes Repo): "--link"
+//   Lädt die Videos zu einem anonymen, befristeten Datei-Dienst hoch und zeigt je Video einen Link zum Antippen.
+//   Zuerst filebin.net (Link mit 24 Zufallszeichen, nach 6 Tagen automatisch gelöscht), wenn das nicht geht gofile.io.
+//   Der Link ist nicht öffentlich gelistet, aber nicht passwortgeschützt: Wer ihn kennt, kann das Video laden.
+//   Die Prüfsumme jeder Datei wird nach dem Hochladen verglichen. Hochgeladen wird nur dorthin, nirgends sonst.
+// Weg B, mit eigenem privaten GitHub-Repo: GitHub-Release "nls-videos-<Zeit>" (bis 2 GB), sonst Branch "videos/<Zeit>".
+//
+//   node install/deliver.mjs                  neue Videos (seit der letzten Lieferung); Weg automatisch
+//   node install/deliver.mjs --link           Weg A erzwingen
+//   node install/deliver.mjs --github         Weg B erzwingen
 //   node install/deliver.mjs DATEI...         genau diese Dateien
 //   node install/deliver.mjs --letzte 3       die 3 neuesten
-//   node install/deliver.mjs --commit-only    nur committen nach lieferung/ (für Agenten ohne Push, z. B. Codex: dann "Create PR")
+//   node install/deliver.mjs --loeschen       alle bisher per Link hochgeladenen Videos dort wieder löschen
+//   node install/deliver.mjs --commit-only    nur committen nach lieferung/ (Agenten ohne Push, z. B. Codex: dann "Create PR")
 //   node install/deliver.mjs --zip            zusätzlich eine ZIP mit galerie.html (zum Ansehen am PC)
-//
-// Weg 1: GitHub-Release "nls-videos-<Zeit>" (Dateien bis 2 GB). Klappt das nicht (z. B. in der Cloud-Sitzung, wenn der
-// Proxy Uploads nicht durchlässt), Weg 2: ein eigener Branch "videos/<Zeit>" (Dateien bis 95 MB).
-// Postet nichts irgendwo, lädt nur in das eigene private Repo.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fail, fmtBytes, nlsHome, ok, ownRepo, ROOT, run, say, warn } from './lib/common.mjs'
+import { pathToFileURL } from 'node:url'
+import { fail, fmtBytes, nlsHome, ok, originRepo, readKit, ROOT, run, say, warn } from './lib/common.mjs'
+import { filebinBinUrl, filebinDelete, filebinLock, filebinUpload, gofileDelete, gofileUpload, newBinName } from './lib/linkhost.mjs'
 import { writeZip } from './lib/zip.mjs'
 
 const args = process.argv.slice(2)
@@ -22,7 +29,7 @@ const opt = (f, d = null) => (args.includes(f) ? args[args.indexOf(f) + 1] : d)
 const HOME = nlsHome()
 const VIDEOS = path.join(HOME, 'Videos')
 const STATE = path.join(HOME, '.geliefert.json')
-const MEDIA = /\.(mp4|mov|zip|jpg|png)$/i
+const LINKS = path.join(HOME, '.links.json')
 
 function allVideos(dir = VIDEOS) {
   if (!existsSync(dir)) return []
@@ -41,7 +48,7 @@ function pick() {
   return all.filter((f) => !done.has(f))
 }
 
-/** ASCII file names (GitHub renames others, and phones handle them better). The still image travels along. */
+/** ASCII file names (hosts and phones handle them better). The still image travels along. */
 function stage(files) {
   const dir = mkdtempSync(path.join(tmpdir(), 'nls-liefern-'))
   const out = []
@@ -65,6 +72,94 @@ function gallery(items) {
 <style>body{margin:0;padding:16px;background:#0b0b0c;color:#eee;font:16px system-ui}main{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}video{width:100%;border-radius:12px;background:#000}a{color:#9cf}</style>
 <h1>NLS Videos</h1><main>${cards}</main></html>`
 }
+
+// ---------------------------------------------------------------- Weg A: anonymous link
+
+const readLinks = () => (existsSync(LINKS) ? JSON.parse(readFileSync(LINKS, 'utf8')) : [])
+const saveLinks = (l) => {
+  mkdirSync(HOME, { recursive: true })
+  writeFileSync(LINKS, JSON.stringify(l, null, 1))
+}
+
+async function viaFilebin(files) {
+  const bin = newBinName()
+  const links = []
+  let expires = null
+  for (const f of files) {
+    say(`  lade hoch: ${f.name} (${fmtBytes(f.size)}) ...`)
+    const r = await filebinUpload(bin, f.path, f.name, f.size)
+    expires = r.expires
+    links.push({ name: f.name, url: r.url, isVideo: f.isVideo })
+  }
+  await filebinLock(bin)
+  return { host: 'filebin', id: bin, page: filebinBinUrl(bin), links, expires }
+}
+
+async function viaGofile(files) {
+  let folder = null
+  const links = []
+  for (const f of files) {
+    say(`  lade hoch: ${f.name} (${fmtBytes(f.size)}) ...`)
+    folder = await gofileUpload(f.path, f.size, folder)
+    links.push({ name: f.name, url: folder.page, isVideo: f.isVideo })
+  }
+  return { host: 'gofile', id: folder.folderId, token: folder.token, page: folder.page, links, expires: null }
+}
+
+async function deliverLink(out) {
+  const order = opt('--host') === 'gofile' ? [viaGofile] : opt('--host') === 'filebin' ? [viaFilebin] : [viaFilebin, viaGofile]
+  let res = null
+  for (const via of order) {
+    try {
+      res = await via(out)
+      ok(`hochgeladen (${res.host}), Prüfsummen stimmen`)
+      break
+    } catch (e) {
+      const msg = String(e.message)
+      warn(`${via === viaFilebin ? 'filebin.net' : 'gofile.io'} ging nicht: ${msg.split('\n')[0].slice(0, 200)}`)
+      if (/host_not_allowed|\b403\b/.test(msg)) warn('Vermutlich blockiert das Netzwerk der Cloud-Umgebung diese Domain (siehe Masterprompt: Netzwerk "Full" oder Domains erlauben).')
+    }
+  }
+  if (!res) fail('Hochladen ging bei keinem Dienst. Netzwerk der Umgebung prüfen: "Full" oder filebin.net, *.filebin.net, *.gofile.io erlauben.')
+  const all = readLinks()
+  all.push({ ...res, at: new Date().toISOString() })
+  saveLinks(all)
+  const until = res.expires ? new Date(res.expires).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : null
+  say(`\nAuf dem Handy antippen (Video öffnen, dann Teilen -> "Video sichern" bzw. Herunterladen):`)
+  if (res.host === 'filebin') {
+    for (const l of res.links.filter((x) => x.isVideo)) say(`  ${l.url}`)
+    say(`  Alle Dateien: ${res.page}`)
+    say(`\nBeim ersten Öffnen zeigt filebin einmal eine Warnseite: "Proceed to download" antippen.`)
+  } else {
+    say(`  ${res.page}   (dort "Download" antippen)`)
+  }
+  say(
+    `\nGut zu wissen: Der Link ist nirgends gelistet und nicht zu erraten, aber nicht passwortgeschützt. Wer ihn hat, kann das Video laden.` +
+      (until ? ` Er wird am ${until} automatisch gelöscht.` : ' Gofile nennt kein festes Ablaufdatum.') +
+      `\nSofort löschen, wenn die Videos auf dem Handy sind: node install/nls.mjs liefern --loeschen`,
+  )
+  return true
+}
+
+async function deleteLinks() {
+  const all = readLinks()
+  if (!all.length) return say('Keine hochgeladenen Links gespeichert.')
+  const keep = []
+  for (const l of all) {
+    try {
+      const gone = l.host === 'filebin' ? await filebinDelete(l.id) : await gofileDelete({ token: l.token, folderId: l.id })
+      if (!gone) throw new Error('Dienst hat das Löschen nicht bestätigt')
+      ok(`gelöscht: ${l.page}`)
+    } catch (e) {
+      warn(`${l.page}: ${String(e.message).slice(0, 160)}`)
+      keep.push(l)
+    }
+  }
+  saveLinks(keep)
+  if (keep.length) fail(`${keep.length} Link(s) konnten nicht gelöscht werden (später nochmal: --loeschen).`)
+}
+
+// ---------------------------------------------------------------- Weg B: own private GitHub repo
 
 async function viaRelease(repo, tag, files) {
   const notes = `Videos von NLS Local (${new Date().toLocaleString('de-DE')}). Antippen, dann Teilen -> Video sichern.`
@@ -93,13 +188,47 @@ async function viaBranch(repo, branch, files) {
   return { page: `https://github.com/${repo}/tree/${branch}`, links: small.map((f) => `https://github.com/${repo}/blob/${branch}/${f.name}`) }
 }
 
+async function deliverGithub(repo, stamp, out) {
+  let res
+  try {
+    res = await viaRelease(repo, `nls-videos-${stamp}`, out)
+    ok('als GitHub-Release hochgeladen')
+  } catch (e) {
+    warn(`Release ging nicht (${String(e.message).split('\n')[0]}), nehme den Branch-Weg`)
+    try {
+      res = await viaBranch(repo, `videos/${stamp}`, out)
+      ok(`als Branch videos/${stamp} hochgeladen`)
+    } catch (e2) {
+      fail(`Hochladen ging nicht: ${e2.message}\nOhne GitHub geht es so: node install/nls.mjs liefern --link`)
+    }
+  }
+  say(`\nAuf dem Handy öffnen (bei GitHub angemeldet sein, das Repo ist privat):\n  ${res.page}\n`)
+  for (const l of res.links) say(`  ${l}`)
+}
+
+/**
+ * Which way: --link / --github win; otherwise GitHub only with the customer's own repo as origin. A program folder
+ * cloned straight from the public template (or installed without git) has no repo of the customer: link.
+ */
+export function chooseMode({ flags, origin, templateRepo }) {
+  if (flags.includes('--link')) return 'link'
+  if (flags.includes('--github')) return 'github'
+  if (!origin || origin.toLowerCase() === String(templateRepo).toLowerCase()) return 'link'
+  return 'github'
+}
+
 async function main() {
+  if (args.includes('--loeschen')) return deleteLinks()
   const files = pick()
   if (!files.length) return say('Keine neuen Videos. (Alle nochmal: --letzte 5)')
-  const repo = await ownRepo()
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+  const origin = await originRepo()
+  const mode = args.includes('--commit-only') ? 'commit' : chooseMode({ flags: args, origin, templateRepo: readKit().templateRepo })
+  if (mode === 'github' && origin && origin.toLowerCase() === readKit().templateRepo.toLowerCase()) {
+    fail(`Das ist das öffentliche Vorlagen-Repo (${origin}), nicht deins. Dorthin wird nie etwas hochgeladen. Nimm --link.`)
+  }
   const { dir, out } = stage(files)
-  say(`${files.length} Video(s), ${fmtBytes(out.reduce((s, f) => s + f.size, 0))}, Ziel: ${repo}`)
+  say(`${files.length} Video(s), ${fmtBytes(out.reduce((s, f) => s + f.size, 0))}, Weg: ${mode === 'link' ? 'Link (ohne GitHub)' : mode === 'github' ? `GitHub ${origin}` : 'Commit'}`)
   if (args.includes('--zip')) {
     const html = path.join(dir, 'galerie.html')
     writeFileSync(html, gallery(out))
@@ -107,7 +236,7 @@ async function main() {
     await writeZip(zip, [{ name: 'galerie.html', path: html }, ...out.map((f) => ({ name: f.name, path: f.path }))])
     out.push({ src: zip, name: path.basename(zip), path: zip, size: statSync(zip).size, isVideo: false })
   }
-  if (args.includes('--commit-only')) {
+  if (mode === 'commit') {
     // agents that cannot push (e.g. Codex cloud): commit into lieferung/, the user's "Create PR" carries the files
     const dest = path.join(ROOT, 'lieferung', stamp)
     mkdirSync(dest, { recursive: true })
@@ -119,25 +248,15 @@ async function main() {
     rmSync(dir, { recursive: true, force: true })
     return say(`\nIm Ordner lieferung/${stamp}/ committet. Jetzt in der Oberfläche "Create PR" wählen und die Videos im PR am Handy öffnen.`)
   }
-  let res
-  try {
-    res = await viaRelease(repo, `nls-videos-${stamp}`, out)
-    ok('als GitHub-Release hochgeladen')
-  } catch (e) {
-    warn(`Release ging nicht (${String(e.message).split('\n')[0]}), nehme den Branch-Weg`)
-    try {
-      res = await viaBranch(repo, `videos/${stamp}`, out)
-      ok(`als Branch videos/${stamp} hochgeladen`)
-    } catch (e2) {
-      fail(`Hochladen ging nicht: ${e2.message}`)
-    }
-  }
+  if (mode === 'link') await deliverLink(out)
+  else await deliverGithub(origin, stamp, out)
   rmSync(dir, { recursive: true, force: true })
   const done = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : []
   mkdirSync(HOME, { recursive: true })
   writeFileSync(STATE, JSON.stringify([...new Set([...done, ...files])]))
-  say(`\nAuf dem Handy öffnen (bei GitHub angemeldet sein, das Repo ist privat):\n  ${res.page}\n`)
-  for (const l of res.links) say(`  ${l}`)
 }
 
-main().catch((e) => fail(e.message))
+// run as a program (node install/deliver.mjs), not when a test imports chooseMode
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((e) => fail(e.message))
+}

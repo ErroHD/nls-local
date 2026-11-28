@@ -1,0 +1,96 @@
+<template>
+  <div id="dgrocket" data-composition-id="dgrocket" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dgrocket-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // GROWTH as an arrow shooting up (owner 2026-11-28: the same curve in every video): over a faint chart grid a bold
+      // accent arrow tears diagonally up a steepening path, a dashed echo trailing behind it; every milestone is a dot the
+      // arrow passes on its spoken time, the value counts with the arrow and lands at the tip with a burst.
+      const K = DK("dgrocket", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = K.early(V.points, 1); // only the plan's milestones, on screen in time
+      const pts = raw.slice(0, 3).map((it, i) => { const q = Array.isArray(it) ? it : [it, 0.3 + i * 0.6]; return { text: String(q[0] ?? "").trim(), at: Number(q[1]) }; }).filter((x) => x.text);
+      pts.forEach((x, i) => { x.at = Math.max(0.4 + i * 0.25, Math.min(DUR - 0.9, Number.isFinite(x.at) ? x.at : 0.3 + i * 0.6)); if (i && x.at < pts[i - 1].at + 0.25) x.at = Math.min(DUR - 0.8, pts[i - 1].at + 0.25); });
+      const value = Number.isFinite(Number(V.value)) ? Number(V.value) : 50000;
+      const suffix = String(V.suffix ?? "").trim(), word = String(V.word ?? "").trim(), label = String(V.label ?? "").trim();
+      const dec = K.decOf(V.value);
+      const key = Math.min(DUR - 0.45, (pts.length ? pts[pts.length - 1].at : 0.8) + 0.5);
+      K.dust(40, false);
+      const P0 = [0.14 * W, (LAND ? 0.86 : 0.8) * H], P1 = [0.84 * W, (LAND ? 0.4 : 0.38) * H];
+      const C1 = [0.52 * W, P0[1] - 0.02 * H], C2 = [0.74 * W, (P0[1] + P1[1]) * 0.55];
+      const D = "M" + P0.join(" ") + " C" + C1.join(" ") + " " + C2.join(" ") + " " + P1.join(" ");
+      const g = K.svg();
+      // the chart grid from frame 0
+      const grid = [];
+      for (let k = 0; k < 7; k++) { const y = P0[1] - (k * (P0[1] - P1[1] + 0.06 * H)) / 6; grid.push(K.s("path", { d: "M" + 0.1 * W + " " + y.toFixed(1) + " H" + 0.9 * W, fill: "none", stroke: k ? K.INK10 : K.INK40, "stroke-width": k ? 0.16 : 0.26, "stroke-linecap": "round" }, g)); }
+      for (let k = 0; k <= 12; k++) grid.push(K.s("path", { d: "M" + (0.1 * W + (k * 0.8 * W) / 12).toFixed(1) + " " + P0[1] + " v" + (k % 3 ? 1 : 2) * U, fill: "none", stroke: K.INK40, "stroke-width": 0.18 }, g));
+      K.blurIn(grid, 0, { from: 0.8, scale: 1, f: 6, stagger: 0.4 });
+      // the dotted guide (frame 0), the dashed echo and the bold arrow
+      const guide = K.s("path", { d: D, fill: "none", stroke: K.INK25, "stroke-width": 0.24, "stroke-dasharray": (0.15 * U).toFixed(1) + " " + (1.2 * U).toFixed(1), "stroke-linecap": "round" }, g);
+      const echo = K.s("path", { d: D, fill: "none", stroke: K.INK60, "stroke-width": 0.3, "stroke-linecap": "round" }, g);
+      const arrow = K.s("path", { d: D, fill: "none", stroke: K.ACC, "stroke-width": 1.15, "stroke-linecap": "round", filter: g.glow }, g);
+      const L = arrow.getTotalLength();
+      const dash = 1.4 * U;
+      echo.setAttribute("stroke-dasharray", dash.toFixed(1) + " " + dash.toFixed(1));
+      echo.setAttribute("transform", "translate(" + (1.4 * U).toFixed(1) + " " + (2.4 * U).toFixed(1) + ")");
+      arrow.setAttribute("stroke-dasharray", L.toFixed(1) + " " + L.toFixed(1));
+      const head = K.s("path", { d: "M" + 3.4 * U + " 0 L" + -1.6 * U + " " + -2.3 * U + " L" + -0.6 * U + " 0 L" + -1.6 * U + " " + 2.3 * U + " Z", fill: K.ACC, filter: g.glow }, g);
+      // milestones: fractions of the path, passed on their spoken times
+      const n = pts.length, fr = pts.map((_, k) => (n === 1 ? 0.5 : 0.2 + (0.55 * k) / (n - 1)));
+      const ptAt = (f) => { const p = arrow.getPointAtLength(Math.max(0, Math.min(1, f)) * L); return [p.x, p.y]; };
+      const sufH = suffix ? '<span style="color:var(--acct);font-size:0.56em;margin-left:0.14em">' + K.esc(suffix) + "</span>" : "";
+      const val = K.text('<span id="dgrocket-v">' + K.fmt(value, dec) + "</span>" + sufH, "dk-d dk-num", { html: true, lock: '<span id="dgrocket-v">' + K.fmt(value, dec) + "</span>" + sufH, size: LAND ? 11 : 15, max: 0.72, x: 0.87 * W, y: P1[1] - 4.2 * U, ax: 1, ay: 1 });
+      pts.forEach((p, k) => {
+        const [x, y] = ptAt(fr[k]);
+        const ring = K.s("circle", { cx: x, cy: y, r: (2 * U).toFixed(1), fill: K.BG, stroke: K.INK60, "stroke-width": 0.28 }, g);
+        const dot = K.s("circle", { cx: x, cy: y, r: (1 * U).toFixed(1), fill: K.ACC }, g);
+        const right = x < 0.6 * W, lx = right ? x + 3.4 * U : x - 3.4 * U;
+        const lb = K.text(p.text, "dk-b", { size: LAND ? 3.2 : 3.8, max: right ? (0.87 * W - lx) / W : (lx - 0.13 * W) / W, lines: 2, x: lx, y: right ? y + 1.6 * U : y - 0.4 * U, ax: right ? 0 : 1, ay: right ? 0 : 0.5 });
+        K.blurIn(ring, k * 2 * F, { from: 0.6, scale: 0.7, f: 5 });
+        K.pop(dot, p.at, { scale: 0, back: 2.8, f: 7 });
+        tl.fromTo(ring, { attr: { stroke: K.INK60 } }, { attr: { stroke: K.ACC }, duration: 3 * F, immediateRender: false }, p.at);
+        K.blurIn(lb, p.at + F, { y: 1.2 * U, f: 5 });
+      });
+      // the flight: one clock drives line, echo, head and count through the milestone keyframes
+      const t0 = Math.max(0.12, (pts.length ? pts[0].at : 0.6) - 0.35);
+      const KF = [[t0, 0], ...pts.map((p, k) => [p.at, fr[k]]), [key, 1]];
+      const pAt = (t) => { if (t <= KF[0][0]) return 0; for (let i = 1; i < KF.length; i++) if (t <= KF[i][0]) { const [a, pa] = KF[i - 1], [b, pb] = KF[i], u = (t - a) / Math.max(0.01, b - a); const e = i === KF.length - 1 ? 1 - Math.pow(1 - u, 3) : u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; return pa + (pb - pa) * e; } return 1; };
+      const fly = (t) => {
+        const p = pAt(t);
+        arrow.setAttribute("stroke-dashoffset", ((1 - p) * L).toFixed(1));
+        echo.setAttribute("stroke-dashoffset", (-t * 6 * U).toFixed(1));
+        echo.style.opacity = p > 0.02 ? 1 : 0;
+        const a = arrow.getPointAtLength(p * L), b = arrow.getPointAtLength(Math.min(L, p * L + 2)), c = arrow.getPointAtLength(Math.max(0, p * L - 2));
+        const ang = (Math.atan2(b.y - c.y, b.x - c.x) * 180) / Math.PI;
+        head.setAttribute("transform", "translate(" + a.x.toFixed(1) + " " + a.y.toFixed(1) + ") rotate(" + ang.toFixed(2) + ")");
+        head.style.opacity = p > 0.005 ? 1 : 0;
+        const v = document.getElementById("dgrocket-v");
+        if (v) v.textContent = K.fmt(value * Math.pow(p, 1.6), dec);
+      };
+      // the echo only shows behind the arrow: a second copy of its dash mask
+      echo.setAttribute("mask", "url(#dgrocket-em)");
+      const mask = K.s("mask", { id: "dgrocket-em", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, g.querySelector("defs"));
+      const mline = K.s("path", { d: D, fill: "none", stroke: "#fff", "stroke-width": 3, "stroke-dasharray": L.toFixed(1) + " " + L.toFixed(1) }, mask);
+      const clock = { t: 0 };
+      const upd = () => { fly(clock.t); mline.setAttribute("stroke-dashoffset", ((1 - pAt(clock.t - 0.12)) * L).toFixed(1)); };
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", immediateRender: false, onUpdate: upd }, 0);
+      clock.t = 0; upd();
+      K.blurIn(val, Math.max(0, t0), { from: 0, scale: 1.08, f: 5 });
+      K.punch(val, key, 0.08);
+      // the burst at the tip
+      const rays = Array.from({ length: 9 }, (_, j) => { const a = (j / 9) * Math.PI * 2, r0 = 3.2 * U, r1 = (j % 2 ? 6 : 7.6) * U; return K.s("path", { d: "M" + (P1[0] + Math.cos(a) * r0).toFixed(1) + " " + (P1[1] + Math.sin(a) * r0).toFixed(1) + " L" + (P1[0] + Math.cos(a) * r1).toFixed(1) + " " + (P1[1] + Math.sin(a) * r1).toFixed(1), fill: "none", stroke: K.ACC, "stroke-width": 0.3, "stroke-linecap": "round" }, g); });
+      K.draw(rays, key - F, 5);
+      tl.to(rays, { strokeDashoffset: -1, duration: 9 * F, ease: "power2.in" }, key + 4 * F);
+      // head: caps label, the word in the italic voice
+      const yT = (LAND ? 0.06 : 0.14) * H;
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.5, max: 0.7, x: 0.12 * W, y: yT, ax: 0, ay: 0, color: K.LAB }) : null;
+      const wd = word ? K.text(word, "dk-i", { size: LAND ? 6 : 7.8, max: 0.76, lines: 2, x: 0.12 * W, y: () => (lab ? K.box(lab).b + 0.8 * U : yT), ax: 0, ay: 0 }) : null;
+      if (lab) K.blurIn(lab, 0, { from: 0.9, blur: 0.6, f: 4 });
+      if (wd) K.blurIn(wd, 0, { from: 0.9, blur: 0.8, y: 1.4 * U, f: 6 });
+      K.dust(4, true);
+      K.done({ key });
+    })();
+  </script>
+</template>

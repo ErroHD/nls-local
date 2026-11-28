@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { copyFile, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { clausesIn } from './lineplanner.mjs'
 
 /** Folder per format under NLS_HOME/Videos (what the customer sees in the explorer). */
 export const FORMAT_FOLDER = { justcut: 'Just Cut', storytelling: 'Storytelling', ki: 'KI-Story', viral: 'Viral', slideshow: 'Slideshow' }
@@ -187,14 +188,33 @@ export function createLocalDb({ serverUrl, home, workerName = '', log = () => {}
 
 // ---------- Claude in the loop (no API key): the plan comes from Claude Code in the customer's session ----------
 
-/** The transcript dump of the graphic windows, exactly what LINE_DUMP writes (docs/FORMATE.md, Just Cut). */
-export function lineDump(windows, sentences) {
+const r2 = (x) => Math.round(x * 100) / 100
+
+/**
+ * The transcript dump of the graphic windows (also what LINE_DUMP writes; docs/FORMATE.md, Just Cut). Per window: what is
+ * said before and in it, its words with seconds from the window start, `max_end` (where the next window starts, 0.3 s gap),
+ * and `clauses`: the whole clauses that begin at the window (start/end in video seconds, `fits` = said before max_end).
+ * A kinetic phrase comes from these (local/skills/plan-video.md). `first_window_start` says when the first graphic can come.
+ */
+export function lineDump(windows, sentences, { dur = null } = {}) {
   const ws = sentences.flatMap((x) => x.words)
   const said = (a, b) => ws.filter((w) => w.s >= a && w.s <= b).map((w) => w.w).join(' ')
+  const maxEnd = (i) => (windows[i + 1] ? r2(windows[i + 1].start - 0.3) : dur ? r2(dur - 0.6) : r2(windows[i].end + 1.5))
   return {
     text: ws.map((w) => w.w).join(' '),
-    windows: windows.map((w, i) => ({ i, start: w.start, end: w.end, before: said(w.start - 4, w.start - 0.01), now: said(w.start - 0.3, w.end + 0.5), words: ws.filter((v) => v.s >= w.start - 0.3 && v.s <= w.end + 0.5).map((v) => [v.w, Math.round((v.s - w.start) * 100) / 100]) })),
-    all: ws.map((v) => [v.w, Math.round(v.s * 100) / 100]),
+    first_window_start: windows[0]?.start ?? null,
+    duration: dur,
+    windows: windows.map((w, i) => ({
+      i,
+      start: w.start,
+      end: w.end,
+      max_end: maxEnd(i),
+      before: said(w.start - 4, w.start - 0.01),
+      now: said(w.start - 0.3, w.end + 0.5),
+      words: ws.filter((v) => v.s >= w.start - 0.3 && v.s <= w.end + 0.5).map((v) => [v.w, r2(v.s - w.start)]),
+      clauses: clausesIn(ws, w.start - 0.3, w.start + 1.5).map((c) => ({ ...c, fits: c.end + 0.45 <= maxEnd(i) })),
+    })),
+    all: ws.map((v) => [v.w, r2(v.s)]),
   }
 }
 
@@ -214,7 +234,7 @@ export function readPlan(file) {
  * (local/skills/plan-video.md tells Claude Code how to write it). Returns its scenes, or null after
  * NLS_PLAN_WAIT_MIN minutes (default 20): the worker then plans by its rules.
  */
-export async function waitForPlan({ dir, job, windows, sentences, db, report, log = () => {}, isStopping = () => false, waitMin = Number(process.env.NLS_PLAN_WAIT_MIN) || 20, pollMs = 2000 }) {
+export async function waitForPlan({ dir, job, windows, sentences, db, report, log = () => {}, isStopping = () => false, waitMin = Number(process.env.NLS_PLAN_WAIT_MIN) || 20, pollMs = 2000, dur = null, progressAt = 68 }) {
   const short = String(job.id).slice(0, 8)
   mkdirSync(dir, { recursive: true })
   const dumpFile = path.join(dir, `${short}.dump.json`)
@@ -224,23 +244,27 @@ export async function waitForPlan({ dir, job, windows, sentences, db, report, lo
     log(`  Plan ${path.basename(planFile)} liegt schon vor (${ready.length} Szenen)`)
     return ready
   }
-  writeFileSync(dumpFile, JSON.stringify({ job: job.id, format: job.format, title: job.title, plan_file: planFile, anleitung: 'nls-studio/local/skills/plan-video.md', ...lineDump(windows, sentences) }, null, 1))
-  const until = Date.now() + waitMin * 60_000
+  // the topic the customer typed on the order page (empty when none): context for the plan, never text by itself
+  writeFileSync(dumpFile, JSON.stringify({ job: job.id, format: job.format, title: job.title, topic: String(job.topic ?? ''), plan_file: planFile, anleitung: 'nls-studio/local/skills/plan-video.md', ...lineDump(windows, sentences, { dur }) }, null, 1))
+  const t0 = Date.now()
+  const until = t0 + waitMin * 60_000
+  // how long the plan took goes with the job (the ETA leaves it out of the render time: lib/state.mjs timings)
+  const waited = () => Math.round((Date.now() - t0) / 1000)
   log(`  Wartet auf Plan: ${dumpFile} -> ${path.basename(planFile)} (höchstens ${waitMin} min, danach Regel-Planung)`)
-  await db.update(job.id, { plan: { state: 'wartet', dump: dumpFile, plan: planFile, until: new Date(until).toISOString() } }).catch(() => undefined)
-  report?.set(88, 'Wartet auf Plan', true)
+  await db.update(job.id, { plan: { state: 'wartet', dump: dumpFile, plan: planFile, since: new Date(t0).toISOString(), until: new Date(until).toISOString() } }).catch(() => undefined)
+  report?.set(progressAt, 'Wartet auf Plan von Claude', true)
   while (Date.now() < until && !isStopping()) {
     await sleep(pollMs)
     const scenes = readPlan(planFile)
     if (scenes) {
-      log(`  Plan von Claude Code: ${scenes.length} Szenen`)
-      await db.update(job.id, { plan: { state: 'fertig', dump: dumpFile, plan: planFile } }).catch(() => undefined)
-      report?.set(89, 'Motion Graphics', true)
+      log(`  Plan von Claude Code: ${scenes.length} Szenen (nach ${waited()} s)`)
+      await db.update(job.id, { plan: { state: 'fertig', dump: dumpFile, plan: planFile, waited_s: waited() } }).catch(() => undefined)
+      report?.set(progressAt + 2, 'Motion Graphics', true)
       return scenes
     }
   }
   log('  Kein Plan gekommen: Regel-Planung')
-  await db.update(job.id, { plan: { state: 'regeln', dump: dumpFile, plan: planFile } }).catch(() => undefined)
-  report?.set(89, 'Motion Graphics', true)
+  await db.update(job.id, { plan: { state: 'regeln', dump: dumpFile, plan: planFile, waited_s: waited() } }).catch(() => undefined)
+  report?.set(progressAt + 2, 'Motion Graphics', true)
   return null
 }

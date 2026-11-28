@@ -3,7 +3,9 @@
 // is a 3D scene with its own virtual camera, fed with what is said (amount, words, steps, comment word), never
 // with invented numbers. Planned here from the heard words, rendered in one HyperFrames pass, laid over the
 // finished video full frame at its time.
+import { viaCmd } from './cmdline.mjs'
 import { themeScene } from './mgtheme.mjs'
+import { sceneSource } from './mgdesign.mjs'
 import { execFile } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -476,7 +478,8 @@ export async function renderHf(inserts, { width, height, tmpDir, tag, log = () =
   for (const x of inserts) {
     const k = (seen[x.comp] = (seen[x.comp] ?? -1) + 1)
     x.inst = k ? `${x.comp}${k + 1}` : x.comp
-    let src = readFileSync(path.join(MOGRAPH, 'compositions', `${x.comp}.html`), 'utf8').replace(/data-width="\d+" data-height="\d+"/, `data-width="${w}" data-height="${h}"`)
+    // sceneSource: the design variants (d*.html) get their shared kit inlined (lib/mgdesign.mjs)
+    let src = sceneSource(x.comp).replace(/data-width="\d+" data-height="\d+"/, `data-width="${w}" data-height="${h}"`)
     if (k) src = cloneScene(src, x.comp, x.inst, k + 1)
     src = themeScene(src, x.inst, x.vars)
     writeFileSync(path.join(dir, 'compositions', `${x.inst}.html`), src)
@@ -490,10 +493,12 @@ export async function renderHf(inserts, { width, height, tmpDir, tag, log = () =
   writeFileSync(path.join(dir, 'index.html'), html)
   const out = path.join(dir, alpha ? 'hf.mov' : 'hf.mp4')
   const t0 = performance.now()
-  const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
   // with a core budget (several worker instances on one server) its Chrome workers stay inside it; else 'auto'
   const workers = Number(process.env.WORKER_CPUS) > 0 ? ['-w', String(Math.max(1, Math.floor(cpuBudget() / 2)))] : []
-  await execFileP(npx, ['-y', `hyperframes@${HF_VERSION}`, 'render', '-q', 'high', ...workers, ...(alpha ? ['--format', 'mov'] : []), '-o', out], { cwd: dir, shell: process.platform === 'win32', maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000, env: { ...process.env, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_TELEMETRY: '0' } })
+  // npx is a .cmd on Windows: through cmd.exe with quoted arguments (no shell option: DEP0190, and an output path with a
+  // space in the user name broke the joined command line)
+  const [file, args, how] = viaCmd(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['-y', `hyperframes@${HF_VERSION}`, 'render', '-q', 'high', ...workers, ...(alpha ? ['--format', 'mov'] : []), '-o', out])
+  await execFileP(file, args, { ...how, cwd: dir, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000, env: { ...process.env, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_TELEMETRY: '0' } })
   if (!existsSync(out)) throw new Error('HyperFrames hat keine Datei geschrieben')
   log(`  HyperFrames: ${inserts.length} Grafik(en), ${total} s ⏱ ${((performance.now() - t0) / 1000).toFixed(1)} s`)
   return out
@@ -592,5 +597,39 @@ export async function overlayUi({ video, clip, inserts, out, width, height }) {
 export async function overlayHf({ video, clip, inserts, out, width, height, hard = false }) {
   const mask = inserts.some((x) => x.comp === 'splitword') ? await splitMask(out.replace(/\.mp4$/, '-mask.png'), { width, height }) : null
   await execFileP('ffmpeg', ['-v', 'error', '-y', '-i', video, '-i', clip, ...(mask ? ['-loop', '1', '-i', mask] : []), '-filter_complex', hfOverlayFilter(inserts, { width, height, hard }), '-map', '[vout]', '-map', '0:a?', ...midEncode('medium', 16), '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { maxBuffer: 64 * 1024 * 1024 })
+  return out
+}
+
+/**
+ * Scenes of a rendered pass that show only stage colour (customer test 2026-11-28: kinetic-text windows stayed empty
+ * navy for seconds). Per insert a small frame at 0.35 s and at 60 % of its window; a frame counts as content when
+ * enough pixels are near the scene's ink / accent colours or far from the stage's luma. Returns the empty inserts.
+ * `inserts` carry .offset from renderHf; frames are taken from `file` (the pass), 108 px wide.
+ */
+export async function blankWindows(file, inserts, { width, height, min = 12 } = {}) {
+  const w = 108, h = Math.max(2, Math.round((w * height) / width / 2) * 2)
+  const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c ?? '') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : null)
+  const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const out = []
+  for (const x of inserts) {
+    if (x.offset == null) continue
+    const v = x.vars ?? {}
+    const cs = [v.ink, v.accent, v.accent2].map(hex).filter(Boolean)
+    const st = [v.bg, v.bg2].map(hex).filter(Boolean).map(luma)
+    if (!st.length) continue // a scene without a stage colour (its own look) is not judged
+    const lo = Math.min(...st) - 70, hi = Math.max(...st) + 70
+    const d = x.end - x.start
+    let shown = false
+    for (const t of [Math.min(0.35, d / 2), d * 0.6]) {
+      const { stdout } = await execFileP('ffmpeg', ['-v', 'error', '-ss', String(x.offset + t), '-i', file, '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024 })
+      let k = 0
+      for (let i = 0; i + 2 < stdout.length; i += 3) {
+        const p = [stdout[i], stdout[i + 1], stdout[i + 2]], y = luma(p)
+        if (y < lo || y > hi || cs.some((c) => Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) + Math.abs(p[2] - c[2]) < 100)) k++
+      }
+      if (k >= min) { shown = true; break }
+    }
+    if (!shown) out.push(x)
+  }
   return out
 }

@@ -79,7 +79,7 @@
       const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
       // ---- variables
-      const defItems = [["Anzeigen", 0.45], ["Website", 0.68], ["Social", 0.91], ["Empfehlung", 1.14]];
+      const defItems = [["", 0.45], ["", 0.68], ["", 0.91], ["", 1.14]]; // only what the plan gives (2026-11-28: no invented default texts): only the times
       let raw = Array.isArray(V.items) && V.items.length ? V.items : defItems;
       raw = raw.slice(0, 6).map((it, i) => (Array.isArray(it) ? it : [it, 0.45 + i * 0.23]));
       while (raw.length < 3) raw.push(defItems[raw.length]);
@@ -89,9 +89,9 @@
       for (let i = 1; i < N; i++) items[i].t = Math.max(items[i].t, items[i - 1].t + 0.2);
       const HI = Math.min(N - 1, Math.max(0, Math.round(Number(V.highlight ?? N - 1))));
       const hiAt = Math.min(DUR - 0.6, Math.max(items[HI].t + 0.25, Number(V.hiAt ?? items[N - 1].t + 0.4)));
-      const center = String(V.center ?? "Du").trim();
-      document.getElementById("lo-lab").textContent = String(V.label ?? "Kunden kommen über");
-      document.getElementById("lo-tit").textContent = String(V.title ?? "viele Wege");
+      const center = String(V.center ?? "").trim();
+      document.getElementById("lo-lab").textContent = String(V.label ?? "");
+      document.getElementById("lo-tit").textContent = String(V.title ?? "");
 
       // ---- icons (24 grid line icons), picked by the label
       const ICONS = {

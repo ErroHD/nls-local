@@ -1,0 +1,108 @@
+<template>
+  <div id="dcscale" data-composition-id="dcscale" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dcscale-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // COMPARISON as a balance (owner 2026-11-28: the same bars in every video): a line-art scale stands from frame 0,
+      // the pans drop in on their strings and fill with coin stacks while both values count; on the landing the beam tips
+      // toward the winner with an overshoot and the winner's pan sinks and lights.
+      const K = DK("dcscale", { min: 2 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const raw = [...(Array.isArray(V.items) ? V.items : []), ["", 0], ["", 0]]; // only the plan's two sides
+      const items = raw.slice(0, 2).map((x) => [String(x[0] ?? "").trim(), Number(x[1]) || 0]);
+      const win = Number(V.winner) === 0 ? 0 : 1;
+      const suffix = String(V.suffix ?? "").trim(), title = String(V.title ?? V.word ?? "").trim();
+      const land = Math.min(DUR - 0.8, Math.max(1.1, DUR * 0.45));
+      K.dust(46, false);
+      // geometry: pivot, beam half length, string length, the post down to its foot
+      const PX = W / 2, PY = (LAND ? 0.34 : 0.39) * H, L = (LAND ? 0.2 : 0.26) * W, SL = (LAND ? 0.17 : 0.11) * H, FOOT = (LAND ? 0.88 : 0.76) * H;
+      const PW = (LAND ? 0.15 : 0.2) * W, DEPTH = 4.2 * U;
+      const TILT = (win === 1 ? 1 : -1) * 9;
+      const g = K.svg();
+      const post = K.s("path", { d: "M" + PX + " " + (PY + 1.6 * U) + " V" + FOOT, fill: "none", stroke: K.INK60, "stroke-width": 0.32, "stroke-linecap": "round" }, g);
+      const foot = K.s("path", { d: "M" + (PX - 9 * U) + " " + FOOT + " H" + (PX + 9 * U) + " M" + (PX - 5 * U) + " " + FOOT + " L" + PX + " " + (FOOT - 5 * U) + " L" + (PX + 5 * U) + " " + FOOT, fill: "none", stroke: K.INK60, "stroke-width": 0.32, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+      const ticks = Array.from({ length: 9 }, (_, k) => K.s("path", { d: "M" + (PX + (k - 4) * 2.2 * U) + " " + (PY - 7.2 * U) + " v" + (k === 4 ? 2.6 : 1.4) * U, fill: "none", stroke: k === 4 ? K.INK : K.INK40, "stroke-width": k === 4 ? 0.3 : 0.18, "stroke-linecap": "round" }, g));
+      const arc = K.s("path", { d: "M" + (PX - 9 * U) + " " + (PY - 4.2 * U) + " A" + 11 * U + " " + 11 * U + " 0 0 1 " + (PX + 9 * U) + " " + (PY - 4.2 * U), fill: "none", stroke: K.INK25, "stroke-width": 0.18 }, g);
+      const needle = K.s("path", { d: "M" + PX + " " + PY + " V" + (PY - 6.6 * U), fill: "none", stroke: K.ACC, "stroke-width": 0.36, "stroke-linecap": "round", filter: g.glow }, g);
+      const beam = K.s("path", { d: "", fill: "none", stroke: K.INK, "stroke-width": 0.42, "stroke-linecap": "round" }, g);
+      const pivot = K.s("circle", { cx: PX, cy: PY, r: 1.5 * U, fill: K.BG, stroke: K.ACC, "stroke-width": 0.36 }, g);
+      // pans: two strings to a bowl, a stack of coins (heights in the ratio of the values, the winner full)
+      const mxv = Math.max(1e-9, ...items.map((x) => Math.abs(x[1])));
+      const pans = items.map((it, i) => {
+        const grp = K.s("g", {}, g);
+        const str = K.s("path", { d: "M0 0 L" + -PW / 2 + " " + SL + " M0 0 L" + PW / 2 + " " + SL, fill: "none", stroke: K.INK40, "stroke-width": 0.18, "stroke-linecap": "round" }, grp);
+        const bowl = K.s("path", { d: "M" + -PW / 2 + " " + SL + " Q0 " + (SL + DEPTH * 2) + " " + PW / 2 + " " + SL + " Z", fill: K.BG2, stroke: i === win ? K.ACC : K.INK60, "stroke-width": 0.32, "stroke-linejoin": "round", filter: i === win ? g.glow : null }, grp);
+        const n = Math.max(1, Math.round((6 * Math.abs(it[1])) / mxv));
+        const coins = Array.from({ length: n }, (_, k) => K.s("ellipse", { cx: (k % 2 ? 0.6 : -0.6) * U, cy: SL - 0.4 * U - k * 1.25 * U, rx: PW * 0.22, ry: 0.62 * U, fill: K.BG, stroke: i === win ? K.ACC : K.INK60, "stroke-width": 0.22 }, grp));
+        return { grp, str, bowl, coins };
+      });
+      // where an end of the beam is at angle a (degrees, clockwise)
+      const end = (i, a) => { const r = (a * Math.PI) / 180, s = i === 0 ? -1 : 1; return [PX + s * L * Math.cos(r), PY + s * L * Math.sin(r)]; };
+      // type: label (up to two lines) and value under each pan, riding along with it
+      const tw = (LAND ? 0.17 : 0.19);
+      const labs = [], vals = [], holds = [], tags = [];
+      const final = (i) => K.fmt(items[i][1], K.decOf(items[i][1])) + (suffix ? " " + suffix : "");
+      items.forEach((it, i) => {
+        const [x0, y0] = end(i, 0);
+        // the label on the stage, the value on a solid tag that hangs under it (ink, the winner's turns accent)
+        const hold = K.mk("div", "dk-l"), holdV = K.mk("div", "dk-l");
+        holdV.setAttribute("data-plate", i === win ? K.ACC : K.INK);
+        holds.push([hold, holdV]);
+        const tag = K.mk("div", "dk-a", holdV);
+        tag.style.cssText += "border-radius:" + (1.1 * U).toFixed(1) + "px;background:" + K.INK;
+        tags.push(tag);
+        const lab = K.text(it[0] || " ", "dk-b", { par: hold, size: 3.4, max: tw, lines: 2, x: x0, y: y0 + SL + DEPTH + 3.4 * U, ay: 0, color: i === win ? K.ACCT : K.LAB });
+        lab.style.lineHeight = "1.12";
+        const val = K.text(K.fmt(0) + (suffix ? " " + suffix : ""), "dk-d dk-num", { par: holdV, size: LAND ? 5.4 : 6.4, max: tw - 0.03, lock: final(i), x: x0, y: () => K.box(lab).b + 2.6 * U, ay: 0, color: K.BG });
+        K.after(() => { const b = K.box(val), px = 1.6 * U, py = 0.7 * U; Object.assign(tag.style, { left: b.x - px + "px", top: b.y - py + "px", width: b.w + 2 * px + "px", height: b.h + 2 * py + "px" }); });
+        labs.push(lab); vals.push(val);
+      });
+      let title0 = null;
+      if (title) title0 = K.text(title, "dk-b dk-cap", { size: 2.8, max: 0.7, x: W / 2, y: (LAND ? 0.12 : 0.24) * H, color: K.LAB });
+      // the beam's pose drives everything that hangs from it
+      const pose = { a: 0, drop: 1, sink: 0 };
+      const upd = () => {
+        const a = pose.a, A = end(0, a), B = end(1, a);
+        beam.setAttribute("d", "M" + A[0].toFixed(1) + " " + A[1].toFixed(1) + " L" + B[0].toFixed(1) + " " + B[1].toFixed(1));
+        needle.setAttribute("transform", "rotate(" + a.toFixed(2) + " " + PX + " " + PY + ")");
+        pans.forEach((p, i) => {
+          const e = end(i, a), dy = -pose.drop * 6 * U + (i === win ? pose.sink * 1.4 * U : 0);
+          p.grp.setAttribute("transform", "translate(" + e[0].toFixed(1) + " " + (e[1] + dy).toFixed(1) + ")");
+          const e0 = end(i, 0);
+          holds[i].forEach((h) => (h.style.transform = "translate(" + (e[0] - e0[0]).toFixed(1) + "px," + (e[1] - e0[1] + dy + pose.drop * 6 * U).toFixed(1) + "px)"));
+        });
+      };
+      upd();
+      // frame 0: post, foot, beam and pivot stand; the dial ticks and the pans come in
+      gsap.set([post, foot, beam], { attr: { pathLength: 1 }, strokeDasharray: "1 1" });
+      tl.fromTo([post, foot], { strokeDashoffset: 0.45 }, { strokeDashoffset: 0, duration: 8 * F, ease: "power3.out" }, 0);
+      K.draw(ticks, 2 * F, 3, { stagger: 0.8 });
+      K.draw(arc, 3 * F, 10);
+      tl.fromTo(pose, { drop: 1 }, { drop: 0, duration: 12 * F, ease: "back.out(2)", onUpdate: upd }, 2 * F);
+      pans.forEach((p, i) => {
+        K.draw(p.str, (2 + i * 2) * F, 6);
+        tl.fromTo(p.bowl, { opacity: 0.4 }, { opacity: 1, duration: 6 * F }, (2 + i * 2) * F);
+        // coins drop in one by one while the values count
+        p.coins.forEach((c, k) => tl.fromTo(c, { opacity: 0, attr: { cy: SL - 0.4 * U - k * 1.25 * U - 6 * U } }, { opacity: 1, attr: { cy: SL - 0.4 * U - k * 1.25 * U }, duration: 6 * F, ease: "bounce.out", immediateRender: true }, 0.3 + (k / p.coins.length) * (land - 0.6) + i * 2 * F));
+      });
+      K.blurIn(labs, 0, { from: 0.8, stagger: 2, y: 1 * U, blur: 0.5 });
+      K.blurIn(tags, 0, { from: 1, stagger: 2, scale: 1.06, blur: 0 });
+      K.blurIn(vals, 2 * F, { from: 1, stagger: 2, scale: 1.1, blur: 0 });
+      if (title0) K.rise(title0, 1 * F);
+      items.forEach((it, i) => {
+        const c = { v: 0 }, dec = K.decOf(it[1]), el = vals[i];
+        tl.fromTo(c, { v: 0 }, { v: it[1], duration: land - 0.3 - (i === win ? 0 : 0.25), ease: "expo.out", immediateRender: false, onUpdate: () => (el.textContent = K.fmt(c.v, dec) + (suffix ? " " + suffix : "")) }, 0.3);
+      });
+      // landing: the beam tips toward the winner with an overshoot, the winner's pan sinks, its value lights
+      tl.fromTo(pose, { a: 0 }, { a: TILT, duration: 16 * F, ease: "back.out(2.6)", immediateRender: false, onUpdate: upd }, land - 4 * F);
+      tl.fromTo(pose, { sink: 0 }, { sink: 1, duration: 10 * F, ease: "power3.out", immediateRender: false, onUpdate: upd }, land);
+      tl.to(tags[win], { backgroundColor: K.ACC, duration: 4 * F }, land);
+      K.punch([vals[win], tags[win]], land, 0.12);
+      tl.fromTo(pivot, { attr: { r: 1.5 * U } }, { attr: { r: 2.2 * U }, duration: 3 * F, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, land);
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

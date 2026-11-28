@@ -6,19 +6,24 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
 # Videos machen
 
 1. Klären (kurz, nur was fehlt): welches Format, wie viele, Hoch- oder Querformat, Titel oder Thema. Für Just Cut müssen
-   eigene Takes in `~/NLS/Material/JustCut` liegen (PC: auf der Seite unter Material hochladen; Handy: `eingang`-Release
-   anlegen lassen, dann `node install/nls.mjs eingang`).
+   eigene Takes in `~/NLS/Material/JustCut` liegen (PC: auf der Seite unter Material hochladen; Handy: der Kunde lädt
+   sie auf https://filebin.net hoch und schickt dir die Adresse, dann `node install/nls.mjs eingang --link <Adresse>`).
+   Anzahl ohne Angabe 1; Querformat nur bei Just Cut und Storytelling; Titel oder Thema optional (`--titel`).
 2. Läuft NLS Local? `node install/nls.mjs status` (sonst `node install/nls.mjs start`).
 3. Bestellen: `node install/nls.mjs neu <justcut|storytelling|slideshow|viral|ki> [--titel "…"] [--anzahl N] [--quer]`.
-   Auf dem PC geht das genauso über die Seite http://127.0.0.1:5190.
+   Auf dem PC geht das genauso über die Seite (Adresse: `node install/nls.mjs adresse`).
 4. Warten: `node install/nls.mjs warten` (läuft höchstens 9 Minuten, dann erneut aufrufen; Fortschritt kurz melden).
    - Exit **10**: ein Just-Cut-Video wartet auf deinen **Videoplan**. Skill `plan-video` (Datei
      `nls-studio/local/skills/plan-video.md`) genau befolgen, Plan schreiben, dann wieder `warten`.
-   - Exit 11: noch nicht fertig, einfach wieder `warten`.
+   - Exit 11: noch nicht fertig (nur das Zeitlimit des Aufrufs), einfach wieder `warten`. Just Cut braucht oft über
+     10 Minuten bis zum Plan; Status "WARTET AUF PLAN" heißt: jetzt du.
 5. Fertig: Ergebnis prüfen (Status `fertig`, Datei existiert). Bei `fehler`: Meldung und `~/NLS/logs/worker.log` lesen,
    dann `/nls-hilfe`.
 6. Liefern: PC: Pfad nennen (`~/NLS/Videos/<Format>/…`). Cloud/Handy: `node install/nls.mjs liefern` und die Links geben
-   ("Link öffnen, Video antippen, Teilen, Video sichern").
+   ("antippen, beim ersten Mal Proceed to download, Teilen, Video sichern"; Link nicht gelistet, aber nicht
+   passwortgeschützt, nach 6 Tagen weg; danach `liefern --loeschen`). Slideshows sind eine ZIP (Bilder, caption.txt,
+   sound.txt): erklären, wie man sie in TikTok als Foto-Slideshow postet.
 
 Regeln der Formate: `docs/FORMATE.md` (falls vorhanden), eigene Regeln des Kunden: `eigene/VIDEO-RULES.md`.
-Nie posten, nie die Qualität senken, Videos nur in das eigene private Repo des Kunden hochladen.
+Nie posten, nie die Qualität senken, Videos nur zu filebin.net/gofile.io (liefern) oder in
+das eigene private Repo des Kunden hochladen.

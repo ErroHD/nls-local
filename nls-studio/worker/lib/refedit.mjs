@@ -15,6 +15,7 @@ import { writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { gainFor } from './sfx-levels.mjs'
 import { midEncode } from './cpu.mjs'
+import { KINDS as MG_KINDS } from './mgdesign.mjs'
 
 const execFileP = promisify(execFile)
 const r2 = (x) => Math.round(x * 100) / 100
@@ -979,25 +980,147 @@ export function josephTrack({ sentences, full = [], overs = [], dur, faces = [],
 }
 
 
+// ------------------------------------------------------------------ kinetic text on the spoken words (customer test 2026-11-28:
+// jkinetic scenes opened with 2.5-3 s of empty stage at 19.2, 32.9 and 64.9 s and lost their last words: the scene sat on the
+// window start while its phrase was said near the window's end and ran past it). Now the scene starts on its first word, lasts
+// until its last word is said, and its text is only what is said there.
+const normWord = (w) => String(w ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+const CLAUSE_END = /[,.;:!?…]$/
+const r2k = (x) => Math.round(x * 100) / 100
+
+/**
+ * Finds `phrase` in the spoken words [{ w, s, e }] as one run whose first word is said in [from, to]. Splits differ between
+ * Whisper and a written phrase ("Business -Modell." / "Business-Modell"), so the letters and digits are matched as one stream,
+ * aligned to whole spoken words. Returns { words: [{ show, s, e, tok }], run } (show = the phrase's own spelling, tok = index
+ * into run) or null when it is not said there: such a phrase is never shown (no invented text).
+ */
+export function locatePhrase(phrase, words, { from = -Infinity, to = Infinity } = {}) {
+  const want = String(phrase ?? '').split(/\s+/).filter((w) => normWord(w))
+  const P = want.map(normWord).join('')
+  if (!P) return null
+  const toks = words.filter((w) => normWord(w.w)).map((w) => ({ ...w, n: normWord(w.w) }))
+  for (let i = 0; i < toks.length; i++) {
+    if (toks[i].s < from || toks[i].s > to || !P.startsWith(toks[i].n)) continue
+    let acc = ''
+    let j = i
+    while (j < toks.length && acc.length < P.length) acc += toks[j++].n
+    if (acc !== P) continue
+    const run = toks.slice(i, j)
+    const at = []
+    let pos = 0
+    for (const t of run) {
+      at.push(pos)
+      pos += t.n.length
+    }
+    let c = 0
+    const out = want.map((show) => {
+      const k = at.findLastIndex((p) => p <= c)
+      c += normWord(show).length
+      return { show, s: run[k].s, e: run[k].e ?? run[k].s + 0.3, tok: k }
+    })
+    return { words: out, run, after: toks.slice(j, j + 4) }
+  }
+  return null
+}
+
+/**
+ * The phrase made a whole clause when its clause ends within `maxExtra` more spoken words ("das einzige was ich gemacht" +
+ * "habe." when that ends it); the extra words are shown as said. Unchanged when it ends a clause already or no end is near.
+ */
+export function extendToClause(hit, maxExtra = 3) {
+  if (!hit?.run?.length || CLAUSE_END.test(String(hit.run.at(-1).w))) return hit
+  const k = (hit.after ?? []).slice(0, maxExtra).findIndex((t) => CLAUSE_END.test(String(t.w)))
+  if (k < 0) return hit
+  const extra = hit.after.slice(0, k + 1)
+  return {
+    run: [...hit.run, ...extra],
+    after: hit.after.slice(k + 1),
+    words: [...hit.words, ...extra.map((t, i) => ({ show: String(t.w).replace(/^[-–]+/, '').replace(/[,;:.]+$/, ''), s: t.s, e: t.e ?? t.s + 0.3, tok: hit.run.length + i }))],
+  }
+}
+
+/**
+ * Times a located phrase as a kinetic scene: it starts `lead` before the first word (the first word lands within 0.3 s of the
+ * scene start), every word on its spoken time, and it ends `hold` after the last word is said. When that runs past `maxEnd`
+ * (the next scene), the phrase is cut back to the last clause end that still fits; without one the scene is dropped (null),
+ * never shown with its last words missing. Returns { start, end, text, words: [[word, at, 0]] }.
+ */
+export function kineticTiming(hit, { minStart = 0, maxEnd = Infinity, lead = 0.05, hold = 0.45, minLen = 1.2, minWords = 2 } = {}) {
+  if (!hit?.words?.length) return null
+  const W = hit.words
+  // the last spoken word that belongs to phrase word k (one written word may be several spoken ones)
+  const lastTok = (k) => (k < W.length - 1 ? Math.max(W[k].tok, W[k + 1].tok - 1) : hit.run.length - 1)
+  const endOf = (k) => hit.run[lastTok(k)]?.e ?? W[k].s + 0.3
+  let n = W.length
+  if (endOf(n - 1) + hold > maxEnd) {
+    // the last word of the phrase that ends a clause and is said early enough
+    n = 0
+    for (let k = W.length - 2; k >= minWords - 1; k--) {
+      if (CLAUSE_END.test(String(hit.run[lastTok(k)]?.w ?? '')) && endOf(k) + hold <= maxEnd) {
+        n = k + 1
+        break
+      }
+    }
+    if (!n) return null
+  }
+  const ws = W.slice(0, n)
+  const start = r2k(Math.max(minStart, ws[0].s - lead))
+  const end = r2k(Math.min(maxEnd, Math.max(start + minLen, endOf(n - 1) + hold)))
+  if (end - start < minLen || ws[0].s - start > 0.3) return null
+  return { start, end, text: ws.map((w) => w.show).join(' '), words: ws.map((w) => [w.show, r2k(Math.max(0.02, w.s - start)), 0]) }
+}
+
+/**
+ * The rule planner's kinetic phrase for a window: the clause that starts at the window (its first word said from
+ * `x.start - 0.35` on, like the dump's "now"), whole when it has at most `maxWords` words, timed by kineticTiming.
+ */
+export function kineticFromWindow(words, x, { minStart = 0, maxEnd = Infinity, maxWords = 7 } = {}) {
+  const toks = words.filter((w) => normWord(w.w))
+  let i = toks.findIndex((w) => w.s >= x.start - 0.35)
+  if (i < 0 || toks[i].s > (x.end ?? Infinity)) return null
+  // a one- or two-word clause ("okay,") is no statement: the next clause, when it starts within 1.2 s of the window
+  for (let k = i; k < Math.min(i + 2, toks.length - 1); k++) {
+    if (!CLAUSE_END.test(String(toks[k].w))) break
+    if (toks[k + 1].s <= x.start + 1.2) i = k + 1
+  }
+  let j = i
+  while (j < toks.length - 1 && j - i + 1 < maxWords && !CLAUSE_END.test(String(toks[j].w))) j++
+  // up to two words more when that ends the clause (a whole clause reads better than a cut one)
+  if (!CLAUSE_END.test(String(toks[j].w))) {
+    const k = toks.slice(j + 1, j + 3).findIndex((w) => CLAUSE_END.test(String(w.w)))
+    if (k >= 0) j += k + 1
+  }
+  const run = toks.slice(i, j + 1)
+  const text = run.map((w) => String(w.w).replace(/^[-–]+/, '').replace(/[,;:.]+$/, '')).join(' ')
+  return kineticTiming(locatePhrase(text, run), { minStart, maxEnd })
+}
+
 // ------------------------------------------------------------------ line pack (refs 2026-11-17, user: "das sieht sehr geil aus")
 // The Joseph plan's timing and statement types, drawn with the line-art scenes in the footage's own colours.
 export const LINE_FULL = new Set(['lstamp', 'lcounter', 'lgears', 'lorbit', 'lbars', 'lcurve', 'jkinetic'])
 for (const c of LINE_FULL) JOSEPH_FULL.add(c)
+// the design variants (lib/mgdesign.mjs) belong to the family of the scene they replace
+for (const v of Object.values(MG_KINDS)) for (const set of [JOSEPH_FULL, JOSEPH_OVER]) if (set.has(v.base)) for (const c of v.designs) set.add(c)
 const TIMEWORD = /\b(monat\w*|jahr\w*|woche\w*|tag\w*|nach\b)/i
-export function toLinePack(plan, sentences, { iconOf = () => null, palette = {} } = {}) {
+export function toLinePack(plan, sentences, { iconOf = () => null, palette = {}, dur = Infinity } = {}) {
   const words = sentences.flatMap((x) => x.words)
   const bare = (w) => String(w).replace(/[^\p{L}\p{N}]/gu, '')
   const inWin = (x, pad = 0.4) => words.filter((w) => w.s >= x.start - pad && w.s <= x.end + 0.2)
   const nouns = (ws) => ws.filter((w, k) => iconOf(w.w) || (k > 0 && /^\p{Lu}/u.test(bare(w.w)) && bare(w.w).length >= 4)).filter((w, i, a) => a.findIndex((v) => bare(v.w) === bare(w.w)) === i)
   const rel = (x, w) => Math.round(Math.max(0.15, w.s - x.start) * 100) / 100
-  const kinetic = (x) => { const ws = inWin(x, 0.2).slice(0, 8); return { comp: 'jkinetic', vars: { phrases: [[ws.map((w) => w.w).join(' '), 0.02]], words: ws.map((w, k) => [w.w, rel(x, w) - 0.1 + k * 0.001, 0]) } } }
+  // the clause said at the window, on its spoken words: the scene moves onto it (kineticFromWindow), or is left out
+  const maxEndOf = (x) => { const nx = plan.find((y) => y.start > x.start); return nx ? nx.start - 0.3 : Math.min(dur - 0.6, x.end + 1.5) }
+  const kinetic = (x) => {
+    const k = kineticFromWindow(words, x, { minStart: Math.max(0, x.start - 0.4), maxEnd: maxEndOf(x) })
+    return k ? { comp: 'jkinetic', start: k.start, end: k.end, vars: { phrases: [[k.text, 0.02]], words: k.words } } : null
+  }
   const out = plan.map((x) => {
     const ws = inWin(x)
     const text = ws.map((w) => w.w).join(' ')
     const ns = nouns(ws)
     let y
     if (x.comp === 'jgraph') y = TIMEWORD.test(text)
-      ? { comp: 'lcurve', vars: { points: (x.vars.steps ?? [0.4, 0.9, 1.4]).slice(0, 3).map((t, i) => [['Start', 'dann', 'heute'][i], t]), value: x.vars.value, suffix: x.vars.suffix ?? '', word: String(x.vars.small ?? '').split(' ').slice(-2).join(' ') || 'Umsatz' } }
+      ? { comp: 'lcurve', vars: { points: [['', 0.3], ['', 0.62]], value: x.vars.value, suffix: x.vars.suffix ?? '', label: '', word: String(x.vars.small ?? '').split(' ').slice(-2).join(' ') } }
       : { comp: 'lcounter', vars: { value: x.vars.value, suffix: x.vars.suffix ?? '', label: String(x.vars.small ?? '').split(' ').slice(-3).join(' '), word: '', landAt: Math.max(1, (x.vars.steps ?? [1]).at(-1) + 0.2) } }
     else if (x.comp === 'chapters' || (x.comp === 'jcircles' && x.vars.tone === 'grey')) y = { comp: 'lgears', vars: { items: (x.vars.items ?? []).slice(0, 3).map((it, i) => [it[0], 0.15 + i * 0.35]), title: '' } }
     else if (x.comp === 'jcircles' || x.comp === 'jslider') {
@@ -1015,8 +1138,11 @@ export function toLinePack(plan, sentences, { iconOf = () => null, palette = {} 
       else if (ns.length >= 3) y = { comp: 'lorbit', vars: { center: 'Du', items: its(5), highlight: Math.min(4, ns.length - 1), label: '', title: '' } }
       else y = kinetic(x)
     }
-    return { ...x, comp: y.comp, end: Math.max(x.end, x.start + (y.comp === 'jkinetic' ? 2.4 : 3.2)), vars: y.vars }
-  })
+    if (!y) return null
+    // a kinetic scene keeps the times of its spoken words (it never runs into the next window: kineticTiming)
+    if (y.comp === 'jkinetic') return { ...x, comp: y.comp, start: y.start, end: y.end, vars: y.vars }
+    return { ...x, comp: y.comp, end: Math.max(x.end, x.start + 3.2), vars: y.vars }
+  }).filter(Boolean)
   // longer scenes never run into the next one
   out.forEach((x, i) => { const nx = out[i + 1]; if (nx) x.end = Math.min(x.end, nx.start - 0.3) })
   // never more than two of a kind, three kinetic; a scene over the limit becomes another kind that fits, or is left out
@@ -1027,12 +1153,22 @@ export function toLinePack(plan, sentences, { iconOf = () => null, palette = {} 
     const cap = (c) => (count[c] ?? 0) >= (c === 'jkinetic' ? 3 : 2)
     if (cap(y.comp)) {
       const ns = nouns(inWin(x))
-      const alt = [ns.length >= 3 && !cap('lorbit') && { comp: 'lorbit', vars: { center: 'Du', items: ns.slice(0, 5).map((w) => [bare(w.w), rel(x, w)]), highlight: Math.min(4, ns.length - 1), label: '', title: '' } }, ns.length >= 2 && !cap('lgears') && { comp: 'lgears', vars: { items: ns.slice(0, 3).map((w) => [bare(w.w), rel(x, w)]), title: '' } }, !cap('jkinetic') && kinetic(x)].find(Boolean)
+      const alt = [ns.length >= 3 && !cap('lorbit') && { comp: 'lorbit', vars: { center: 'Du', items: ns.slice(0, 5).map((w) => [bare(w.w), rel(x, w)]), highlight: Math.min(4, ns.length - 1), label: '', title: '' } }, ns.length >= 2 && !cap('lgears') && { comp: 'lgears', vars: { items: ns.slice(0, 3).map((w) => [bare(w.w), rel(x, w)]), title: '' } }, !cap('jkinetic') && kinetic({ ...x, end: x.start + 3.2 })].find(Boolean)
       if (!alt) continue
       y = { ...x, ...alt }
     }
     count[y.comp] = (count[y.comp] ?? 0) + 1
     kept.push(y)
   }
-  return kept.map((y, i) => ({ ...y, family: 'full', vars: { ...y.vars, ...palette, cam: i % 4 } }))
+  return kept.map((y, i) => ({ ...y, family: 'full', vars: { ...blankTexts(y.comp, y.vars), ...palette, cam: i % 4 } }))
+}
+
+/** Text variables of the line scenes whose composition has a made-up default ("Nach 6 Monaten", "Dein System", "Mythen"). */
+export const LINE_TEXTS = { lcounter: ['label', 'word'], lstamp: ['title', 'word'], lgears: ['label', 'title'], lorbit: ['label', 'title'], lbars: ['title'], lcurve: ['label', 'word'] }
+
+/** Every text variable a plan does not fill is set empty: a scene shows only spoken words or plan fields, never a default. */
+export function blankTexts(comp, vars = {}) {
+  const out = { ...vars }
+  for (const k of LINE_TEXTS[comp] ?? []) if (out[k] == null) out[k] = ''
+  return out
 }

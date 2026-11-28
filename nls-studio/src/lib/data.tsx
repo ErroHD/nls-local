@@ -26,7 +26,7 @@ type Data = {
   saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void>
   setCustomerStatus(email: string, status: Customer["status"]): Promise<void>
   /** False when the database refused it (limit, queue full); the reason is already shown as a toast. */
-  createJob(format: JobFormat, title: string, orientation?: Orientation): Promise<boolean>
+  createJob(format: JobFormat, title: string, orientation?: Orientation, topic?: string): Promise<boolean>
   deleteJob(job: VideoJob): Promise<void>
   schedule: VideoSchedule
   saveSchedule(s: Omit<VideoSchedule, "last_run">): Promise<void>
@@ -161,8 +161,8 @@ export function DataProvider({ email, children }: { email: string; children: Rea
       setCustomers((prev) => prev.map((c) => (c.email === mail ? { ...c, status } : c)))
       await write(() => s.setCustomerStatus(mail, status), status === "aktiv" ? "Zugang aktiv" : "Zugang gesperrt")
     },
-    async createJob(format, title, orientation) {
-      const job = await write(() => s.createJob(format, title, orientation))
+    async createJob(format, title, orientation, topic) {
+      const job = await write(() => s.createJob(format, title, orientation, topic))
       if (job) setJobs((prev) => [job, ...prev])
       void refreshDay()
       return Boolean(job)

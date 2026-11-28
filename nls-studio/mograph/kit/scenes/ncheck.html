@@ -14,7 +14,7 @@
       const k = NK("ncheck", { dur: 3.2, min: 2, ly: [62, 56] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, DIM, BG, BG2, INK60, INK40, INK25 } = k;
       let items = (Array.isArray(k.V.items) ? k.V.items : []).filter((x) => Array.isArray(x) && String(x[0] ?? "").trim()).slice(0, 4).map((x) => [String(x[0]).trim(), x[1], x[2] == null ? 1 : Number(x[2]) ? 1 : 0]);
-      if (items.length < 2) items = [["Startkapital", 0.6, 0], ["eigenes Produkt", 1.2, 0], ["dein Handy", 1.9, 1]];
+      while (items.length < 2) items.push(["", 0.6 + items.length * 0.6, 0]); // the plan's rows only, never invented ones
       const n = items.length, title = k.str("title", ""), label = k.str("label", ""), word = k.str("word", "");
       const T = k.times(items, 0.6, 0.55);
       const SW = (LAND ? 94 : 74) * U, rowH = (LAND ? 12 : 13.5) * U, head = title ? (LAND ? 10 : 11.5) * U : 6 * U, SH = head + n * rowH + 2.5 * U;

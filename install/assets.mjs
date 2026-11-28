@@ -8,12 +8,17 @@
 //   node install/assets.mjs --status     nur anzeigen, was fehlt
 //   node install/assets.mjs --from DIR   aus einem lokalen Ordner (manifest.json + Teile), ohne GitHub
 //
-// Lädt anonym über HTTPS aus dem öffentlichen Release (keine Anmeldung, keine Zugangsdaten). NLS_ASSETS_URL überschreibt die Quelle.
+// Lädt anonym über HTTPS (keine Anmeldung, keine Zugangsdaten) aus dem öffentlichen GitHub-Release und den Spiegeln aus
+// nls-kit.json ("mirrors", z. B. Hugging Face; gleiche Dateien). Am PC zuerst GitHub, in der Claude-Cloud zuerst der
+// Spiegel (dort sperrt der GitHub-Proxy Releases ohne Repo). Weiterleitungen (CDN) und Fortsetzen per Range gehen über
+// curl; jede Datei wird per SHA-256 geprüft. NLS_ASSETS_URL ersetzt alle Quellen.
+// Lädt mit curl (beachtet HTTPS_PROXY, wie in der Claude-Cloud nötig), ohne curl mit Node-fetch.
 import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { extractTar } from './lib/tar.mjs'
-import { fail, fmtBytes, isCloud, nlsAssets, ok, readKit, say, sha256File, targetFor, warn } from './lib/common.mjs'
+import { assetSources, fail, fmtBytes, isCloud, nlsAssets, ok, readKit, say, sha256File, targetFor, warn } from './lib/common.mjs'
+import { curlDownload } from './lib/net.mjs'
 
 const args = process.argv.slice(2)
 const flag = (f) => args.includes(f)
@@ -37,34 +42,60 @@ function loadState() {
 }
 const saveState = (s) => writeFileSync(STATE_FILE, JSON.stringify(s, null, 2))
 
-const BASE = (process.env.NLS_ASSETS_URL || `https://github.com/${kit.templateRepo}/releases/download/${tag}`).replace(/\/$/, '')
+const SOURCES = assetSources(kit, process.env, isCloud())
+let BASE = SOURCES[0]
+
+const sessionBlock = (msg) => /not enabled for this session/i.test(msg)
 
 function explainNetError(e, url) {
   const msg = String(e.message || e)
   if (/\b403\b|not enabled for this session/i.test(msg)) {
+    const mirrors = SOURCES.length > 1
     fail(
-      `Der Download wurde blockiert (${msg.trim()}).
+      `Der Download wurde blockiert (${msg.trim().slice(0, 200)}).
 ` +
-        `  Claude-Cloud: in der Repo-Auswahl der Sitzung zusätzlich "${kit.templateRepo}" hinzufügen, neue Sitzung starten.
+        (sessionBlock(msg) || isCloud()
+          ? `  Claude-Cloud: Sitzungen ohne Repo dürfen keine GitHub-Releases laden (Einschränkung von Anthropic, nicht von NLS).
 ` +
-        `  Codex/andere Cloud: Internetzugang der Umgebung erlauben (github.com, *.githubusercontent.com).`,
+            (mirrors
+              ? `  Die Spiegel wurden auch versucht. Netzwerk der Umgebung auf "Full" stellen (oder ihre Domains erlauben), dann nochmal.
+`
+              : `  Diese Version hat noch keinen Spiegel für das Material: bitte beim Verkäufer melden (Version aus nls-kit.json nennen).
+`) +
+            `  Mit eigenem Repo in der Sitzung: "${kit.templateRepo}" zusätzlich in der Repo-Auswahl hinzufügen, neue Sitzung.
+`
+          : `  Internetzugang der Umgebung erlauben (github.com, *.githubusercontent.com${mirrors ? ' und die Spiegel' : ''}).
+`),
     )
   }
   if (/\b404\b/.test(msg)) fail(`Das Materialpaket wurde nicht gefunden: ${url}
-  (Release "${tag}" fehlt im Repo ${kit.templateRepo}: bitte beim Verkäufer melden.)`)
+  (Release "${tag}" fehlt: bitte beim Verkäufer melden.)`)
   fail(`Download fehlgeschlagen: ${msg.trim()}
   Internet prüfen und den Befehl nochmal starten (fertige Teile bleiben).`)
 }
 
-/**
- * Plain HTTPS download from the public release (no login). Resumes a .partial file with a Range request;
- * GitHub redirects to release-assets.githubusercontent.com, which supports ranges.
- */
+/** Plain HTTPS download; resumes a .partial file with a Range request. onBytes(n) gets the bytes added. */
 async function fetchTo(url, dest, onBytes = () => {}) {
+  let seen = existsSync(dest) ? statSync(dest).size : 0
+  try {
+    await curlDownload(url, dest, {
+      resume: seen > 0,
+      onBytes: (size) => {
+        if (size > seen) onBytes(size - seen)
+        seen = Math.max(seen, size)
+      },
+    })
+    const size = existsSync(dest) ? statSync(dest).size : 0
+    if (size > seen) onBytes(size - seen)
+    return
+  } catch (e) {
+    if (!/curl nicht startbar/.test(String(e.message))) throw e
+  }
+  // no curl on this machine: Node fetch (no proxy support)
   let have = existsSync(dest) ? statSync(dest).size : 0
   const res = await fetch(url, { headers: have ? { Range: `bytes=${have}-` } : {}, redirect: 'follow' })
   if (res.status === 416) return
-  if (!res.ok) throw new Error(`HTTP ${res.status} für ${url}`)
+  if (!res.ok) throw new Error(`HTTP ${res.status} für ${url}: ${(await res.text().catch(() => '')).slice(0, 200)}`)
   if (have && res.status !== 206) have = 0 // server ignored the range: start over
   const out = createWriteStream(dest, { flags: have ? 'a' : 'w' })
   onBytes(have)
@@ -86,13 +117,21 @@ async function loadManifest() {
     return JSON.parse(readFileSync(m, 'utf8'))
   }
   const dest = path.join(DL, 'manifest.json')
-  rmSync(dest, { force: true })
-  try {
-    await fetchTo(`${BASE}/manifest.json`, dest)
-  } catch (e) {
-    explainNetError(e, `${BASE}/manifest.json`)
+  let lastErr = null
+  for (const src of SOURCES) {
+    rmSync(dest, { force: true })
+    try {
+      await fetchTo(`${src}/manifest.json`, dest)
+      const m = JSON.parse(readFileSync(dest, 'utf8'))
+      if (src !== BASE) warn(`Quelle: ${src}`)
+      BASE = src
+      return m
+    } catch (e) {
+      lastErr = e
+      if (SOURCES.length > 1) warn(`${src}: ${String(e.message).split('\n')[0].slice(0, 160)}`)
+    }
   }
-  return JSON.parse(readFileSync(dest, 'utf8'))
+  explainNetError(lastErr, `${SOURCES[SOURCES.length - 1]}/manifest.json`)
 }
 
 const wanted = (part) => !part.platform || part.platform === PLATFORM
@@ -115,7 +154,7 @@ async function downloadPart(part) {
     rmSync(dest)
   }
   const tmp = `${dest}.partial`
-  const url = `${BASE}/${part.file}`
+  let url = `${BASE}/${part.file}`
   for (let attempt = 1; attempt <= 5; attempt++) {
     let got = 0
     let last = 0
@@ -138,7 +177,15 @@ async function downloadPart(part) {
       return dest
     } catch (e) {
       process.stdout.write('\n')
-      if (/HTTP (403|404)/.test(String(e.message))) explainNetError(e, url)
+      if (/HTTP (403|404)/.test(String(e.message))) {
+        // this source refuses the part: the next mirror may have it
+        const next = SOURCES[SOURCES.indexOf(BASE) + 1]
+        if (!next) explainNetError(e, url)
+        warn(`${BASE}: ${String(e.message).slice(0, 120)}; nehme ${next}`)
+        BASE = next
+        url = `${BASE}/${part.file}`
+        continue
+      }
       warn(`${part.file}: Versuch ${attempt}/5: ${e.message}`)
       await new Promise((r) => setTimeout(r, 3000 * attempt))
     }

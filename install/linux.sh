@@ -101,6 +101,19 @@ pick_python() {
 
 # ---------------------------------------------------------------- ffmpeg with the whisper filter
 ffmpeg_ok() { have ffmpeg && have ffprobe && ffmpeg -hide_banner -filters 2>/dev/null | grep -qw whisper && ffmpeg -hide_banner -filters 2>/dev/null | grep -qw zscale && ffmpeg -hide_banner -filters 2>/dev/null | grep -qw ass; }
+# one real whisper run (2 s test tone) with the pack's model: catches a binary built for other CPU features
+# (SIGILL) before the first Just Cut does. Skipped while the model is not downloaded yet.
+whisper_smoke() {
+  local m; m="$(node "$REPO/install/lib/paths.mjs" assets 2>/dev/null)/models/ggml-large-v3-turbo-q5_0.bin"
+  [ -f "$m" ] || return 0
+  local w; w="$(mktemp -d)"
+  (cd "$w" && timeout 300 ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=2" \
+    -af "whisper=model=$m:language=de:queue=3:format=json:destination=out.jsonl" -f null - >/dev/null 2>"$w/err")
+  local rc=$?
+  [ $rc -ne 0 ] && c_info "whisper-Test: Code $rc $(tail -2 "$w/err" 2>/dev/null)"
+  rm -rf "$w"
+  return $rc
+}
 ffmpeg_step() {
   step "ffmpeg (mit whisper, zscale, libass)"
   if ffmpeg_ok; then c_ok "$(ffmpeg -version | head -1 | cut -c1-60)"; return 0; fi
@@ -113,6 +126,21 @@ ffmpeg_step() {
     hash -r
     if ffmpeg_ok; then c_ok "ffmpeg aus dem Materialpaket verlinkt ($dest)"; return 0; fi
     c_miss "ffmpeg aus dem Paket läuft hier nicht (anderes Linux?)"
+  fi
+  # fertige Programme (Docker-Image jrottenberg/ffmpeg 8.0.3, feste SHA-256), ca. 1 Minute statt 15-25 Minuten Bauen
+  if [ "$INSTALL" -eq 1 ] && [ "${NLS_PREBUILT_FFMPEG:-1}" = 1 ]; then
+    c_info "lade fertiges ffmpeg mit Spracherkennung (ca. 85 MB, ohne Kompilieren) ..."
+    local bindir=/usr/local/bin
+    [ "$SUDO" = "__none__" ] && bindir="$HOME/.local/bin"
+    if [ -n "$SUDO" ] && [ "$SUDO" != "__none__" ]; then
+      $SUDO env NLS_HOME="$NLS_HOME" bash "$REPO/install/ffmpeg-prebuilt.sh" --dest "$NLS_HOME/ffmpeg" --bin "$bindir"
+    else
+      bash "$REPO/install/ffmpeg-prebuilt.sh" --dest "$NLS_HOME/ffmpeg" --bin "$bindir"
+    fi
+    hash -r
+    if ffmpeg_ok && whisper_smoke; then c_ok "ffmpeg fertig geladen ($bindir/ffmpeg)"; return 0; fi
+    c_miss "fertiges ffmpeg läuft hier nicht, baue es selbst"
+    $SUDO rm -f "$bindir/ffmpeg" "$bindir/ffprobe" 2>/dev/null; hash -r
   fi
   if [ "$INSTALL" -eq 1 ] && [ "${NLS_BUILD_FFMPEG:-1}" = 1 ]; then
     c_info "baue ffmpeg mit Spracherkennung aus dem Quellcode (einmalig ca. 15-25 Minuten) ..."
@@ -205,7 +233,7 @@ if [ $rc -eq 0 ] && [ ${#MISSING[@]} -eq 0 ]; then
       c_ok "Starter \"NLS Studio\" angelegt"
     fi
   fi
-  printf '\n\033[32mFertig.\033[0m Starten: node install/nls.mjs start --open   (Seite: http://127.0.0.1:5190)\n'
+  printf '\n\033[32mFertig.\033[0m Starten: node install/nls.mjs start --open   (die Adresse zeigt der Start an, normalerweise http://127.0.0.1:5190)\n'
   exit 0
 fi
 [ ${#MISSING[@]} -gt 0 ] && printf '\nNoch offen: %s\n' "${MISSING[*]}"

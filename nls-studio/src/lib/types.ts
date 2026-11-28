@@ -112,6 +112,8 @@ export type VideoJob = {
   owner_email: string
   format: JobFormat
   title: string
+  /** NLS Local: the title/topic typed on the order page (context for the plan; empty when none). */
+  topic?: string
   status: JobStatus
   progress: number
   message: string
@@ -122,7 +124,7 @@ export type VideoJob = {
   started_at?: string | null
   finished_at: string | null
   /** NLS Local, Claude in the loop: the worker waits for a plan file written by Claude Code. */
-  plan?: { state: "wartet" | "fertig" | "regeln"; dump: string; plan: string; until?: string }
+  plan?: { state: "wartet" | "fertig" | "regeln"; dump: string; plan: string; until?: string; since?: string; waited_s?: number }
 }
 export type VideoSchedule = { active: boolean; per_day: number; formats: JobFormat[]; run_hour: number; last_run: string | null; orientation?: Orientation }
 export const DEFAULT_SCHEDULE: VideoSchedule = { active: false, per_day: 3, formats: ["storytelling", "justcut"], run_hour: 20, last_run: null }

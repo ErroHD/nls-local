@@ -128,4 +128,26 @@ export async function ownRepo() {
   return repo
 }
 
+/**
+ * Where the asset pack comes from: NLS_ASSETS_URL alone, else the public GitHub release and the mirrors in nls-kit.json.
+ * A mirror is a folder URL holding manifest.json and the parts; "{version}" / "{tag}" in it are filled in (without a
+ * placeholder "/<tag>" is appended). Claude cloud sessions without a repository get 403 for every GitHub release
+ * (Anthropic's GitHub proxy), so in the cloud the mirrors come first; on PCs GitHub comes first.
+ */
+export function assetSources(kit, env = process.env, cloud = false) {
+  if (env.NLS_ASSETS_URL) return [env.NLS_ASSETS_URL.replace(/\/$/, '')]
+  const gh = `https://github.com/${kit.templateRepo}/releases/download/${kit.assets.tag}`
+  const mirrors = (kit.mirrors ?? []).map((m) => {
+    const s = String(m).replace(/\/$/, '')
+    return /\{(version|tag)\}/.test(s) ? s.replaceAll('{version}', kit.assets.version).replaceAll('{tag}', kit.assets.tag) : `${s}/${kit.assets.tag}`
+  })
+  return cloud ? [...mirrors, gh] : [gh, ...mirrors]
+}
+
+/** owner/name of the git remote "origin" in the program folder, or null (no git, no remote, ZIP/raw install). */
+export async function originRepo(cwd = ROOT) {
+  const r = await run('git', ['-C', cwd, 'remote', 'get-url', 'origin'])
+  return r.code === 0 ? repoFromUrl(r.stdout) : null
+}
+
 export const isCloud = () => Boolean(process.env.CLAUDE_CODE_REMOTE) || existsSync('/.nls-cloud')

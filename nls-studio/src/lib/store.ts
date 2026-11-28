@@ -35,7 +35,8 @@ export interface Store {
   customers(): Promise<Customer[]>
   setCustomerStatus(email: string, status: Customer["status"]): Promise<void>
   jobs(): Promise<VideoJob[]>
-  createJob(format: JobFormat, title: string, orientation?: Orientation): Promise<VideoJob>
+  /** `topic`: NLS Local only, the title/topic the customer typed (the team stores ignore it). */
+  createJob(format: JobFormat, title: string, orientation?: Orientation, topic?: string): Promise<VideoJob>
   deleteJob(job: VideoJob): Promise<void>
   videoUrl(path: string, download: boolean): Promise<string>
   /** Signed view links for many files in one request; a missing file maps to "". */
@@ -456,7 +457,7 @@ function localStore(): Store {
     },
     setCustomerStatus: none,
     jobs: () => localCall<VideoJob[]>("/api/local/jobs"),
-    createJob: (format, title, orientation = "portrait") => localCall<VideoJob>("/api/local/jobs", { method: "POST", body: JSON.stringify({ format, title, orientation }) }),
+    createJob: (format, title, orientation = "portrait", topic = "") => localCall<VideoJob>("/api/local/jobs", { method: "POST", body: JSON.stringify({ format, title, orientation, topic }) }),
     async deleteJob(job) {
       await localCall(`/api/local/jobs/${encodeURIComponent(job.id)}`, { method: "DELETE" })
     },

@@ -44,3 +44,30 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
   Typ**; Typen des letzten Videos kommen zuletzt (`history.json`, `mgComps`); Auswahl per Job-Seed
   (`worker/lib/scenemix.mjs`). Gleichung, Route, Provision und Benachrichtigungen nur mit Regie (Claude-Plan).
 - Alle folgen dem Theme des Videos (Farben, Schriftpaar, Strich, Glow). Abschalten: `MG_MIX=off`.
+
+## Motion Graphics: mehrere DESIGNS pro Grafik-Art (Kunde, 2026-11-28)
+
+> „die Motion Graphics sehen ja immer noch gleich aus“ — immer derselbe Tacho, derselbe ovale NEIN-Stempel, dieselben
+> Zahnräder.
+
+- Jede Grafik-Art, die der Planer nutzt, hat mehrere **Designs** mit demselben Inhalt (dieselben Variablen):
+  - Zahl (`lcounter`): Tacho, Zählwerk (`dnodo`), Zahl mit Balken (`dnslab`), Säulen (`dnbars`), Ticket (`dnreceipt`),
+    Goldzahl mit Bokeh (`dngold`);
+  - Absage (`lstamp`): Stempel, großes X (`dxslash`), Zerbröseln (`dxcrumble`), NEIN-Stapel (`dxkinetic`), Schalter aus
+    (`dxtoggle`);
+  - Schritte (`lgears`): Zahnräder, Zeitleiste (`dstimeline`), Karten (`dscards`), große Liste (`dsbiglist`);
+  - Wachstum (`lcurve`): Kurve, Treppe (`dgstairs`), Pfeil (`dgrocket`), Balkenrennen (`dgrace`);
+  - Vergleich (`lbars`): Balken, geteilt (`dcsplit`), Waage (`dcscale`), Versus-Karten (`dccards`);
+  - Aufruf (`kommentar`): Kommentar, DM (`dkdm`), großes Wort mit Hand (`dkpoint`), Tastatur (`dkkeys`);
+  - Aussage (`jkinetic`): Kinetik, Geisterwort (`dtblur`), Wortstapel (`dtstack`), Marker (`dtmarker`).
+- **Pro Video ein Design pro Art**, im ganzen Video gleich; per Job-Seed; pro Art ein anderes Design als in den letzten
+  Videos (so weit zurück, wie die Art Designs übrig hat, höchstens 3) und nie dieselbe Kombination wie eins der letzten 5
+  (`history.json`, `mgDesigns`). Läuft nach dem Szenen-Mix: was Line-Szene geblieben ist, wird das Design des Videos.
+- Alle Designs tragen das Theme (Palette, Bühne, Schriftpaar, Strich, Glow) und dieselbe Bewegungs-Qualität: Linien
+  zeichnen sich, Kamera ≤ 1,04, ab Bild 0 etwas zu sehen, Text mit echten Schrift-Maßen in 10–90 % der Breite, Kontrast
+  ≥ 4,5:1, füllen das Hochformat (Inhalt ~70–80 % der Breite). Geprüft für jedes Design × jedes Schriftpaar in
+  `worker/lib/mgdesign.test.mjs`. Ein Ticket heißt nie „Beleg“ (nichts, was wie ein gefälschter Nachweis aussieht).
+- Übersicht: `local/mg-variants-sheet.jpg` (`node local/tools/variants-sheet.mjs`), Film: `local/mg-variants-reel.mp4`.
+- Abschalten (immer die Grundszene): `MG_DESIGN=off`.
+- Code: `worker/lib/mgdesign.mjs` (Tabelle, Auswahl, Tausch), Szenen `mograph/compositions/d*.html` mit dem gemeinsamen
+  Bausatz `mograph/dkit/dkit.js` (beim Rendern eingesetzt, `sceneSource`).

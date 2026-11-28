@@ -26,7 +26,7 @@
       const k = NK("nchat", { dur: 3, min: 2, ly: [50, 58] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, INK60, INK40, INK25 } = k;
       let msgs = (Array.isArray(k.V.messages) ? k.V.messages : []).filter((x) => Array.isArray(x) && String(x[0] ?? "").trim()).slice(0, 3).map((x, i) => [String(x[0]).trim(), x[1], x[2] === "out" || x[2] === "in" ? x[2] : i % 2 ? "out" : "in"]);
-      if (!msgs.length) msgs = [["Wie machst du das?", 0.7, "in"], ["Schreib mir SKILL", 1.6, "out"]];
+      if (!msgs.length) msgs = [["", 0.7, "in"], ["", 1.6, "out"]];
       const name = k.str("name", ""), label = k.str("label", ""), word = k.str("word", "");
       const T = k.times(msgs, 0.7, 0.8);
       const PW = (LAND ? 52 : 66) * U, PH = (LAND ? 78 : 72) * U, cx = (LAND ? 0.69 : 0.5) * W, cy = (LAND ? 0.5 : 0.575) * H, x0 = cx - PW / 2, y0 = cy - PH / 2, r = 6 * U;

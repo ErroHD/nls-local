@@ -40,7 +40,7 @@ afterAll(() => {
 
 describe('api', () => {
   it('answers /api/health', async () => {
-    expect(await (await fetch(`${base}/api/health`)).json()).toEqual({ ok: true })
+    expect(await (await fetch(`${base}/api/health`)).json()).toEqual({ ok: true, app: 'tiktok-studio', ident: process.env.STUDIO_IDENT ?? '', root: ctx.dirs.root })
   })
 
   it('creates, edits and reads a project; server-owned fields stay put', async () => {

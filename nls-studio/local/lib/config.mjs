@@ -130,10 +130,12 @@ export function studioLibrary(L) {
   }
 }
 
-export function studioEnv(L) {
+/** The Studio's environment; `port` is the one the server picked (lib/ports.mjs), `ident` names this server's Studio. */
+export function studioEnv(L, { port = L.studioPort, ident = '' } = {}) {
   return {
     ...cleanEnv(),
-    STUDIO_PORT: String(L.studioPort),
+    STUDIO_PORT: String(port),
+    STUDIO_IDENT: ident,
     STUDIO_ROOT: L.studioRoot,
     STUDIO_LOCAL_LIBRARY: JSON.stringify(studioLibrary(L)),
     STUDIO_MODELS_DIR: L.a.models,
@@ -144,7 +146,8 @@ export function studioEnv(L) {
   }
 }
 
-export function workerEnv(L, settings, python) {
+/** `studioPort` / `studioIdent`: the Studio this server started; the worker uses no other (lib/studio.mjs healthy). */
+export function workerEnv(L, settings, python, { studioPort = L.studioPort, studioIdent = '' } = {}) {
   const e = {
     ...cleanEnv(),
     NLS_LOCAL: '1',
@@ -156,7 +159,8 @@ export function workerEnv(L, settings, python) {
     WORKER_HISTORY_FILE: L.history,
     WORKER_LOG_DIR: L.logs,
     WORKER_CACHE_DIR: L.workerCache,
-    STUDIO_URL: `http://127.0.0.1:${L.studioPort}`,
+    STUDIO_URL: `http://127.0.0.1:${studioPort}`,
+    STUDIO_IDENT: studioIdent,
     STUDIO_DIR: TIKTOK_STUDIO,
     STUDIO_ROOT: L.studioRoot,
     STUDIO_EXTERNAL: '1', // the local server runs the Studio

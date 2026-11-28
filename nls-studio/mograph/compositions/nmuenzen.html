@@ -236,7 +236,7 @@
       // lands on the spoken amount in the accent with a ray burst. Sparkles keep twinkling over the tallest stack.
       const k = NK("nmuenzen", { dur: 2.4, min: 1.6, ly: [66, 58] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, BG2, INK60, INK40, INK25 } = k;
-      const value = Math.max(0, k.num("value", 10000)), suffix = k.str("suffix", "€"), label = k.str("label", ""), word = k.str("word", ""), sub = k.str("sub", "");
+      const value = Math.max(0, k.num("value", 10000)), suffix = k.str("suffix", ""), label = k.str("label", ""), word = k.str("word", ""), sub = k.str("sub", "");
       const dec = Math.min(2, (String(k.V.value ?? "").split(".")[1] || "").length);
       const m = Math.max(3, Math.min(6, Math.round(k.num("stacks", 5)))), land = Math.max(0.9, Math.min(DUR - 0.55, k.num("landAt", Math.min(1.5, DUR * 0.58))));
       const u = U * (LAND ? 1.42 : 1.45), rx = 4.4 * u, ry = 1.25 * u, ct = 1.75 * u, pitch = (LAND ? 12.5 : 11.2) * u;

@@ -154,7 +154,7 @@ if ($rc -eq 0 -and $Missing.Count -eq 0) {
       Ok "Desktop-Verknüpfung: $lnk"
     } catch { Write-Host "  HINWEIS Verknüpfung nicht angelegt ($($_.Exception.Message)); Start: `"$cmd`"" -ForegroundColor Yellow }
   }
-  Write-Host "`nFertig. Starten: Doppelklick auf 'NLS Studio' (Desktop) oder: node install\nls.mjs start --open   (Seite: http://127.0.0.1:5190)" -ForegroundColor Green
+  Write-Host "`nFertig. Starten: Doppelklick auf 'NLS Studio' (Desktop) oder: node install\nls.mjs start --open   (die Adresse zeigt der Start an, normalerweise http://127.0.0.1:5190)" -ForegroundColor Green
   exit 0
 }
 if ($Missing.Count -gt 0) { Write-Host "`nNoch offen: $($Missing -join ', ')" -ForegroundColor Yellow }

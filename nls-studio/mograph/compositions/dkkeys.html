@@ -1,0 +1,103 @@
+<template>
+  <style>
+    #dkkeys .key { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: "Inter", sans-serif; font-weight: 600; }
+  </style>
+  <div id="dkkeys" data-composition-id="dkkeys" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dkkeys-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // CALL / COMMENT as a keyboard (owner 2026-11-28: the same comment box in every video): a line-art German keyboard
+      // and an input field stand from frame 0; the word types in letter by letter, each key lighting accent as it is hit,
+      // the caret blinking behind the text; Enter is pressed on the key beat and the field flashes accent.
+      const K = DK("dkkeys", { min: 2 });
+      const { V, W, H, U, F, DUR, LAND, tl } = K;
+      const word = String(V.word ?? "").trim(), title = String(V.title ?? "").trim(); // only what the plan gives
+      const land = Math.min(DUR - 0.6, Math.max(1.3, DUR * 0.58));
+      K.dust(40, false);
+      const x0 = (LAND ? 0.2 : 0.12) * W, x1 = (LAND ? 0.8 : 0.88) * W, kw = x1 - x0;
+      // the field
+      const fy = (LAND ? 0.2 : 0.31) * H, fh = (LAND ? 16 : 17) * U;
+      const field = K.mk("div", "dk-a");
+      Object.assign(field.style, { left: x0 + "px", top: fy + "px", width: kw + "px", height: fh + "px", borderRadius: 2.4 * U + "px", background: K.BG2, border: (0.3 * U * K.SW).toFixed(1) + "px solid " + K.INK60 });
+      const typed = K.text(word, "dk-d", { size: LAND ? 10 : 12, max: (kw - 12 * U) / W, ax: 0, x: x0 + 4 * U, y: fy + fh / 2, color: K.INK });
+      const sp = word.split("");
+      typed.innerHTML = sp.map((c) => '<span class="dk-w" style="opacity:0">' + K.esc(c) + "</span>").join("");
+      const caret = K.mk("div", "dk-a");
+      Object.assign(caret.style, { width: Math.max(2, 0.5 * U) + "px", background: K.ACC, borderRadius: 0.25 * U + "px" });
+      const kick = title ? K.text(title, "dk-b dk-cap", { size: 3, max: 0.7, ax: 0, x: x0 + 0.4 * U, y: fy - 3 * U, ay: 1, color: K.LAB }) : null;
+      // the keyboard: German rows, keys as line art, their letters decorative
+      const ROWS = ["QWERTZUIOPÜ", "ASDFGHJKLÖÄ", "YXCVBNM"];
+      const ky = (LAND ? 0.52 : 0.5) * H, gap = 0.9 * U, kwid = (kw - 10 * gap) / 11, kh = kwid * (LAND ? 1 : 1.25);
+      // solid caps (a dark-mode keyboard on the dark stages, a toned one on paper): they carry frame 0 through the blur
+      const KEYF = K.mix(K.INK, K.BG2, K.LIGHT ? 0.4 : 0.3);
+      const keys = {};
+      const kbox = K.mk("div", "dk-l");
+      kbox.setAttribute("data-deco", "1");
+      const mkKey = (label, x, y, w, h) => {
+        const k = K.mk("div", "key", kbox, label);
+        Object.assign(k.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px", borderRadius: 0.9 * U + "px", border: (0.2 * U * K.SW).toFixed(1) + "px solid " + K.INK60, background: KEYF, color: K.INK, fontSize: Math.min(h, w) * 0.4 + "px" });
+        return k;
+      };
+      ROWS.forEach((row, r) => {
+        const off = r === 2 ? (kwid + gap) * 1.5 : 0;
+        row.split("").forEach((c, i) => (keys[c] = mkKey(c, x0 + off + i * (kwid + gap), ky + r * (kh + gap), kwid, kh)));
+      });
+      // shift, backspace, space and Enter (Enter: the big one at the right of row 3)
+      const r3 = ky + 2 * (kh + gap), r4 = ky + 3 * (kh + gap);
+      const shift = mkKey("", x0, r3, (kwid + gap) * 1.5 - gap, kh);
+      const enter = mkKey("", x0 + (kwid + gap) * 8.5, r3, x1 - (x0 + (kwid + gap) * 8.5), kh);
+      // icons as strokes in currentColor (no glyph fonts needed): shift arrow, return arrow
+      const icon = (k, d) => { const v = K.s("svg", { width: kh * 0.5, height: kh * 0.5, viewBox: "0 0 24 24" }, k); K.s("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 0.22, "stroke-linecap": "round", "stroke-linejoin": "round" }, v).setAttribute("stroke-width", "2.2"); };
+      icon(shift, "M12 4 L4 12 H8.5 V20 H15.5 V12 H20 Z");
+      icon(enter, "M19 5 V13 H6 M10 9 L6 13 L10 17");
+      const space = mkKey("", x0 + (kwid + gap) * 2.5, r4, (kwid + gap) * 6 - gap, kh);
+      const num = mkKey("123", x0, r4, (kwid + gap) * 2.5 - gap, kh);
+      num.style.fontSize = kh * 0.3 + "px";
+      const all = [...Object.values(keys), shift, enter, space, num];
+      // caret after the typed letters
+      let ends = [0];
+      K.after(() => {
+        const b = K.box(typed), l0 = typed.children[0] ? typed.children[0].offsetLeft : 0;
+        ends = [0, ...[...typed.children].map((e) => e.offsetLeft + e.offsetWidth - l0)];
+        Object.assign(caret.style, { top: b.y + b.h * 0.14 + "px", height: b.h * 0.72 + "px" });
+        caret.dkX0 = b.x + 0.4 * U;
+      });
+      const ty = { n: 0 };
+      const upd = () => {
+        const k = Math.min(sp.length, Math.floor(ty.n + 1e-6));
+        [...typed.children].forEach((e, i) => (e.style.opacity = i < k ? 1 : 0));
+        caret.style.left = (caret.dkX0 || x0) + ends[k] + (k ? 0.5 * U : 0) + "px";
+      };
+      K.after(upd);
+      tl.fromTo(ty, { n: 0 }, { n: 0, duration: 0.01, immediateRender: false, onUpdate: upd }, 0);
+      // frame 0: field and keyboard stand (out of blur), the keys settle row by row
+      tl.fromTo(field, { opacity: 0.8, scale: 1.03 }, { opacity: 1, scale: 1, duration: 8 * F, ease: "power3.out" }, 0);
+      tl.fromTo(all, { opacity: 1, y: 1.2 * U }, { opacity: 1, y: 0, duration: 7 * F, ease: "power3.out", stagger: { each: 0.25 * F, from: "start" } }, 0);
+      if (kick) K.blurIn(kick, 0, { from: 0.8, blur: 0.5 });
+      // the caret blinks until the typing starts and after Enter
+      const t0 = 0.12, step = Math.min(0.16, (land - 0.2 - t0) / Math.max(1, sp.length));
+      const blink = (a, b) => { for (let t = a; t < b - 4 * F; t += 16 * F) tl.fromTo(caret, { opacity: 1 }, { opacity: 0, duration: 1 * F, immediateRender: false }, t + 8 * F).fromTo(caret, { opacity: 0 }, { opacity: 1, duration: 1 * F, immediateRender: false }, t + 15 * F); };
+      blink(0, t0);
+      // typing: each letter's key lights (accent fill, pressed), the letter appears in the field
+      tl.fromTo(ty, { n: 0 }, { n: sp.length, duration: sp.length * step, ease: "steps(" + sp.length + ")", immediateRender: false, onUpdate: upd }, t0);
+      sp.forEach((c, i) => {
+        const k = keys[c.toUpperCase()] || (/\s/.test(c) ? space : null);
+        if (!k) return;
+        const at = t0 + (i + 1) * step - 1.5 * F;
+        tl.to(k, { backgroundColor: K.ACC, color: K.BG, borderColor: K.ACC, scale: 0.9, duration: 1.5 * F, ease: "power2.out" }, at);
+        tl.to(k, { backgroundColor: KEYF, color: K.INK, borderColor: K.INK60, scale: 1, duration: 6 * F, ease: "power2.out" }, at + 3 * F);
+      });
+      // Enter on the key beat: the key presses, the field flashes accent, the word turns accent and lifts
+      tl.to(enter, { backgroundColor: K.ACC, color: K.BG, borderColor: K.ACC, scale: 0.92, duration: 2 * F }, land - 2 * F);
+      tl.to(enter, { scale: 1, duration: 6 * F, ease: "back.out(3)" }, land);
+      tl.to(field, { borderColor: K.ACC, boxShadow: K.GLOW ? "0 0 " + 2.6 * U + "px " + K.mix(K.ACC, K.BG, 0.6) : "0 0 0 " + 0.5 * U + "px " + K.mix(K.ACC, K.BG, 0.35), duration: 3 * F }, land);
+      tl.to(typed, { color: K.ACCT, duration: 3 * F }, land);
+      K.punch(typed, land, 0.06);
+      blink(land + 0.1, DUR);
+      K.dust(4, true);
+      K.done({ key: land });
+    })();
+  </script>
+</template>

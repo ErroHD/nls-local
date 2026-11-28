@@ -1,0 +1,61 @@
+<template>
+  <style>
+    #dsbiglist .nm { -webkit-text-stroke: calc(var(--u) * 0.26 * var(--sw, 1)) var(--ink40); color: transparent; line-height: 0.9; }
+    #dsbiglist .nm.fill { -webkit-text-stroke: 0; color: var(--acc); }
+  </style>
+  <div id="dsbiglist" data-composition-id="dsbiglist" data-width="1080" data-height="1920">
+    <div class="dk-bp" id="dsbiglist-bp"></div>
+  </div>
+  <script>
+    (function () {
+      /*@dkit*/
+      // STEPS as a numbered list in big type (owner 2026-11-28: the same gears in every video): giant outline numerals
+      // stand at the left from the first frame, every step wipes in beside its numeral on its spoken time while the
+      // numeral fills with the accent from below; the newest line is full ink, the earlier ones step back.
+      const K = DK("dsbiglist", { min: 1.8 });
+      const { V, W, H, U, F, DUR, LAND, tl, root } = K;
+      root.style.setProperty("--sw", K.SW);
+      const raw = K.early(V.items, 1); // only the plan's steps, on screen in time
+      const items = raw.slice(0, 3).map((it, i) => { const q = Array.isArray(it) ? it : [it, 0.2 + i * 0.6]; return { text: String(q[0] ?? "").trim(), at: Number(q[1]) }; }).filter((x) => x.text);
+      items.forEach((x, i) => { x.at = Math.max(0.15 + i * 0.25, Math.min(DUR - 0.6, Number.isFinite(x.at) ? x.at : 0.2 + i * 0.6)); if (i && x.at < items[i - 1].at + 0.25) x.at = Math.min(DUR - 0.5, items[i - 1].at + 0.25); });
+      const n = Math.max(1, items.length);
+      const title = String(V.title ?? "").trim(), label = String(V.label ?? "").trim();
+      K.dust(40, false);
+      const x0 = 0.12 * W, y0 = (LAND ? 0.32 : 0.34) * H, y1 = (LAND ? 0.94 : 0.84) * H, rowH = (y1 - y0) / n;
+      const NS = Math.min(LAND ? 19 : 30, (rowH / U) * 0.92);
+      // head: label in caps, the title in the italic voice, left on the list's edge
+      const yT = (LAND ? 0.08 : 0.17) * H;
+      const lab = label ? K.text(label, "dk-b dk-cap", { size: 2.5, max: 0.7, x: x0, y: yT, ax: 0, ay: 0, color: K.LAB }) : null;
+      const tit = title ? K.text(title, "dk-i", { size: LAND ? 6.4 : 7.6, max: 0.76, lines: 2, x: x0, y: () => (lab ? K.box(lab).b + 0.8 * U : yT), ax: 0, ay: 0 }) : null;
+      const g = K.svg();
+      const rows = items.map((it, i) => {
+        const yc = y0 + rowH * (i + 0.5);
+        // the numeral twice: an outline (from frame 0) and an accent fill that rises inside it
+        const wrap = K.mk("div", "dk-l");
+        wrap.dataset.deco = "1";
+        const out = K.text(String(i + 1), "dk-d dk-num nm", { par: wrap, size: NS, max: 0.3, x: x0, y: yc, ax: 0, ay: 0.5 });
+        const fill = K.text(String(i + 1), "dk-d dk-num nm fill", { par: wrap, size: NS, max: 0.3, x: x0, y: yc, ax: 0, ay: 0.5 });
+        if (K.GLOW) fill.style.textShadow = K.glowText(K.ACC, 0.6);
+        const tx = () => x0 + Math.max(out.offsetWidth, NS * U * 0.5) + 4 * U;
+        const txt = K.text(it.text, "dk-d", { size: LAND ? 6.2 : 7.6, max: () => (0.88 * W - tx()) / W, lines: 2, x: tx, y: yc, ax: 0, ay: 0.5 });
+        // a hairline under the row, drawn when the row arrives
+        const rule = K.s("path", { fill: "none", stroke: K.INK25, "stroke-width": 0.2, "stroke-linecap": "round" }, g);
+        K.after(() => rule.setAttribute("d", "M" + x0 + " " + (yc + rowH * 0.46).toFixed(1) + " H" + (0.88 * W)));
+        const at = it.at;
+        K.blurIn(out, i * 2 * F, { from: 0.55, scale: 1.06, f: 6 });
+        tl.fromTo(fill, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 8 * F, ease: "power3.out", immediateRender: true }, at);
+        tl.fromTo(txt, { clipPath: "inset(-20% 100% -20% 0%)", x: -3 * U, opacity: 1 }, { clipPath: "inset(-20% 0% -20% 0%)", x: 0, duration: 9 * F, ease: "power3.out", immediateRender: true }, at + 1 * F);
+        tl.fromTo(txt, { filter: K.blur(0.5) }, { filter: "blur(0px)", duration: 6 * F, ease: "power2.out", immediateRender: false }, at + 1 * F);
+        K.punch(fill, at, 0.08);
+        K.draw(rule, at + 2 * F, 10, { ease: "power3.out" });
+        return { txt, fill, at };
+      });
+      // the newest leads: earlier lines go to the label colour, their accent fill steps back to a tint
+      rows.forEach((r, i) => { const nx = rows[i + 1]; if (nx) { tl.to(r.txt, { color: K.LAB, duration: 6 * F, ease: "power1.out" }, nx.at); tl.to(r.fill, { opacity: 0.35, duration: 6 * F }, nx.at); } });
+      if (lab) K.blurIn(lab, 0, { from: 0.9, blur: 0.6, f: 4 });
+      if (tit) K.blurIn(tit, 0, { from: 0.9, blur: 0.8, y: 1.4 * U, f: 6 });
+      K.dust(4, true);
+      K.done({ key: rows.length ? rows[rows.length - 1].at : 1 });
+    })();
+  </script>
+</template>

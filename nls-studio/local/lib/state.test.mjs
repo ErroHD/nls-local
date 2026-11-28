@@ -46,3 +46,34 @@ describe('NLS Local queue', () => {
     expect(createState(file).job(j.id).title).toBe('K')
   })
 })
+
+describe('NLS Local timings (the ETA)', () => {
+  it('keeps the render time per format and orientation, the wait for a plan apart, median of the last runs', () => {
+    let at = Date.UTC(2026, 10, 28, 16, 0, 0)
+    const s = createState(null, { now: () => new Date(at).toISOString() })
+    const run = (format, orientation, minutes, planS = 0) => {
+      const j = s.create({ format, title: 'x', orientation }, 'lokal')
+      s.claim('lokal')
+      if (planS) s.update(j.id, 'lokal', { plan: { state: 'fertig', dump: 'd', plan: 'p', waited_s: planS } })
+      at += minutes * 60_000
+      s.update(j.id, 'lokal', { status: 'fertig', progress: 100, finished_at: new Date(at).toISOString() })
+    }
+    run('justcut', 'portrait', 16, 40)
+    run('justcut', 'portrait', 12)
+    run('justcut', 'portrait', 30)
+    run('slideshow', 'landscape', 0.1)
+    const t = s.timings()
+    // 16 min minus 40 s of plan, 12, 30 -> median 15.33
+    expect(t['justcut:portrait']).toEqual({ minutes: 15.33, n: 3, planMinutes: 0.67 })
+    expect(t['slideshow:portrait']).toMatchObject({ minutes: 0.1, n: 1 })
+    for (let i = 0; i < 12; i++) run('viral', 'portrait', 2)
+    expect(s.timings()['viral:portrait'].n).toBe(9)
+  })
+
+  it('stores the topic of the order and keeps upright-only formats upright', () => {
+    const s = createState(null, { now: clock })
+    const j = s.create({ format: 'justcut', title: 'Hook', orientation: 'landscape', topic: '  Wie ich  angefangen habe ' }, 'lokal')
+    expect(j).toMatchObject({ topic: 'Wie ich angefangen habe', orientation: 'landscape' })
+    expect(s.create({ format: 'slideshow', title: 'x', orientation: 'landscape' }, 'lokal').orientation).toBe('portrait')
+  })
+})

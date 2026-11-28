@@ -23,7 +23,7 @@ type Settings = {
   python: string
 }
 type Check = { ok: boolean; items: { key: string; ok: boolean; level: "fehler" | "warnung" | "info"; text: string; hint?: string }[] }
-type Status = { worker: { running: boolean; lastSeen: string | null }; studio: { running: boolean }; waiting: number; plans: { id: string; dump: string; plan: string; until?: string }[]; fresh?: boolean }
+type Status = { worker: { running: boolean; lastSeen: string | null }; studio: { running: boolean }; waiting: number; running?: number; plans: { id: string; dump: string; plan: string; until?: string }[]; fresh?: boolean }
 
 export function LocalSettings() {
   const toast = useToast()
@@ -198,11 +198,12 @@ function StatusPanel() {
           <div className="flex flex-wrap gap-2">
             <Badge tone={st.worker.running && fresh ? "ok" : st.worker.running ? "warn" : "alert"}>Worker {st.worker.running ? (fresh ? "bereit" : "startet") : "aus"}</Badge>
             <Badge tone={st.studio.running ? "ok" : "alert"}>Studio {st.studio.running ? "läuft" : "aus"}</Badge>
-            <Badge tone="muted">{st.waiting} in der Warteschlange</Badge>
+            {/* the queue is what renders now plus what waits (it said "0" while a video rendered) */}
+            <Badge tone="muted">{(st.running ?? 0) > 0 ? `${st.running} in Arbeit, ${st.waiting} wartend` : `${st.waiting} in der Warteschlange`}</Badge>
           </div>
           {st.plans.map((p) => (
             <div key={p.id} className="flex flex-col gap-1.5 rounded-(--radius-card) bg-white/[0.025] p-3 ring-1 ring-line-100 ring-inset">
-              <p className="text-sm text-ink-000">Wartet auf Plan</p>
+              <p className="text-sm text-ink-000">Wartet auf Plan von Claude</p>
               <p className="text-micro text-pretty text-ink-300">
                 Sag Claude Code: „Schreib den Plan nach local/skills/plan-video.md für <span className="break-all text-ink-100">{p.dump}</span>“.
               </p>

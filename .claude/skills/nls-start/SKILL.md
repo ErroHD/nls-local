@@ -18,7 +18,8 @@ Folge `CLAUDE.md`, Abschnitte 1 bis 5. Kurzfassung:
    braucht es nicht.
 4. So lange wiederholen, bis der Installer mit 0 endet (`npm run local:check` grün). Warnungen (zum Beispiel HyperFrames
    oder fehlende eigene Takes) erklären, nicht verschweigen.
-5. `node install/nls.mjs start`. PC: Link **http://127.0.0.1:5190** geben und kurz die Seite erklären (Videos bestellen,
+5. `node install/nls.mjs start`. PC: die Adresse geben, die der Start nennt (normalerweise **http://127.0.0.1:5190**; er
+   prüft, dass dort wirklich dieses NLS Local antwortet), und kurz die Seite erklären (Videos bestellen,
    Material, Einstellungen). Cloud: erklären, dass du das System bedienst und die Videos per Link aufs Handy kommen.
 6. Erstes Testvideo vorschlagen, das ohne eigenes Material geht: `node install/nls.mjs neu slideshow`, danach
    `storytelling`. Mit `warten` verfolgen, Ergebnis zeigen (PC: Pfad in `~/NLS/Videos`, Cloud: `liefern`).

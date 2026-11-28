@@ -27,7 +27,7 @@ export type FormatInfo = {
 export const FORMAT_INFO: Record<JobFormat, FormatInfo> = {
   storytelling: { id: "storytelling", label: "Storytelling", text: "Voiceover über passende Clips, mit Untertiteln, Effekten und Sounds.", icon: Clapperboard, portraitOnly: false, zip: false, chips: ["Voiceover", "Hook in 2 s", "Schnitt alle 2,5 s"] },
   justcut: { id: "justcut", label: "Just Cut", text: "Sprecher-Take, Pausen raus, Untertitel und Grafiken drauf.", icon: Scissors, portraitOnly: false, zip: false, chips: ["Dein Take", "Pausen raus", "Untertitel drauf"] },
-  slideshow: { id: "slideshow", label: "Slideshow", text: "Viraler Text auf Fotos, als Bilder zum Posten.", icon: Images, portraitOnly: true, zip: true, chips: ["Textbank", "3 bis 9 Slides", "Fotos aus Drive"] },
+  slideshow: { id: "slideshow", label: "Slideshow", text: "Viraler Text auf Fotos: Bilder zum Hochladen in TikTok, kein Video.", icon: Images, portraitOnly: true, zip: true, chips: ["Textbank", "3 bis 9 Slides", "Fotos aus Drive"] },
   viral: { id: "viral", label: "Viral", text: "Ein Satz über schnelle Clips, Schnitt auf dem Drop des Sounds.", icon: Flame, portraitOnly: true, zip: false, chips: ["Schnitt auf dem Drop", "Ein Satz", "Eigene Clips"] },
   ki: { id: "ki", label: "KI-Story", text: "Eine Erzählerstimme erzählt deine Geschichte wie eine Doku, darunter Clips von dir, Wort für Wort untertitelt.", icon: AudioLines, portraitOnly: true, zip: false, chips: ["Erzählerstimme", "Doku-Clips", "Wort für Wort"] },
 }
@@ -35,3 +35,6 @@ export const FORMAT_INFO: Record<JobFormat, FormatInfo> = {
 /** Picker order. */
 export const FORMATS: FormatInfo[] = [FORMAT_INFO.storytelling, FORMAT_INFO.justcut, FORMAT_INFO.slideshow, FORMAT_INFO.viral, FORMAT_INFO.ki]
 export const formatLabel = (f: JobFormat) => FORMAT_INFO[f]?.label ?? f
+
+/** "1 Video", "3 Videos"; a slideshow is a set of images to post, not a video (customer test 2026-11-28). */
+export const unitText = (f: JobFormat, n: number) => (f === "slideshow" ? (n === 1 ? "1 Slideshow" : `${n} Slideshows`) : n === 1 ? "1 Video" : `${n} Videos`)

@@ -13,7 +13,7 @@
       const k = NK("nuhr", { dur: 2.2, min: 1.6, ly: [45, 42] });
       const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, INK60, INK40, INK25 } = k;
       const to = Math.max(0, k.num("to", k.num("value", 60))), fr = k.num("from", null), hasFrom = fr != null && fr > 0 && fr < to;
-      const unit = k.str("unit", "Minuten"), label = k.str("label", ""), word = k.str("word", "");
+      const unit = k.str("unit", ""), label = k.str("label", ""), word = k.str("word", "");
       const full = Math.max(1, k.num("scale", /stund/i.test(unit) ? (to <= 12 ? 12 : 24) : to <= 60 ? 60 : Math.ceil(to / 60) * 60));
       const dec = Math.min(1, (String(k.V.to ?? k.V.value ?? "").split(".")[1] || "").length);
       const land = Math.max(0.85, Math.min(DUR - 0.55, k.num("landAt", Math.min(1.35, DUR * 0.55))));
