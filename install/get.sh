@@ -26,7 +26,8 @@ export GIT_TERMINAL_PROMPT=0
 # "exec <" would end the script.
 if [ ! -t 0 ] && (exec </dev/tty) 2>/dev/null; then exec </dev/tty; fi
 
-say() { printf '\033[36m%s\033[0m\n' "$*"; }
+export NLS_T0="${NLS_T0:-$(date +%s)}"
+say() { local s=$(( $(date +%s) - NLS_T0 )); printf '\033[36m%s\033[0m  [%d:%02d]\n' "$*" $((s / 60)) $((s % 60)); }
 have() { command -v "$1" >/dev/null 2>&1; }
 die() { printf '\n\033[31mFEHLER:\033[0m %s\n' "$*"; exit 1; }
 sha256() { if have sha256sum; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }

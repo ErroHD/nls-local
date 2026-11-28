@@ -26,6 +26,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fail, fmtBytes, nlsHome, ok, originRepo, readKit, ROOT, run, say, warn } from './lib/common.mjs'
 import { filebinBinUrl, filebinDelete, filebinLock, filebinUpload, gofileDelete, gofileUpload, newBinName } from './lib/linkhost.mjs'
+import { readZip } from './lib/unzip.mjs'
 import { writeZip } from './lib/zip.mjs'
 
 const args = process.argv.slice(2)
@@ -221,14 +222,64 @@ export function chooseMode({ flags, origin, templateRepo }) {
   return 'github'
 }
 
+export const SHARE_LINE = 'Antippen → Teilen → TikTok oder CapCut (oder „Video sichern“ und dann in TikTok öffnen).'
+
 /**
- * --chat: Claude sends the finished files straight into the chat (Claude Code tool SendUserFile, a download card on
- * the phone). This only lists the new files (absolute paths) and marks them as delivered; nothing is uploaded here.
+ * A slideshow ZIP becomes what the chat can show: the slide images (01.png, 02.png, …) in <NLS>/Lieferung/<name>/ and
+ * the texts. caption.txt is the post text, sound.txt the sound hint (no file goes to the chat for them).
  */
+export function unpackSlideshow(zipFile, destRoot) {
+  const entries = readZip(readFileSync(zipFile))
+  const dest = path.join(destRoot, path.basename(zipFile).replace(/\.zip$/i, ''))
+  mkdirSync(dest, { recursive: true })
+  const images = []
+  let caption = ''
+  let sound = ''
+  for (const e of entries) {
+    const base = path.basename(e.name)
+    if (/\.(png|jpe?g|webp)$/i.test(base)) {
+      const f = path.join(dest, base)
+      writeFileSync(f, e.data)
+      images.push(f)
+    } else if (base === 'caption.txt') caption = e.data.toString('utf8').trim()
+    else if (base === 'sound.txt') sound = e.data.toString('utf8').trim()
+  }
+  images.sort()
+  return { dir: dest, images, caption, sound }
+}
+
+/**
+ * --chat: what Claude sends straight into the chat with SendUserFile (display "render": the Claude app shows the video
+ * or the image inline). Videos as MP4, slideshows as their single images plus the caption as chat text; the ZIP only
+ * as an optional extra. Nothing is uploaded here; the files are marked as delivered.
+ */
+export function chatItems(files, destRoot) {
+  return files.map((f) => {
+    if (/\.zip$/i.test(f)) return { type: 'slideshow', zip: f, ...unpackSlideshow(f, destRoot) }
+    return { type: 'video', file: f, size: statSync(f).size }
+  })
+}
+
 function listForChat(files) {
-  say('Diese Dateien jetzt mit SendUserFile in den Chat schicken (display: attach), je Datei eine kurze Beschriftung:')
-  for (const f of files) say(`  ${f}   (${fmtBytes(statSync(f).size)}${/\.zip$/i.test(f) ? ', Slideshow: Bilder + caption.txt + sound.txt' : ''})`)
-  say('Geht das Senden nicht (zu groß, keine Dateikarte): node install/nls.mjs liefern --link --letzte ' + files.length)
+  const items = chatItems(files, path.join(HOME, 'Lieferung'))
+  if (args.includes('--json')) say(JSON.stringify({ share: SHARE_LINE, items }, null, 1))
+  else {
+    say('Mit SendUserFile in den Chat schicken (display: "render", damit es im Chat sichtbar ist):')
+    for (const it of items) {
+      if (it.type === 'video') {
+        say(`\nVIDEO  ${it.file}   (${fmtBytes(it.size)})`)
+        say(`  Nachricht: "🎬 Dein Video ist fertig. ${SHARE_LINE}"`)
+      } else {
+        say(`\nSLIDESHOW  ${it.images.length} Bilder (der Reihe nach einzeln schicken):`)
+        for (const img of it.images) say(`  BILD  ${img}`)
+        say(`  Nachricht: "🖼️ Deine Slideshow (${it.images.length} Bilder, der Reihe nach). Bilder speichern → TikTok → Foto-Slideshow."`)
+        say(`  Text zum Posten (in die Nachricht schreiben, keine Datei):\n${it.caption ? it.caption.split('\n').map((l) => `    ${l}`).join('\n') : '    (kein Text)'}`)
+        if (it.sound) say(`  Sound (ein Satz dazu): ${it.sound.replace(/\s+/g, ' ')}`)
+        say(`  Nur auf Wunsch „alles auf einmal“: ${it.zip}`)
+      }
+    }
+  }
+  say('\nGeht das Senden nicht (zu groß, keine Dateikarte): node install/nls.mjs liefern --link --letzte ' + files.length)
   const done = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : []
   mkdirSync(HOME, { recursive: true })
   writeFileSync(STATE, JSON.stringify([...new Set([...done, ...files])]))

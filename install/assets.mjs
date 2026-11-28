@@ -7,17 +7,25 @@
 //   node install/assets.mjs --verify     alle Dateien neu prüfen (dauert ein paar Minuten)
 //   node install/assets.mjs --status     nur anzeigen, was fehlt
 //   node install/assets.mjs --from DIR   aus einem lokalen Ordner (manifest.json + Teile), ohne GitHub
+//   node install/assets.mjs --format slideshow[,storytelling]   nur was diese Formate brauchen (vom Clip-Pool nur den
+//                                        ersten Teil; --voll: alles für sie). Läuft schon ein Download, wartet es darauf.
+//   node install/assets.mjs --bereit FORMAT   Exit 0, wenn das Material für FORMAT da ist, sonst 1
+//   node install/assets.mjs --hintergrund     den Rest im Hintergrund laden (Log <NLS>/logs/material.log); bestellte
+//                                        Formate (--format, nls.mjs neu) kommen dabei zuerst dran
 //
 // Lädt anonym über HTTPS (keine Anmeldung, keine Zugangsdaten) aus dem öffentlichen GitHub-Release und den Spiegeln aus
 // nls-kit.json ("mirrors", z. B. Hugging Face; gleiche Dateien). Am PC zuerst GitHub, in der Claude-Cloud zuerst der
 // Spiegel (dort sperrt der GitHub-Proxy Releases ohne Repo). Weiterleitungen (CDN) und Fortsetzen per Range gehen über
 // curl; jede Datei wird per SHA-256 geprüft. NLS_ASSETS_URL ersetzt alle Quellen.
 // Lädt mit curl (beachtet HTTPS_PROXY, wie in der Claude-Cloud nötig), ohne curl mit Node-fetch.
-import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { downloadOrder, FORMATS, normalizeFormats, partsFor } from './lib/assetplan.mjs'
 import { extractTar } from './lib/tar.mjs'
-import { assetSources, fail, fmtBytes, isCloud, nlsAssets, ok, readKit, say, sha256File, targetFor, warn } from './lib/common.mjs'
+import { assetSources, fail, fmtBytes, isCloud, nlsAssets, nlsHome, ok, readKit, say, sha256File, targetFor, warn } from './lib/common.mjs'
 import { curlDownload } from './lib/net.mjs'
 
 const args = process.argv.slice(2)
@@ -116,7 +124,10 @@ async function loadManifest() {
     if (!existsSync(m)) fail(`In ${FROM} liegt kein manifest.json (Paket unvollständig oder falscher Ordner).`)
     return JSON.parse(readFileSync(m, 'utf8'))
   }
-  const dest = path.join(DL, 'manifest.json')
+  // a copy of the manifest stays next to the pack: --bereit/--status (asked before every order) work offline
+  const cache = path.join(ASSETS, `.nls-manifest-${version}.json`)
+  if ((flag('--bereit') || flag('--status')) && existsSync(cache)) return JSON.parse(readFileSync(cache, 'utf8'))
+  const dest = path.join(DL, `manifest-${process.pid}.json`)
   let lastErr = null
   for (const src of SOURCES) {
     rmSync(dest, { force: true })
@@ -125,6 +136,7 @@ async function loadManifest() {
       const m = JSON.parse(readFileSync(dest, 'utf8'))
       if (src !== BASE) warn(`Quelle: ${src}`)
       BASE = src
+      renameSync(dest, cache)
       return m
     } catch (e) {
       lastErr = e
@@ -240,35 +252,70 @@ async function verifyAll(manifest) {
   return bad
 }
 
-async function main() {
-  say(`\n== NLS-Materialpaket ${version} (${FROM ? `aus ${FROM}` : BASE})`)
-  const manifest = await loadManifest()
-  if (manifest.version !== version) fail(`Paket-Version ${manifest.version} passt nicht zu ${version} in nls-kit.json.`)
-  const state = loadState()
-  const parts = manifest.parts.filter(wanted)
-  const todo = parts.filter((p) => !state.parts[p.file]?.done)
-  const total = parts.reduce((s, p) => s + p.size, 0)
-  say(`  ${parts.length} Teile, ${fmtBytes(total)} gesamt, ${todo.length} noch offen.`)
+// ---------------------------------------------------------------- per format, in the background (lib/assetplan.mjs)
 
-  if (flag('--status')) return
-  if (flag('--verify')) {
-    const bad = await verifyAll(manifest)
-    if (bad) {
-      for (const p of parts) state.parts[p.file] = { done: false }
-      saveState(state)
-      fail(`${bad} Dateien fehlen oder sind beschädigt. "node install/assets.mjs" lädt die betroffenen Teile neu.`)
-    }
-    ok('Alle Dateien vorhanden und geprüft.')
-    return
+const LOCK = path.join(ASSETS, '.nls-lock')
+const WANT = path.join(ASSETS, '.nls-want.json')
+const BG_LOG = path.join(nlsHome(), 'logs', 'material.log')
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
   }
-
-  const need = todo.reduce((s, p) => s + p.size, 0) + (FROM ? 0 : Math.max(0, ...todo.map((p) => p.size)))
+}
+/** pid of a running downloader, or null */
+function lockHolder() {
+  try {
+    const pid = Number(readFileSync(LOCK, 'utf8'))
+    return pid && pid !== process.pid && alive(pid) ? pid : null
+  } catch {
+    return null
+  }
+}
+function takeLock() {
   mkdirSync(ASSETS, { recursive: true })
-  const free = freeBytes(ASSETS)
-  if (need > free) fail(`Zu wenig Speicherplatz: brauche ca. ${fmtBytes(need)}, frei sind ${fmtBytes(free)}. Platz schaffen und neu starten.`)
+  writeFileSync(LOCK, String(process.pid))
+  const free = () => {
+    try {
+      if (Number(readFileSync(LOCK, 'utf8')) === process.pid) rmSync(LOCK, { force: true })
+    } catch {
+      /* gone */
+    }
+  }
+  process.on('exit', free)
+}
+const readWant = () => {
+  try {
+    return normalizeFormats(JSON.parse(readFileSync(WANT, 'utf8')).join(','))
+  } catch {
+    return []
+  }
+}
+function addWant(formats) {
+  mkdirSync(ASSETS, { recursive: true })
+  writeFileSync(WANT, JSON.stringify([...new Set([...formats, ...readWant()])]))
+}
 
+/** Starts this script detached (whole pack, wanted formats first); a second start finds the running one. */
+function startBackground() {
+  const pid = lockHolder()
+  if (pid) return ok(`Material lädt schon im Hintergrund (Prozess ${pid}, Log ${BG_LOG})`)
+  mkdirSync(path.dirname(BG_LOG), { recursive: true })
+  const fd = openSync(BG_LOG, 'a')
+  const p = spawn(process.execPath, [fileURLToPath(import.meta.url)], { detached: true, stdio: ['ignore', fd, fd], windowsHide: true, env: process.env })
+  p.unref()
+  ok(`Material lädt im Hintergrund weiter (Prozess ${p.pid}, Log ${BG_LOG})`)
+}
+
+const missingFor = (parts, state) => parts.filter((p) => !state.parts[p.file]?.done)
+
+async function runParts(list, manifest, state) {
   const byPath = new Map(manifest.files.map((f) => [f.path, f]))
-  for (const part of todo) {
+  for (const part of list) {
+    if (state.parts[part.file]?.done) continue
     say(`\n  Teil ${part.file} (${part.group}, ${part.files} Dateien, ${fmtBytes(part.size)})`)
     const file = await downloadPart(part)
     if (FROM) {
@@ -285,7 +332,79 @@ async function main() {
     saveState(state)
     if (!FROM && !flag('--keep')) rmSync(file, { force: true })
   }
+}
+
+async function main() {
+  if (flag('--hintergrund')) return startBackground()
+  const formats = normalizeFormats(opt('--format') ?? opt('--bereit') ?? '')
+  const quiet = flag('--bereit')
+  if (!quiet) say(`\n== NLS-Materialpaket ${version} (${FROM ? `aus ${FROM}` : BASE})${formats.length ? `, für: ${formats.join(', ')}` : ''}`)
+  const manifest = await loadManifest()
+  if (manifest.version !== version) fail(`Paket-Version ${manifest.version} passt nicht zu ${version} in nls-kit.json.`)
+  let state = loadState()
+  const parts = manifest.parts.filter(wanted)
+  const scoped = formats.length ? partsFor(manifest, formats, { minimal: !flag('--voll') }).filter(wanted) : parts
+  const total = scoped.reduce((s, p) => s + p.size, 0)
+  const open = missingFor(scoped, state)
+
+  if (quiet) {
+    // --bereit FORMAT: exit 0 when the material for it is there, else 1 with what is missing
+    if (!open.length) return say(`bereit: ${formats.join(', ')}`)
+    say(`fehlt noch für ${formats.join(', ')}: ${fmtBytes(open.reduce((s, p) => s + p.size, 0))} (${open.map((p) => p.file).join(', ')})`)
+    process.exit(1)
+  }
+  say(`  ${scoped.length} Teile, ${fmtBytes(total)}, ${open.length} noch offen.`)
+  if (flag('--status')) {
+    if (!formats.length) for (const f of FORMATS) say(`  ${f.padEnd(13)} ${missingFor(partsFor(manifest, [f]), state).length ? 'fehlt noch' : 'bereit'}`)
+    return
+  }
+  if (flag('--verify')) {
+    const bad = await verifyAll(manifest)
+    if (bad) {
+      for (const p of parts) state.parts[p.file] = { done: false }
+      saveState(state)
+      fail(`${bad} Dateien fehlen oder sind beschädigt. "node install/assets.mjs" lädt die betroffenen Teile neu.`)
+    }
+    ok('Alle Dateien vorhanden und geprüft.')
+    return
+  }
+  if (!open.length) return ok(formats.length ? `Material für ${formats.join(', ')} ist da.` : `Materialpaket ${version} vollständig in ${ASSETS}`)
+
+  if (formats.length) addWant(formats)
+  const holder = lockHolder()
+  if (holder) {
+    // another downloader runs (background): it takes the wanted formats first; wait for them
+    say(`  Es lädt schon jemand (Prozess ${holder}); warte, bis das Material für ${formats.join(', ') || 'alles'} da ist ...`)
+    const until = Date.now() + Number(opt('--max-min') ?? 9) * 60_000
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 5000))
+      state = loadState()
+      if (!missingFor(scoped, state).length) return ok(`Material für ${formats.join(', ') || 'alles'} ist da.`)
+      if (!lockHolder()) return main()
+    }
+    say('  Noch nicht fertig (Zeitlimit dieses Aufrufs). Einfach nochmal starten.')
+    process.exit(12)
+  }
+
+  const need = open.reduce((s, p) => s + p.size, 0) + (FROM ? 0 : Math.max(0, ...open.map((p) => p.size)))
+  mkdirSync(ASSETS, { recursive: true })
+  const free = freeBytes(ASSETS)
+  if (need > free) fail(`Zu wenig Speicherplatz: brauche ca. ${fmtBytes(need)}, frei sind ${fmtBytes(free)}. Platz schaffen und neu starten.`)
+  takeLock()
+
+  if (formats.length) {
+    await runParts(scoped, manifest, state)
+    ok(`Material für ${formats.join(', ')} ist da.`)
+    return
+  }
+  // whole pack: re-read the wish list before every part, so a newly ordered format jumps the queue
+  for (;;) {
+    const next = downloadOrder(manifest, readWant()).filter(wanted).find((p) => !state.parts[p.file]?.done)
+    if (!next) break
+    await runParts([next], manifest, state)
+  }
   rmSync(DL, { recursive: true, force: true })
+  rmSync(WANT, { force: true })
   ok(`Materialpaket ${version} vollständig in ${ASSETS}${isCloud() ? ' (Cloud)' : ''}`)
 }
 

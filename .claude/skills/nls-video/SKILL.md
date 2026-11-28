@@ -21,10 +21,11 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
 5. Fertig: Ergebnis prüfen (Status `fertig`, Datei existiert). Bei `fehler`: Meldung und `~/NLS/logs/worker.log` lesen,
    dann `/nls-hilfe`.
 6. Liefern: PC: Pfad nennen (`~/NLS/Videos/<Format>/…`). Cloud/Handy: `node install/nls.mjs liefern --chat` und jede
-   genannte Datei mit **SendUserFile** (display: attach) in den Chat schicken, ein kurzer Satz dazu ("Antippen, dann
-   Teilen → Video sichern"). Nur wenn das nicht geht: `liefern --link` und den Link geben ("antippen, beim ersten Mal
-   Proceed to download"; nicht gelistet, aber nicht passwortgeschützt, nach 6 Tagen weg; danach `liefern --loeschen`). Slideshows sind eine ZIP (Bilder, caption.txt,
-   sound.txt): erklären, wie man sie in TikTok als Foto-Slideshow postet.
+   genannte Datei mit **SendUserFile** (display: "render") in den Chat schicken: Videos als MP4, Slideshows als einzelne
+   Bilder + der Text zum Posten als Nachricht (keine ZIP). Satz dazu: "Antippen → Teilen → TikTok oder CapCut (oder
+   Video sichern und in TikTok öffnen)". Nur wenn das nicht geht: `liefern --link` und den Link geben ("antippen, beim ersten Mal
+   Proceed to download"; nicht gelistet, aber nicht passwortgeschützt, nach 6 Tagen weg; danach `liefern --loeschen`). Slideshows: kurz erklären, wie man die Bilder in TikTok als
+   Foto-Slideshow postet.
 
 Regeln der Formate: `docs/FORMATE.md` (falls vorhanden), eigene Regeln des Kunden: `eigene/VIDEO-RULES.md`.
 Nie posten, nie die Qualität senken, Videos nur zu filebin.net/gofile.io (liefern) oder in

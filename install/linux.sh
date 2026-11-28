@@ -17,12 +17,17 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE=full
 INSTALL=0
 ASSETS_FROM=""
+# Cloud: erst nur das Material für das erste Video (Slideshow, ca. 215 MB), der Rest im Hintergrund.
+# NLS_ERSTES_FORMAT=alles lädt wie am PC alles vorher; ein anderes Format (z. B. storytelling) geht auch.
+FIRST_FORMAT=""
+LAZY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --install) INSTALL=1 ;;
     --system) MODE=system; INSTALL=1 ;;
     --check) MODE=check ;;
     --assets-from) ASSETS_FROM="$2"; shift ;;
+    --erstes-format) FIRST_FORMAT="$2"; shift ;;
     *) echo "Unbekannte Option: $1"; exit 2 ;;
   esac
   shift
@@ -31,12 +36,23 @@ done
 c_ok() { printf '  \033[32mOK\033[0m     %s\n' "$*"; }
 c_miss() { printf '  \033[33mFEHLT\033[0m  %s\n' "$*"; }
 c_info() { printf '  %s\n' "$*"; }
-step() { printf '\n\033[36m== %s\033[0m\n' "$*"; }
+# Zeit seit dem Einfügen (get.sh setzt NLS_T0), damit das Log zeigt, wie lange jeder Schritt bis zum ersten Video braucht
+NLS_T0="${NLS_T0:-$(date +%s)}"
+elapsed() { local s=$(( $(date +%s) - NLS_T0 )); printf '%d:%02d' $((s / 60)) $((s % 60)); }
+step() { printf '\n\033[36m== %s\033[0m  [%s]\n' "$*" "$(elapsed)"; }
 die() { printf '\n\033[31mFEHLER:\033[0m %s\n' "$*"; exit "${2:-1}"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 CLOUD=0
 if [ -n "${CLAUDE_CODE_REMOTE:-}" ] || [ -f /.nls-cloud ]; then CLOUD=1; fi
+# Cloud: das erste Video so früh wie möglich (Standard Slideshow); am PC wie bisher alles vorher
+if [ -z "$FIRST_FORMAT" ]; then
+  case "${NLS_ERSTES_FORMAT:-}" in
+    alles) ;;
+    "") [ $CLOUD -eq 1 ] && FIRST_FORMAT=slideshow ;;
+    *) FIRST_FORMAT="$NLS_ERSTES_FORMAT" ;;
+  esac
+fi
 SUDO=""
 if [ "$(id -u)" -ne 0 ]; then
   if have sudo; then SUDO="sudo"; else SUDO="__none__"; fi
@@ -185,6 +201,11 @@ npm_step() {
   done
   if [ "$MODE" != check ]; then
     if (cd "$REPO/nls-studio" && npx --offline -y hyperframes@0.8.225 --version >/dev/null 2>&1); then c_ok "HyperFrames im Cache"
+    elif [ -n "$FIRST_FORMAT" ] && [ "$FIRST_FORMAT" != justcut ]; then
+      # nur Just Cut braucht es: im Hintergrund holen, das erste Video wartet nicht darauf
+      mkdir -p "$NLS_HOME/logs"
+      (cd "$REPO/nls-studio" && nohup npx -y hyperframes@0.8.225 --version > "$NLS_HOME/logs/hyperframes.log" 2>&1 &)
+      c_info "HyperFrames (Grafik-Szenen für Just Cut) lädt im Hintergrund"
     else (cd "$REPO/nls-studio" && npx -y hyperframes@0.8.225 --version >/dev/null 2>&1) && c_ok "HyperFrames geladen" || { c_miss "HyperFrames (Grafik-Szenen); später nochmal"; }
     fi
   fi
@@ -194,6 +215,11 @@ assets_step() {
   step "Materialpaket"
   if [ "$MODE" = check ]; then node "$REPO/install/assets.mjs" --status ${ASSETS_FROM:+--from "$ASSETS_FROM"} || MISSING+=("assets"); return 0; fi
   if [ -n "$ASSETS_FROM" ]; then node "$REPO/install/assets.mjs" --from "$ASSETS_FROM" || die "Materialpaket unvollständig."
+  elif [ -n "$FIRST_FORMAT" ]; then
+    # schnell zum ersten Video: nur was dieses Format braucht, der Rest lädt nach der Prüfung im Hintergrund
+    c_info "zuerst nur das Material für: $FIRST_FORMAT (der Rest folgt im Hintergrund)"
+    node "$REPO/install/assets.mjs" --format "$FIRST_FORMAT" || die "Material für $FIRST_FORMAT unvollständig (Befehl einfach nochmal starten, er setzt fort)."
+    LAZY=1
   else node "$REPO/install/assets.mjs" || die "Materialpaket unvollständig (Befehl einfach nochmal starten, er setzt fort)."
   fi
 }
@@ -219,8 +245,17 @@ ffmpeg_step
 
 step "Prüfung (npm run local:check)"
 export NLS_PYTHON="${NLS_PYTHON:-$VENV/bin/python}"
-(cd "$REPO/nls-studio" && npm run --silent local:check)
+check_out="$(cd "$REPO/nls-studio" && npm run --silent local:check 2>&1)"
 rc=$?
+printf '%s\n' "$check_out"
+if [ $rc -ne 0 ] && [ $LAZY -eq 1 ]; then
+  # nur Material, das gerade im Hintergrund nachkommt (Clip-Pool, whisper.cpp-Modelle)? Dann ist das kein Fehler.
+  other="$(grep '^FEHLT' <<<"$check_out" | grep -v 'Clip-Pool\|Sprach-Modelle (whisper.cpp)')"
+  if [ -z "$other" ]; then rc=0; c_info "Der Rest des Materials (Clips, Sprach-Modelle) lädt im Hintergrund weiter."; fi
+fi
+if [ $rc -eq 0 ] && [ $LAZY -eq 1 ] && [ "$MODE" != check ]; then
+  node "$REPO/install/assets.mjs" --hintergrund
+fi
 if [ $rc -eq 0 ] && [ ${#MISSING[@]} -eq 0 ]; then
   if [ "$MODE" != check ]; then
     # "NLS Studio" starter: desktop entry + app menu (Linux desktops); in the cloud there is no desktop

@@ -10,7 +10,9 @@
 //   node install/nls.mjs status                    Warteschlange und fertige Videos
 //   node install/nls.mjs neu <format> [--titel T] [--quer] [--anzahl N]   (--titel = Titel oder Thema)
 //                                                  format: justcut | storytelling | slideshow | viral | ki
-//                                                  (--anzahl Standard 1; --quer nur Just Cut/Storytelling)
+//                                                  (--anzahl Standard 1; --quer nur Just Cut/Storytelling).
+//                                                  Lädt vorher das Material, das dieses Format braucht (Exit 12:
+//                                                  lädt noch, nochmal aufrufen); der Rest lädt im Hintergrund.
 //   node install/nls.mjs warten [--max-min 9]      bis alle Videos fertig sind; Exit 10 = ein Videoplan wartet auf
 //                                                  Claude, Exit 11 = Zeitlimit dieses Aufrufs (einfach nochmal).
 //                                                  --max-min 0 = ohne Zeitlimit (für Hintergrund-Aufrufe)
@@ -21,7 +23,7 @@
 //   node install/nls.mjs liefern --loeschen        die hochgeladenen Videos dort wieder löschen
 //   node install/nls.mjs eingang --link URL        eigene Takes/Fotos/Audios von einem Link holen (filebin, Google
 //                                                  Drive, Dropbox; siehe install/inbox.mjs)
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
@@ -256,10 +258,31 @@ async function status() {
   return jobs
 }
 
+/**
+ * The material is loaded per format (install/assets.mjs --format): before an order, make sure what this format needs
+ * is there, then let the rest continue in the background. Exit 12: still loading after this call's time limit.
+ * An unknown answer (offline, older pack) lets the order through; the worker reports what is missing.
+ */
+function ensureMaterial(format) {
+  const a = path.join(ROOT, 'install', 'assets.mjs')
+  if (!existsSync(a)) return
+  const r = spawnSync(process.execPath, [a, '--bereit', format], { encoding: 'utf8' })
+  if (r.status !== 1) return
+  say(`Material für ${format} wird zuerst geladen (${r.stdout.trim().replace(/^fehlt noch für [^:]+: /, '')}) ...`)
+  const d = spawnSync(process.execPath, [a, '--format', format], { stdio: 'inherit' })
+  if (d.status === 12) {
+    say(`Das Material für ${format} lädt noch. Einfach nochmal: node install/nls.mjs neu ${format}`)
+    process.exit(12)
+  }
+  if (d.status !== 0) fail(`Material für ${format} ließ sich nicht laden (siehe oben).`)
+  spawnSync(process.execPath, [a, '--hintergrund'], { stdio: 'inherit' })
+}
+
 async function neu() {
   const format = rest[0]
   if (!FORMATS.includes(format)) fail(`Format fehlt oder falsch. Möglich: ${FORMATS.join(', ')}`)
   if (!(await up())) await start()
+  if (!rest.includes('--ohne-material-check')) ensureMaterial(format)
   const n = Math.max(1, Math.min(20, Number(opt('--anzahl', 1)) || 1))
   for (let i = 0; i < n; i++) {
     const body = { format, orientation: rest.includes('--quer') ? 'landscape' : 'portrait' }

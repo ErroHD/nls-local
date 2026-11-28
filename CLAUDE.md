@@ -67,6 +67,11 @@ Wichtige Orte: Programm = dieses Repo. Daten = NLS-Ordner `~/NLS` (Windows `%USE
 
 ## 3. Material
 
+**Pro Format:** `node install/assets.mjs --format <format>` lädt nur, was dieses Format braucht (Slideshow ca. 215 MB,
+andere ab ca. 2 GB); `node install/nls.mjs neu` macht das vor jeder Bestellung selbst (Exit 12 = lädt noch, nochmal
+`neu`), `--hintergrund` lädt den Rest im Hintergrund (bestellte Formate zuerst, Log `~/NLS/logs/material.log`),
+`--bereit <format>` prüft. In der Cloud installiert `get.sh` zuerst nur das Slideshow-Material (`NLS_ERSTES_FORMAT`).
+
 `node install/assets.mjs` lädt das Materialpaket anonym aus dem öffentlichen Release von `ErroHD/nls-local`
 (`nls-kit.json`) und prüft jede Datei per SHA-256. Abgebrochen? Einfach nochmal starten.
 `--status` zeigt, was fehlt; `--verify` prüft alles neu. Das Material ist nur für die eigenen Videos des Kunden da:
@@ -145,11 +150,17 @@ In der Cloud muss `ErroHD/nls-local` der Sitzung zusätzlich hinzugefügt sein (
 
 ## 9. Handy: Material rein, Videos raus
 
-- **Videos aufs Handy, erste Wahl: direkt in den Chat.** `node install/nls.mjs liefern --chat` nennt die neuen
-  fertigen Dateien (und merkt sie als geliefert). Jede schickst du mit dem Werkzeug **SendUserFile** (display: attach)
-  in den Chat, mit einem kurzen Satz („🎬 Dein Storytelling-Video. Antippen, dann Teilen → Video sichern.“). Das geht in
-  Cloud-Sitzungen und mit Remote Control, braucht keine Freigabe im Netzwerk und bleibt privat. Slideshows (ZIP): in
-  zwei Sätzen erklären, wie man sie in TikTok als Foto-Slideshow postet.
+- **Videos aufs Handy, erste Wahl: direkt in den Chat, sichtbar.** `node install/nls.mjs liefern --chat` nennt die
+  neuen fertigen Dateien (und merkt sie als geliefert). Jede schickst du mit dem Werkzeug **SendUserFile** und
+  **display: "render"** (die App zeigt Video bzw. Bild direkt an). Keine ZIPs:
+  - Video (MP4): eine Datei + „🎬 Dein Video ist fertig. Antippen → Teilen → TikTok oder CapCut (oder ‚Video sichern‘ und
+    dann in TikTok öffnen).“
+  - Slideshow: die Bilder 01.png, 02.png, … der Reihe nach (liefern --chat packt sie aus), danach eine Nachricht mit dem
+    Text zum Posten (aus caption.txt, als kopierbarer Text) und dem Satz „Bilder speichern → TikTok ‚Foto‘ → Bilder der
+    Reihe nach → Text einfügen → Sound in TikTok wählen.“ Die ZIP nur auf Wunsch („alles auf einmal“).
+  - Einen Knopf „In TikTok/CapCut öffnen“ gibt es nicht: TikTok und CapCut haben keinen Link, der eine Datei
+    importiert (TikTok nur über das Share-Kit einer eigenen App). Darum der Satz mit „Teilen“.
+  Das geht in Cloud-Sitzungen und mit Remote Control, braucht keine Netzwerk-Freigabe und bleibt privat.
 - **Ersatz, wenn der Chat die Datei nicht annimmt:** `node install/nls.mjs liefern --link`. Ohne eigenes Repo des
   Kunden (Normalfall) lädt es jedes neue Video zu **filebin.net** hoch (sonst **gofile.io**), prüft die Prüfsumme und zeigt je Video einen Link. Am Handy:
   antippen, beim ersten Mal „Proceed to download“, Teilen → „Video sichern“. Dem Kunden ehrlich sagen: Der Link ist nicht
