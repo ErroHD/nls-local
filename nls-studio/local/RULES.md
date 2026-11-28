@@ -31,3 +31,16 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - Keine Sounds anderer Creator und keine Mixkit-Musik im Paket. Viral schneidet auf ein Beat-Raster im Tempo des Hits
   (gleicher Schnitt-Rhythmus), das Video ist stumm; Slideshows ohne Ton. Hinweis überall: „Sound in TikTok beim
   Posten hinzufügen“.
+
+## Motion Graphics: viele Grafik-Typen pro Video (Kunde, 2026-11-28)
+
+> „die Motion Graphics sehen ja immer noch gleich aus“
+
+- Neben den Line-Szenen gibt es 13 gestaltete Szenen (`mograph/compositions/n*.html`, Bausatz `mograph/kit/`):
+  Waage, Stoppuhr, Kalender, Anteil-Ring, Checkliste, Trichter, Münzstapel, Chat, Benachrichtigungen, Gleichung,
+  Lupe, Provision, Route.
+- Jede geplante Grafik darf zu einer gestalteten Szene mit demselben Inhalt werden (ein Betrag als Münzstapel, Lupe
+  oder Kalender; eine Absage als Checkliste; Schritte als Trichter). Regeln: in einem Video **jede Grafik ein anderer
+  Typ**; Typen des letzten Videos kommen zuletzt (`history.json`, `mgComps`); Auswahl per Job-Seed
+  (`worker/lib/scenemix.mjs`). Gleichung, Route, Provision und Benachrichtigungen nur mit Regie (Claude-Plan).
+- Alle folgen dem Theme des Videos (Farben, Schriftpaar, Strich, Glow). Abschalten: `MG_MIX=off`.

@@ -396,6 +396,9 @@
       const gL = G[N - 1], aL = anchors[N - 1], fsL = (LAND ? 0.036 : 0.042) * S;
       const lbls = [...labelsEl.querySelectorAll(".lbl")].map((lb) => { const l = parseFloat(lb.style.left), w = lb.offsetWidth * 1.06, h = lb.offsetHeight; return lb.dataset.tx === "-50%" ? [l - w / 2, parseFloat(lb.style.top), l + w / 2, parseFloat(lb.style.top) + h] : [l, parseFloat(lb.style.top) - h / 2, l + w, parseFloat(lb.style.top) + h / 2]; });
       const lbB = lbls[N - 1] ?? [aL[0], aL[1] - fsL, aL[0] + fsL, aL[1] + fsL];
+      // the title above too (its text, not its full-width box): the close-up never cuts "High-Ticket Sales"
+      const titR = (() => { const t = document.getElementById("lg-tit"), r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(); return b.width ? [b.left, b.right] : null; })();
+      if (titR) lbls.push([titR[0] - 0.03 * W, lbB[1], titR[1] + 0.03 * W, lbB[3]]);
       camRig({ bp: document.getElementById("lgears-bp"), W, H, DUR, key: items[N - 1].t + 8 * F, fx: (gL.c[0] + lbB[2]) / 2, fy: gL.c[1], def: 2, zoom: 1.36, pull: 0.45,
         lim: [SAFE_L, 0.035 * H, SAFE_R, 0.965 * H],
         keep: [Math.min(gL.c[0] - gL.ro, ...lbls.map((b) => b[0])), Math.min(gL.c[1] - gL.ro, lbB[1]), Math.max(gL.c[0] + gL.ro, ...lbls.map((b) => b[2])), Math.max(gL.c[1] + gL.ro, lbB[3])] });

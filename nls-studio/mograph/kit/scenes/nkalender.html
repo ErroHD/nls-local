@@ -1,0 +1,67 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+  </style>
+  <div id="nkalender" data-nk="nkalender" data-composition-id="nkalender" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Calendar sheet (a span of days): a hairline calendar draws on (sheet, binder rings, a grid of day cells), the
+      // days tick off in reading order, faster and faster, while the day counter in the header runs along; the last
+      // day lands in the accent with a pulse. An amount earned in that span can count up beside / under the sheet.
+      const k = NK("nkalender", { dur: 2.4, min: 1.8, ly: [60, 52] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, BG2, INK60, INK25 } = k;
+      const days = Math.max(2, Math.min(100, Math.round(k.num("days", 30))));
+      const unit = k.str("unit", "Tage"), label = k.str("label", ""), word = k.str("word", ""), mark = k.str("mark", "check") === "cross" ? "cross" : "check";
+      const value = k.num("value", null), suffix = k.str("suffix", "€"), hasV = value != null && value > 0;
+      const dec = Math.min(2, (String(k.V.value ?? "").split(".")[1] || "").length);
+      const land = Math.max(0.95, Math.min(DUR - (hasV ? 0.9 : 0.55), k.num("landAt", Math.min(1.45, DUR * 0.52))));
+      const vAt = Math.max(land + 0.2, Math.min(DUR - 0.45, k.num("valueAt", land + 0.4)));
+      const cols = days <= 35 ? 7 : 10, rows = Math.ceil(days / cols);
+      let SW = (LAND ? 62 : 64) * U;
+      const pad = 3 * U, head = 9 * U, hOf = (sw) => head + rows * ((sw - 2 * pad) / cols) + pad * 1.2, maxH = (LAND ? 62 : 76) * U;
+      if (hOf(SW) > maxH) SW = (maxH - head - pad * 1.2) * (cols / rows) + 2 * pad;
+      const pitch = (SW - 2 * pad) / cols, SH = hOf(SW);
+      const cx = LAND && hasV ? 0.36 * W : W / 2, cyc = (LAND ? 0.61 : hasV ? 0.5 : 0.54) * H, x0 = cx - SW / 2, y0 = cyc - SH / 2, r = 2 * U;
+      const sheet = line("M" + (x0 + r) + " " + y0 + " H" + (x0 + SW - r) + " a" + r + " " + r + " 0 0 1 " + r + " " + r + " V" + (y0 + SH - r) + " a" + r + " " + r + " 0 0 1 " + -r + " " + r + " H" + (x0 + r) + " a" + r + " " + r + " 0 0 1 " + -r + " " + -r + " V" + (y0 + r) + " a" + r + " " + r + " 0 0 1 " + r + " " + -r + " Z", { c: INK60, w: 0.32, at: { fill: k.mix(BG2, BG, 0.5), "fill-opacity": 0.6 } });
+      const hl = line("M" + x0 + " " + (y0 + head) + " H" + (x0 + SW), { c: INK25, w: 0.24 });
+      const rings = [0.27, 0.73].map((f) => { const g = k.grp(x0 + SW * f, y0); s("rect", { x: -0.8 * U, y: -2 * U, width: 1.6 * U, height: 4 * U, rx: 0.8 * U, fill: BG, stroke: INK, "stroke-width": (0.28 * U).toFixed(2) }, g); return g; });
+      const cellAt = (i) => [x0 + pad + ((i % cols) + 0.5) * pitch, y0 + head + pad * 0.6 + (Math.floor(i / cols) + 0.5) * pitch];
+      const sz = 0.74 * pitch, MK = mark === "cross" ? "M" + -0.17 * sz + " " + -0.17 * sz + " L" + 0.17 * sz + " " + 0.17 * sz + " M" + 0.17 * sz + " " + -0.17 * sz + " L" + -0.17 * sz + " " + 0.17 * sz : "M" + -0.21 * sz + " " + 0.02 * sz + " L" + -0.06 * sz + " " + 0.17 * sz + " L" + 0.22 * sz + " " + -0.15 * sz;
+      const cells = Array.from({ length: days }, (_, i) => {
+        const [x, y] = cellAt(i), g = k.grp(x, y), last = i === days - 1;
+        const box = s("rect", { x: -sz / 2, y: -sz / 2, width: sz, height: sz, rx: 0.16 * pitch, fill: "none", stroke: INK25, "stroke-width": (0.22 * U).toFixed(2) }, g);
+        const hot = last ? s("rect", { x: -sz / 2, y: -sz / 2, width: sz, height: sz, rx: 0.16 * pitch, fill: ACC, "fill-opacity": 0.2, stroke: ACC, "stroke-width": (0.4 * U).toFixed(2), filter: k.glow }, g) : null;
+        const mk = line(MK, { c: last ? ACC : INK, w: Math.max(0.26, Math.min(0.42, (pitch / U) * 0.055)) }, g);
+        return { g, box, hot, mk, x, y };
+      });
+      const lastC = cells[days - 1];
+      const pulse = s("rect", { x: lastC.x - sz / 2, y: lastC.y - sz / 2, width: sz, height: sz, rx: 0.16 * pitch, fill: "none", stroke: ACC, "stroke-width": (0.3 * U).toFixed(2), opacity: 0 });
+      // type
+      k.kicker(label, word, { zone: "tl", x: Math.max(0.13 * W, x0), y: LAND ? null : Math.max(0.13, (y0 - (word ? 21.5 : 10) * U) / H) });
+      const unitEl = k.text(unit, "cap", x0 + pad, y0 + head / 2, { a: 0, max: SW * 0.5 });
+      const cnt = k.text('<span class="nk-v">' + days + "</span>", "fact", x0 + SW - pad, y0 + head / 2 + 0.2 * U, { html: true, lock: true, a: 1, size: 5.2, max: SW * 0.35 });
+      const valEl = hasV ? k.text('<span class="nk-v">' + k.fmt(value, dec) + "</span>" + (suffix ? "<i>" + k.esc(suffix) + "</i>" : ""), "fact", LAND ? 0.72 * W : W / 2, LAND ? cyc : y0 + SH + 8.5 * U, { html: true, lock: true, size: LAND ? 9 : 8.6, max: (LAND ? 0.3 : 0.64) * W }) : null;
+      // ---- build
+      k.draw(sheet, 1 * F, 10, "power2.out");
+      k.draw(hl, 6 * F, 6);
+      k.pop(rings, 7 * F, { svg: true, f: 6, stagger: 2 });
+      tl.fromTo(cells.map((c) => c.box), { opacity: 0 }, { opacity: 1, duration: 4 * F, stagger: (9 * F) / days, ease: "power2.out" }, 6 * F);
+      k.blurIn([unitEl, cnt], 8 * F, { f: 4, scale: 1, stagger: 2 });
+      const c0 = 0.5, T = cells.map((_, i) => c0 + (land - c0) * Math.pow(i / (days - 1), 0.62));
+      cells.forEach((c, i) => { k.draw(c.mk, T[i], 3); tl.to(c.box, { stroke: INK60, duration: 2 * F }, T[i]); });
+      const clock = { t: 0 };
+      const tick = () => { let n = 0; while (n < days && T[n] <= clock.t + 1e-6) n++; cnt.querySelector(".nk-v").textContent = String(n); };
+      tick();
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: tick }, 0);
+      // the last day lands in the accent
+      gsap.set(lastC.hot, { opacity: 0 });
+      tl.fromTo(lastC.hot, { opacity: 0, scale: 1.7, svgOrigin: "0 0" }, { opacity: 1, scale: 1, svgOrigin: "0 0", duration: 4 * F, ease: "power3.in", immediateRender: false }, land - 3 * F);
+      [0, 1, 2].forEach((j) => { const at = land + 1 * F + j * 15 * F; if (at < DUR - 0.5) tl.fromTo(pulse, { opacity: j ? 0.7 : 1, scale: 1, svgOrigin: lastC.x + " " + lastC.y }, { opacity: 0, scale: j ? 1.9 : 2.6, svgOrigin: lastC.x + " " + lastC.y, duration: 13 * F, ease: "expo.out", immediateRender: false }, at); });
+      tl.fromTo(cnt, { scale: 1.12 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", transformOrigin: "100% 50%", immediateRender: false }, land);
+      k.focus(lastC.x, lastC.y); k.punch(land + 1 * F, 0.028);
+      if (valEl) { k.blurIn(valEl, vAt - 18 * F, { f: 3, scale: 1.12 }); k.count(valEl, value, vAt - 16 * F, 16 * F, { dec, ease: "power3.out" }); tl.fromTo(valEl, { scale: 1.05 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, vAt); }
+      k.done({ key: land, fx: lastC.x, fy: lastC.y, zoom: 1.12, def: 2 });
+    })();
+  </script>
+</template>

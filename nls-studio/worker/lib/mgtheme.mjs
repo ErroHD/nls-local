@@ -130,7 +130,7 @@ export function themeVars(t) {
   return { ...c, mgDisplay: f.display, mgBody: f.body, mgStroke: STROKES[t.stroke], mgGlow: t.glow ? 1 : 0, mgTheme: themeKey(t) }
 }
 
-const FAMILY_ROLE = { Inter: 'body', Montserrat: 'display', 'Playfair Display': 'display', Oswald: 'display', 'League Gothic': 'display', 'Instrument Serif': 'display' }
+const FAMILY_ROLE = { Inter: 'body', 'NK Inter': 'body', Montserrat: 'display', 'NK Mont': 'display', 'Playfair Display': 'display', 'NK Serif': 'display', Oswald: 'display', 'League Gothic': 'display', 'Instrument Serif': 'display' }
 
 /**
  * A scene's HTML in the theme: its font families swapped by role (labels -> body, titles / numbers -> display, mono kept)
@@ -139,7 +139,9 @@ const FAMILY_ROLE = { Inter: 'body', Montserrat: 'display', 'Playfair Display': 
  */
 export function themeScene(src, inst, vars) {
   if (!vars?.mgTheme) return src
-  let s = src.replace(/(["'])(Inter|Montserrat|Playfair Display|Oswald|League Gothic|Instrument Serif)\1/g, (m, q, fam) => `${q}${FAMILY_ROLE[fam] === 'body' ? vars.mgBody : vars.mgDisplay}${q}`)
+  // never inside @font-face: those declare the files under their own names
+  const swap = (part) => part.replace(/(["'])(NK Inter|NK Mont|NK Serif|Inter|Montserrat|Playfair Display|Oswald|League Gothic|Instrument Serif)\1/g, (m, q, fam) => `${q}${FAMILY_ROLE[fam] === 'body' ? vars.mgBody : vars.mgDisplay}${q}`)
+  const s = src.split(/(@font-face\s*\{[^}]*\})/).map((part) => (part.startsWith('@font-face') ? part : swap(part))).join('')
   const post = `<script>(function(){var root=document.getElementById(${JSON.stringify(inst)});if(!root)return;var k=${Number(vars.mgStroke) || 1},glow=${vars.mgGlow ? 1 : 0};function apply(){root.querySelectorAll('[stroke-width]').forEach(function(e){if(e.__mg)return;e.__mg=1;var w=parseFloat(e.getAttribute('stroke-width'));if(w>0)e.setAttribute('stroke-width',String(w*k))});if(!glow)root.querySelectorAll('[filter]').forEach(function(e){if(/glow/i.test(e.getAttribute('filter')))e.removeAttribute('filter')})}apply();setTimeout(apply,0)})();</script>`
   const i = s.lastIndexOf('</template>')
   return i >= 0 ? s.slice(0, i) + post + s.slice(i) : s + post

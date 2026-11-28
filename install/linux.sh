@@ -128,8 +128,8 @@ ffmpeg_step() {
 venv_step() {
   step "Python-Umgebung ($VENV)"
   local req="$REPO/tiktok-videos/erik-editor/requirements.txt"
-  local stamp; stamp="$(cat "$req" 2>/dev/null | sha256sum | cut -c1-16)-cv2"
-  if [ -x "$VENV/bin/python" ] && [ "$(cat "$VENV/.nls-req" 2>/dev/null)" = "$stamp" ] && "$VENV/bin/python" -c 'import faster_whisper, cv2, numpy' 2>/dev/null; then
+  local stamp; stamp="$(cat "$req" 2>/dev/null | sha256sum | cut -c1-16)-cv4"
+  if [ -x "$VENV/bin/python" ] && [ "$(cat "$VENV/.nls-req" 2>/dev/null)" = "$stamp" ] && "$VENV/bin/python" -c 'import faster_whisper, numpy, cv2; cv2.CascadeClassifier; cv2.FaceDetectorYN' 2>/dev/null; then
     c_ok "faster-whisper, OpenCV, numpy da"; return 0
   fi
   [ "$MODE" = check ] && { c_miss "Python-Pakete"; MISSING+=("venv"); return 0; }
@@ -137,7 +137,7 @@ venv_step() {
   mkdir -p "$NLS_HOME"
   [ -x "$VENV/bin/python" ] || "$py" -m venv "$VENV" || die "venv ließ sich nicht anlegen (python3-venv installiert?)."
   "$VENV/bin/python" -m pip install -q --upgrade pip || true
-  "$VENV/bin/python" -m pip install -q -r "$req" opencv-python-headless numpy || die "pip install ist fehlgeschlagen (siehe oben)."
+  "$VENV/bin/python" -m pip install -q -r "$req" "opencv-python-headless<5" numpy || die "pip install ist fehlgeschlagen (siehe oben)."
   echo "$stamp" > "$VENV/.nls-req"
   c_ok "Python-Pakete installiert"
 }

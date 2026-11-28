@@ -1,0 +1,71 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+    #ncheck .nk-row { font-size: calc(var(--u) * 4.4); font-weight: 650; }
+    @media (orientation: portrait) { #ncheck .nk-row { font-size: calc(var(--u) * 4.5); } }
+  </style>
+  <div id="ncheck" data-nk="ncheck" data-composition-id="ncheck" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Clipboard checklist (what it takes / what it does not): a hairline clipboard draws on, each line arrives on
+      // its word and its box is ticked in the accent (ok) or crossed out and dimmed (not needed). Nothing strikes
+      // through the letters. The board floats a little the whole time.
+      const k = NK("ncheck", { dur: 3.2, min: 2, ly: [62, 56] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, DIM, BG, BG2, INK60, INK40, INK25 } = k;
+      let items = (Array.isArray(k.V.items) ? k.V.items : []).filter((x) => Array.isArray(x) && String(x[0] ?? "").trim()).slice(0, 4).map((x) => [String(x[0]).trim(), x[1], x[2] == null ? 1 : Number(x[2]) ? 1 : 0]);
+      if (items.length < 2) items = [["Startkapital", 0.6, 0], ["eigenes Produkt", 1.2, 0], ["dein Handy", 1.9, 1]];
+      const n = items.length, title = k.str("title", ""), label = k.str("label", ""), word = k.str("word", "");
+      const T = k.times(items, 0.6, 0.55);
+      const SW = (LAND ? 94 : 74) * U, rowH = (LAND ? 12 : 13.5) * U, head = title ? (LAND ? 10 : 11.5) * U : 6 * U, SH = head + n * rowH + 2.5 * U;
+      const cx = W / 2, cyc = (LAND ? 0.62 : 0.56) * H, x0 = cx - SW / 2, y0 = cyc - SH / 2, r = 2.2 * U;
+      const rr = (x, y, w, h, q) => "M" + (x + q) + " " + y + " H" + (x + w - q) + " a" + q + " " + q + " 0 0 1 " + q + " " + q + " V" + (y + h - q) + " a" + q + " " + q + " 0 0 1 " + -q + " " + q + " H" + (x + q) + " a" + q + " " + q + " 0 0 1 " + -q + " " + -q + " V" + (y + q) + " a" + q + " " + q + " 0 0 1 " + q + " " + -q + " Z";
+      const board = s("g", {}), FILL = k.mix(BG2, BG, 0.55);
+      const back = line(rr(x0 + 1.3 * U, y0 + 1.3 * U, SW, SH, r), { c: INK25, w: 0.24 }, board);
+      const sheet = line(rr(x0, y0, SW, SH, r), { c: INK60, w: 0.32, at: { fill: FILL } }, board);
+      const clipG = k.grp(cx, y0, board);
+      s("path", { d: rr(-8 * U, -2.3 * U, 16 * U, 4.6 * U, 1.4 * U), fill: BG, stroke: INK, "stroke-width": (0.3 * U).toFixed(2) }, clipG);
+      s("circle", { cy: -2.3 * U, r: (1.5 * U).toFixed(1), fill: BG, stroke: INK, "stroke-width": (0.3 * U).toFixed(2) }, clipG);
+      s("circle", { cy: -2.3 * U, r: (0.5 * U).toFixed(1), fill: ACC }, clipG);
+      const hl = title ? line("M" + (x0 + 4 * U) + " " + (y0 + head) + " H" + (x0 + SW - 4 * U), { c: INK25, w: 0.24 }, board) : null;
+      const bs = (LAND ? 5.6 : 5.8) * U, bx = x0 + 5 * U + bs / 2, tx = x0 + 14.5 * U, tmax = SW - 18.5 * U;
+      const world2 = k.mk("div", "nk-layer"); // the row texts ride with the board
+      world2.style.pointerEvents = "none";
+      const titleEl = title ? k.text(title, "lab", cx, y0 + head / 2 + 1.2 * U, { max: SW - 22 * U, par: world2 }) : null;
+      const rows = items.map((it, i) => {
+        const y = y0 + head + (i + 0.5) * rowH + 0.6 * U, g = k.grp(bx, y, board), ok = it[2];
+        const box = s("rect", { x: -bs / 2, y: -bs / 2, width: bs, height: bs, rx: 0.9 * U, fill: "none", stroke: INK40, "stroke-width": (0.28 * U).toFixed(2) }, g);
+        const hot = ok ? s("rect", { x: -bs / 2, y: -bs / 2, width: bs, height: bs, rx: 0.9 * U, fill: ACC, "fill-opacity": 0.18, stroke: ACC, "stroke-width": (0.36 * U).toFixed(2), filter: k.glow }, g) : null;
+        const mk = line(ok ? "M" + -0.22 * bs + " " + 0.02 * bs + " L" + -0.06 * bs + " " + 0.18 * bs + " L" + 0.24 * bs + " " + -0.17 * bs : "M" + -0.18 * bs + " " + -0.18 * bs + " L" + 0.18 * bs + " " + 0.18 * bs + " M" + 0.18 * bs + " " + -0.18 * bs + " L" + -0.18 * bs + " " + 0.18 * bs, { c: ok ? ACC : INK, w: 0.46 }, g);
+        const sep = i < n - 1 ? line("M" + tx + " " + (y + rowH / 2) + " H" + (x0 + SW - 4 * U), { c: INK25, w: 0.2 }, board) : null;
+        const el = k.text(it[0], "body row", tx, y, { a: 0, max: tmax, lines: 2, par: world2 });
+        return { g, box, hot, mk, sep, el, ok, y };
+      });
+      k.kicker(label, word, { zone: "tl", x: x0, y: LAND ? null : Math.max(0.13, (y0 - (word ? 23 : 11) * U) / H) });
+      // ---- build
+      k.draw([back, sheet], 1 * F, 10, "power2.out", { stagger: 2 });
+      k.pop(clipG, 6 * F, { svg: true, f: 7 });
+      if (hl) k.draw(hl, 8 * F, 6);
+      if (titleEl) k.blurIn(titleEl, 8 * F, { f: 4, scale: 1 });
+      tl.fromTo(rows.map((q) => q.box), { opacity: 0 }, { opacity: 1, duration: 4 * F, stagger: 2 * F }, 9 * F);
+      const seps = rows.map((q) => q.sep).filter(Boolean);
+      if (seps.length) k.draw(seps, 10 * F, 6, "power2.out", { stagger: 2 });
+      rows.forEach((q, i) => {
+        const t = T[i];
+        k.blurIn(q.el, t - 5 * F, { f: 5, scale: 1.04, origin: "0% 50%" });
+        k.draw(q.mk, t, 5, "power2.out");
+        tl.to(q.box, { stroke: q.ok ? ACC : INK60, duration: 3 * F }, t);
+        if (q.hot) { gsap.set(q.hot, { opacity: 0 }); tl.fromTo(q.hot, { opacity: 0, scale: 1.8, svgOrigin: "0 0" }, { opacity: 1, scale: 1, svgOrigin: "0 0", duration: 4 * F, ease: "power3.in", immediateRender: false }, t - 2 * F); }
+        else { tl.to(q.el, { color: DIM, duration: 7 * F, ease: "power1.out" }, t + 4 * F); tl.to(q.mk, { stroke: INK60, duration: 7 * F }, t + 4 * F); }
+        tl.fromTo(q.g, { scale: 1.25 }, { scale: 1, duration: 7 * F, ease: "back.out(2.4)", svgOrigin: "0 0", immediateRender: false }, t + 2 * F);
+      });
+      // the board floats (perpetual): the line art and its text ride together
+      const clock = { t: 0 }, float = () => { const y = Math.sin(clock.t * 2.1) * 0.45 * U, a = Math.sin(clock.t * 1.3 + 1) * 0.35; board.setAttribute("transform", "translate(0 " + y.toFixed(2) + ") rotate(" + a.toFixed(3) + " " + cx + " " + cyc + ")"); world2.style.transform = "translateY(" + y.toFixed(2) + "px) rotate(" + a.toFixed(3) + "deg)"; };
+      world2.style.transformOrigin = cx + "px " + cyc + "px";
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: float }, 0);
+      const last = rows[n - 1];
+      k.focus(bx, last.y); k.punch(T[n - 1] + 1 * F, 0.028);
+      k.done({ key: T[n - 1], fx: bx + 10 * U, fy: last.y, zoom: 1.1, def: 3 });
+    })();
+  </script>
+</template>

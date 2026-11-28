@@ -1,0 +1,74 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+  </style>
+  <div id="ntrichter" data-nk="ntrichter" data-composition-id="ntrichter" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Funnel (stages that narrow: Leads -> Gespräche -> Abschlüsse): hairline tiers draw on dim, dots rain into the
+      // top and fewer make it through each tier; every tier lights on its word, a leader draws to its name and its
+      // number counts. The last tier is the accent one (hatched, glowing). The dots never stop falling.
+      const k = NK("ntrichter", { dur: 3.4, min: 2.2, ly: [58, 55] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, INK60, INK40, INK25 } = k;
+      let items = (Array.isArray(k.V.items) ? k.V.items : []).filter((x) => Array.isArray(x) && String(x[0] ?? "").trim()).slice(0, 4).map((x) => [String(x[0]).trim(), x[1] != null && x[1] !== "" && isFinite(Number(x[1])) ? Number(x[1]) : null, x[2]]);
+      if (items.length < 2) items = [["Leads", 100, 0.6], ["Gespräche", 20, 1.3], ["Abschlüsse", 5, 2.0]];
+      const n = items.length, suffix = k.str("suffix", ""), label = k.str("label", ""), word = k.str("word", "");
+      const T = k.times(items, 0.6, 0.65, 2);
+      // geometry: tiers narrow by a fixed step, the last ends in a spout
+      const th = (LAND ? 13.5 : 17.5) * U, gap = 1.8 * U, WT = (LAND ? 50 : 38) * U, step = 0.62 / n;
+      const cx = (LAND ? 0.37 : 0.31) * W, total = n * th + (n - 1) * gap + 4 * U, y0 = (LAND ? 0.6 : 0.555) * H - total / 2;
+      const wAt = (y) => WT * (1 - step * Math.max(0, Math.min(n, (y - y0) / (th + gap))));
+      const tiers = items.map((_, i) => {
+        const ya = y0 + i * (th + gap), yb = ya + th, wa = wAt(ya) / 2, wb = wAt(yb) / 2, last = i === n - 1;
+        const d = "M" + (cx - wa) + " " + ya + " H" + (cx + wa) + " L" + (cx + wb) + " " + yb + (last ? " V" + (yb + 4 * U) + " H" + (cx - wb) + " V" + yb : " H" + (cx - wb)) + " Z";
+        return { ya, yb, wa, wb, last, d, mid: (ya + yb) / 2 };
+      });
+      const hid = "ntrichter-h", pat = s("pattern", { id: hid, patternUnits: "userSpaceOnUse", width: (1.3 * U).toFixed(1), height: (1.3 * U).toFixed(1), patternTransform: "rotate(45)" }, k.defs);
+      s("line", { x1: 0, y1: 0, x2: 0, y2: (1.3 * U).toFixed(1), stroke: ACC, "stroke-width": (0.3 * U).toFixed(2), opacity: 0.55 }, pat);
+      const gDots = s("g", {});
+      tiers.forEach((t) => { t.path = line(t.d, { c: INK40, w: 0.3 }); if (t.last) t.hot = s("path", { d: t.d, fill: "url(#" + hid + ")", stroke: ACC, "stroke-width": (0.46 * U).toFixed(2), "stroke-linejoin": "round", filter: k.glow }); });
+      // dots: each has a lane (-1..1 of the half width), a phase and how many tiers it survives
+      const dots = Array.from({ length: 44 }, (_, j) => ({ e: s("circle", { r: ((0.34 + k.rnd() * 0.22) * U).toFixed(1), fill: INK }, gDots), lane: k.rnd() * 1.7 - 0.85, ph: k.rnd(), sp: 0.5 + k.rnd() * 0.25, deep: 1 + Math.floor(Math.pow(k.rnd(), 2.2) * n) }));
+      dots.slice(0, 4).forEach((d) => (d.deep = n)); // some always make it to the end
+      const clock = { t: 0 }, top = y0 - 7 * U;
+      const flow = () => {
+        const active = T.filter((t) => clock.t >= t - 0.1).length;
+        dots.forEach((d) => {
+          const p = (clock.t * d.sp + d.ph) % 1, lim = Math.min(d.deep, Math.max(1, active)), yEnd = y0 + lim * (th + gap) - gap + (lim === n ? 3 * U : 0), y = top + p * (y0 + total - top);
+          const vis = y < yEnd && clock.t > 0.2 ? Math.min(1, (y - top) / (3 * U)) * Math.min(1, (yEnd - y) / (2.5 * U)) : 0;
+          d.e.setAttribute("cx", (cx + d.lane * (wAt(y) / 2 - 1.2 * U)).toFixed(1)); d.e.setAttribute("cy", y.toFixed(1)); d.e.setAttribute("opacity", (vis * (y > tiers[n - 1].ya && d.deep === n ? 1 : 0.75)).toFixed(2));
+          d.e.setAttribute("fill", y > tiers[n - 1].ya && active === n ? ACC : INK);
+        });
+      };
+      flow();
+      // names and numbers on the right, a leader from each tier
+      const tx = (LAND ? 0.58 : 0.555) * W, tmax = (LAND ? 0.3 : 0.32) * W;
+      const rows = items.map((it, i) => {
+        const t = tiers[i], hasV = it[1] != null, xe = cx + (t.wa + t.wb) / 2 + 1.2 * U;
+        const lead = line("M" + xe + " " + t.mid + " H" + (tx - 2.4 * U), { c: t.last ? ACC : INK40, w: 0.24 });
+        const dot = s("circle", { cx: tx - 2.4 * U, cy: t.mid, r: (0.6 * U).toFixed(1), fill: t.last ? ACC : INK });
+        const dec = hasV ? Math.min(2, (String(it[1]).split(".")[1] || "").length) : 0;
+        const val = hasV ? k.text('<span class="nk-v">' + k.fmt(it[1], dec) + "</span>" + (suffix ? "<i>" + k.esc(suffix) + "</i>" : ""), "fact", tx, t.mid - 2.1 * U, { html: true, lock: true, a: 0, size: LAND ? 7 : 7.6, max: tmax, color: t.last ? ACC : INK }) : null;
+        const name = k.text(it[0], "cap", tx, t.mid + (hasV ? 4.1 : 0) * U, { a: 0, max: tmax, size: hasV ? 3 : 3.8, lines: hasV ? 1 : 2 });
+        return { lead, dot, val, name, dec };
+      });
+      k.kicker(label, word, { zone: "tl", x: cx - WT / 2, y: LAND ? null : Math.max(0.13, (y0 - (word ? 26 : 15) * U) / H) });
+      // ---- build
+      k.draw(tiers.map((t) => t.path), 1 * F, 9, "power2.out", { stagger: 3 });
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: flow }, 0);
+      rows.forEach((r, i) => {
+        const t = T[i], tier = tiers[i];
+        tl.to(tier.path, { stroke: INK, duration: 4 * F }, t - 2 * F);
+        k.draw(r.lead, t - 2 * F, 5, "power2.out");
+        k.pop(r.dot, t + 2 * F, { f: 5, back: 3, svg: tx - 2.4 * U + " " + tiers[i].mid });
+        if (r.val) { k.blurIn(r.val, t - 1 * F, { f: 3, scale: 1.1, origin: "0% 50%" }); k.count(r.val, items[i][1], t, 12 * F, { dec: r.dec }); }
+        k.blurIn(r.name, t + (r.val ? 3 : 0) * F, { f: 4, scale: 1, origin: "0% 50%" });
+        if (tier.hot) { gsap.set(tier.hot, { opacity: 0 }); tl.fromTo(tier.hot, { opacity: 0 }, { opacity: 1, duration: 5 * F, ease: "power2.out", immediateRender: false }, t - 1 * F); }
+      });
+      const L = tiers[n - 1];
+      k.focus(cx, L.mid); k.punch(T[n - 1] + 2 * F, 0.03);
+      k.done({ key: T[n - 1] + 0.1, fx: (cx + tx) / 2, fy: L.mid, zoom: 1.12, def: 1 });
+    })();
+  </script>
+</template>

@@ -25,7 +25,7 @@ const [cmd = 'status', ...rest] = process.argv.slice(2)
 const opt = (f, d = null) => (rest.includes(f) ? rest[rest.indexOf(f) + 1] : d)
 
 async function api(p, init) {
-  const r = await fetch(`${BASE}${p}`, { ...init, headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15_000) })
+  const r = await fetch(`${BASE}${p}`, { ...init, headers: { 'content-type': 'application/json', 'x-nls': '1' /* the server's CSRF guard wants it */ }, signal: AbortSignal.timeout(15_000) })
   if (!r.ok) throw new Error(`${p}: HTTP ${r.status} ${await r.text()}`)
   return r.json()
 }

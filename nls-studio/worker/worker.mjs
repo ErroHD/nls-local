@@ -45,6 +45,7 @@ import { planJustcutFx, sentencesFromCards } from './lib/justcutfx.mjs'
 import { parseAmount } from './lib/scenes.mjs'
 import { footagePalette } from './lib/palette.mjs'
 import { pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
+import { mixScenes } from './lib/scenemix.mjs'
 import { getAnthropicKey } from './lib/secrets.mjs'
 import { applyLineScenes, planLineScenes } from './lib/lineplanner.mjs'
 import { boostAccent, iconOf, overlayHf, overlayUi, renderHf, showWindows } from './lib/hfinsert.mjs'
@@ -457,6 +458,7 @@ async function remember(owner, plan) {
   if (plan.capSystem) push('capSystems', plan.capSystem)
   if (plan.stackLook) push('stackLooks', plan.stackLook)
   if (plan.mgTheme) push('mgThemes', plan.mgTheme)
+  if (plan.mgComps) push('mgComps', plan.mgComps)
   all[owner] = h
   mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
   await writeFile(HISTORY_FILE, JSON.stringify(all))
@@ -731,6 +733,13 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             else if (!choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) choices = await waitForPlan({ dir: process.env.NLS_PLAN_DIR, job, windows, sentences: refSents, db, report, log, isStopping: () => stopping })
             const planned = choices ? applyLineScenes(windows, choices, { palette, sentences: refSents }) : null
             ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette })
+            // many graphic types: each line scene may become a designed scene of the same content, never twice a type
+            if (process.env.MG_MIX !== 'off') {
+              const mixed = mixScenes(ins, { seed, recent: (hist.mgComps ?? []).at(-1) ?? [], palette })
+              ins = mixed.inserts
+              plan.mgComps = mixed.comps
+              log(`  Grafik-Typen: ${mixed.comps.join(', ')}`)
+            }
             plan.scenes = plan.scenes.filter((x) => x.type !== 'hfInsert')
             log(`  Farben aus dem Bild: Töne ${palette.hues.join('° / ')}° -> ${palette.bg} ${palette.ink} ${palette.accent} ${palette.accent2}`)
           }

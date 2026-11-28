@@ -1,0 +1,85 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+    #nlupe .nl-lens { position: absolute; left: 0; top: 0; border-radius: 50%; overflow: hidden; background: var(--fill); }
+    #nlupe .nl-copy { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  </style>
+  <div id="nlupe" data-nk="nlupe" data-composition-id="nlupe" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Magnifier (the proof moment): a hairline statement sheet draws on with rows of entries, a magnifying glass
+      // glides over them and stops on the one line that matters: under the glass the amount stands large and sharp
+      // (a real magnified copy of the sheet), the rim turns accent and a check badge pops. The glass keeps hovering.
+      const k = NK("nlupe", { dur: 2.4, min: 1.8, ly: [44, 44] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, DIM, BG, BG2, INK60, INK40, INK25 } = k;
+      const value = Math.max(0, k.num("value", 50000)), suffix = k.str("suffix", "€"), row = k.str("row", "Auszahlung"), title = k.str("title", ""), label = k.str("label", ""), word = k.str("word", "");
+      const dec = Math.min(2, (String(k.V.value ?? "").split(".")[1] || "").length), vtxt = k.fmt(value, dec) + (suffix ? " " + suffix : "");
+      const land = Math.max(1.0, Math.min(DUR - 0.6, k.num("landAt", Math.min(1.5, DUR * 0.58))));
+      const SW = (LAND ? 78 : 70) * U, RH = (LAND ? 8.4 : 10.5) * U, NR = 5, KEY = 2, head = (LAND ? 9 : 10.5) * U, SH = head + NR * RH + 2 * U;
+      const cx = W / 2, cyc = 0.44 * H, x0 = cx - SW / 2, y0 = cyc - SH / 2, rad = 2.2 * U, R = (LAND ? 13 : 16) * U;
+      let M = 2;
+      const rowY = (i) => y0 + head + (i + 0.5) * RH + 0.6 * U, vx = x0 + SW - 5 * U, ky = rowY(KEY);
+      const rr = (x, y, w, h, q) => "M" + (x + q) + " " + y + " H" + (x + w - q) + " a" + q + " " + q + " 0 0 1 " + q + " " + q + " V" + (y + h - q) + " a" + q + " " + q + " 0 0 1 " + -q + " " + q + " H" + (x + q) + " a" + q + " " + q + " 0 0 1 " + -q + " " + -q + " V" + (y + q) + " a" + q + " " + q + " 0 0 1 " + q + " " + -q + " Z";
+      // the sheet is built twice: on the stage, and once more inside the glass (magnified)
+      const WID = [[0.3, 0.16], [0.38, 0.2], [0, 0], [0.26, 0.14], [0.34, 0.18]];
+      const sheet = (par, copy) => {
+        const sv = copy ? k.newSvg(par) : k.svg, parts = { rows: [] };
+        parts.outline = line(rr(x0, y0, SW, SH, rad), { c: INK60, w: 0.32, at: { fill: k.mix(BG2, BG, 0.55), "fill-opacity": copy ? 1 : 0.6 } }, sv);
+        parts.hl = line("M" + x0 + " " + (y0 + head) + " H" + (x0 + SW), { c: INK25, w: 0.24 }, sv);
+        for (let i = 0; i < NR; i++) {
+          const y = rowY(i);
+          if (i < NR - 1) parts.rows.push(line("M" + (x0 + 5 * U) + " " + (y + RH / 2) + " H" + (x0 + SW - 5 * U), { c: INK25, w: 0.18 }, sv));
+          if (i !== KEY) { parts.rows.push(line("M" + (x0 + 5 * U) + " " + y + " h" + SW * WID[i][0], { c: INK25, w: 1.3 }, sv)); parts.rows.push(line("M" + vx + " " + y + " h" + -SW * WID[i][1], { c: INK25, w: 1.3 }, sv)); }
+        }
+        parts.title = title ? k.text(title, "lab", x0 + 5 * U, y0 + head / 2 + 0.3 * U, { a: 0, max: SW * 0.7, par, free: copy }) : null;
+        parts.name = k.text(row, "cap", x0 + 5 * U, ky, { a: 0, max: SW * 0.46, par, free: copy, size: LAND ? 2.7 : 3.1 });
+        parts.val = k.text(vtxt, "fact", vx, ky, { a: 1, max: SW * 0.36, par, free: copy, size: LAND ? 3.1 : 3.4, color: copy ? ACC : INK });
+        return parts;
+      };
+      const base = sheet(null, false);
+      const lens = k.mk("div", "nl-lens"), copyL = k.mk("div", "nl-copy", lens);
+      lens.style.width = lens.style.height = 2 * R + "px"; copyL.style.width = W + "px"; copyL.style.height = H + "px";
+      copyL.setAttribute("data-nk-copy", "1");
+      sheet(copyL, true);
+      // the glass: rim, shine, handle (its own svg above the lens)
+      const top = k.newSvg(), gO = s("g", {}, top), gL = s("g", {}, gO);
+      const rim = s("circle", { r: R, fill: "none", stroke: INK, "stroke-width": (0.5 * U).toFixed(2) }, gL);
+      const rimA = s("circle", { r: R, fill: "none", stroke: ACC, "stroke-width": (0.62 * U).toFixed(2), filter: k.glow, opacity: 0 }, gL);
+      line("M" + (-0.62 * R).toFixed(1) + " " + (-0.5 * R).toFixed(1) + " A" + (0.8 * R).toFixed(1) + " " + (0.8 * R).toFixed(1) + " 0 0 1 " + (-0.1 * R).toFixed(1) + " " + (-0.79 * R).toFixed(1), { c: INK60, w: 0.3 }, gL);
+      const q45 = Math.SQRT1_2;
+      line("M" + (R * q45 + 0.6 * U).toFixed(1) + " " + (R * q45 + 0.6 * U).toFixed(1) + " L" + ((R + 8.5 * U) * q45).toFixed(1) + " " + ((R + 8.5 * U) * q45).toFixed(1), { w: 1.5 }, gL);
+      const chk = k.grp(-R * q45, -R * q45, gL);
+      s("circle", { r: (2.6 * U).toFixed(1), fill: ACC }, chk); line("M" + -1.1 * U + " " + 0.1 * U + " L" + -0.3 * U + " " + 0.9 * U + " L" + 1.2 * U + " " + -0.8 * U, { c: BG, w: 0.5 }, chk);
+      // path of the glass: in from the top left, over the first row, then onto the key amount
+      const tgt = [vx - 8 * U, ky], P0 = [x0 - 2 * U, y0 - 6 * U], P1 = [x0 + SW * 0.34, rowY(0) + 1 * U];
+      // the glass stops centred on the amount, and magnifies it as far as the whole amount still fits inside the rim
+      k.refit(() => { const vw = Math.max(1, base.val.offsetWidth); M = Math.max(1.3, Math.min(2.2, (1.72 * R) / vw)); tgt[0] = vx - vw / 2; });
+      const st = { a: 0, b: 0 }, clock = { t: 0 };
+      const render = () => {
+        const hv = clock.t > land + 0.3 ? Math.min(1, (clock.t - land - 0.3) / 0.4) : 0, lx = P0[0] + (P1[0] - P0[0]) * st.a + (tgt[0] - P1[0]) * st.b + Math.sin(clock.t * 2.6) * 0.5 * U * hv, ly = P0[1] + (P1[1] - P0[1]) * st.a + (tgt[1] - P1[1]) * st.b + Math.cos(clock.t * 2.1) * 0.4 * U * hv;
+        lens.style.transform = "translate(" + (lx - R).toFixed(1) + "px," + (ly - R).toFixed(1) + "px)";
+        copyL.style.transform = "translate(" + R + "px," + R + "px) scale(" + M + ") translate(" + (-lx).toFixed(1) + "px," + (-ly).toFixed(1) + "px)";
+        gO.setAttribute("transform", "translate(" + lx.toFixed(1) + " " + ly.toFixed(1) + ")");
+      };
+      render();
+      k.kicker(label, word, { zone: "bottom" });
+      // ---- build
+      k.draw(base.outline, 1 * F, 10, "power2.out"); k.draw(base.hl, 6 * F, 6);
+      k.draw(base.rows, 7 * F, 5, "power2.out", { stagger: 1 });
+      if (base.title) k.blurIn(base.title, 8 * F, { f: 4, scale: 1 });
+      k.blurIn([base.name, base.val], 11 * F, { f: 4, scale: 1, stagger: 2 });
+      const tIn = 0.4;
+      tl.fromTo([lens, gL], { opacity: 0 }, { opacity: 1, duration: 4 * F, ease: "power2.out" }, tIn);
+      tl.fromTo(st, { a: 0 }, { a: 1, duration: Math.max(0.2, (land - tIn) * 0.42), ease: "sine.inOut", immediateRender: false, onUpdate: render }, tIn);
+      tl.fromTo(st, { b: 0 }, { b: 1, duration: Math.max(0.25, (land - tIn) * 0.5), ease: "power3.inOut", immediateRender: false, onUpdate: render }, tIn + (land - tIn) * 0.5);
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: render }, 0);
+      tl.to(rimA, { opacity: 1, duration: 4 * F, ease: "power2.out" }, land);
+      tl.fromTo(gL, { scale: 1.08 }, { scale: 1, duration: 9 * F, ease: "back.out(2.6)", svgOrigin: "0 0", immediateRender: false }, land);
+      k.pop(chk, land + 5 * F, { svg: true, f: 7, back: 3 });
+      tl.to([base.name], { color: ACC, duration: 6 * F }, land + 2 * F);
+      k.focus(vx - 8 * U, ky); k.punch(land, 0.032);
+      k.done({ key: land, fx: vx - 8 * U, fy: ky, zoom: 1.14, def: 3 });
+    })();
+  </script>
+</template>

@@ -1,0 +1,87 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+    #nchat .nc-phone { position: absolute; }
+    #nchat .nc-head { position: absolute; left: calc(var(--u) * 4.4); right: calc(var(--u) * 4.4); top: calc(var(--u) * 3.6); height: calc(var(--u) * 7.2); display: flex; align-items: center; gap: calc(var(--u) * 2); }
+    #nchat .nc-av { flex: none; width: calc(var(--u) * 6.6); height: calc(var(--u) * 6.6); border-radius: 50%; border: calc(var(--u) * 0.3) solid var(--ink); display: grid; place-items: center; font: 900 calc(var(--u) * 3) "NK Mont", "Montserrat", sans-serif; color: var(--ink); }
+    #nchat .nc-name { position: static; }
+    #nchat .nc-on { flex: none; width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border-radius: 50%; background: var(--acc); margin-left: auto; }
+    #nchat .nc-body { position: absolute; left: calc(var(--u) * 4.2); right: calc(var(--u) * 4.2); top: calc(var(--u) * 15.5); display: flex; flex-direction: column; gap: calc(var(--u) * 2.4); font: 600 calc(var(--u) * 3.7) / 1.25 "NK Inter", "Inter", sans-serif; }
+    #nchat .nc-row { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+    #nchat .nc-row.out { align-items: flex-end; }
+    #nchat .nc-b { max-width: 84%; padding: 0.5em 0.78em; border: calc(var(--u) * 0.28) solid var(--ink60); border-radius: 0.85em; border-bottom-left-radius: 0.22em; overflow-wrap: anywhere; color: var(--ink); background: var(--fill); }
+    #nchat .nc-row.out .nc-b { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 15%, var(--fill)); border-bottom-left-radius: 0.85em; border-bottom-right-radius: 0.22em; }
+    #nchat .nc-ty { position: absolute; left: 0; top: 0; display: flex; gap: 0.3em; padding: 0.62em 0.75em; border: calc(var(--u) * 0.28) solid var(--ink40); border-radius: 0.85em; border-bottom-left-radius: 0.22em; }
+    #nchat .nc-ty i { width: 0.36em; height: 0.36em; border-radius: 50%; background: var(--ink60); }
+    #nchat .nc-tk { height: 0.75em; margin-top: 0.22em; overflow: visible; }
+    @media (orientation: portrait) { #nchat .nc-body { font-size: calc(var(--u) * 4.6); } }
+  </style>
+  <div id="nchat" data-nk="nchat" data-composition-id="nchat" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Chat (a message he quotes or asks for): a line-art phone draws on, the other side types (three dots), the
+      // message pops out of its corner, the answer goes out in the accent with its delivered ticks. Every bubble
+      // lands on its spoken time; the last one keeps a soft glow.
+      const k = NK("nchat", { dur: 3, min: 2, ly: [50, 58] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, INK60, INK40, INK25 } = k;
+      let msgs = (Array.isArray(k.V.messages) ? k.V.messages : []).filter((x) => Array.isArray(x) && String(x[0] ?? "").trim()).slice(0, 3).map((x, i) => [String(x[0]).trim(), x[1], x[2] === "out" || x[2] === "in" ? x[2] : i % 2 ? "out" : "in"]);
+      if (!msgs.length) msgs = [["Wie machst du das?", 0.7, "in"], ["Schreib mir SKILL", 1.6, "out"]];
+      const name = k.str("name", ""), label = k.str("label", ""), word = k.str("word", "");
+      const T = k.times(msgs, 0.7, 0.8);
+      const PW = (LAND ? 52 : 66) * U, PH = (LAND ? 78 : 72) * U, cx = (LAND ? 0.69 : 0.5) * W, cy = (LAND ? 0.5 : 0.575) * H, x0 = cx - PW / 2, y0 = cy - PH / 2, r = 6 * U;
+      const rr = (x, y, w, h, q) => "M" + (x + q) + " " + y + " H" + (x + w - q) + " a" + q + " " + q + " 0 0 1 " + q + " " + q + " V" + (y + h - q) + " a" + q + " " + q + " 0 0 1 " + -q + " " + q + " H" + (x + q) + " a" + q + " " + q + " 0 0 1 " + -q + " " + -q + " V" + (y + q) + " a" + q + " " + q + " 0 0 1 " + q + " " + -q + " Z";
+      const shell = line(rr(x0, y0, PW, PH, r), { c: INK60, w: 0.34, at: { fill: k.mix(k.BG2, k.BG, 0.55), "fill-opacity": 0.7 } });
+      const inner = line(rr(x0 + 1.5 * U, y0 + 1.5 * U, PW - 3 * U, PH - 3 * U, r - 1.5 * U), { c: INK25, w: 0.2 });
+      const notch = line("M" + (cx - 5 * U) + " " + (y0 + 1.5 * U) + " h" + 10 * U, { c: INK60, w: 0.9 });
+      const hl = line("M" + (x0 + 1.5 * U) + " " + (y0 + 13 * U) + " H" + (x0 + PW - 1.5 * U), { c: INK25, w: 0.22 });
+      const bar = line(rr(x0 + 4.2 * U, y0 + PH - 11.5 * U, PW - 8.4 * U, 7 * U, 3.5 * U), { c: INK40, w: 0.24 });
+      const sendG = k.grp(x0 + PW - 7.7 * U, y0 + PH - 8 * U);
+      s("circle", { r: (2.5 * U).toFixed(1), fill: "none", stroke: ACC, "stroke-width": (0.3 * U).toFixed(2) }, sendG);
+      line("M0 " + 1.1 * U + " V" + -1.1 * U + " M" + -0.9 * U + " " + -0.2 * U + " L0 " + -1.1 * U + " L" + 0.9 * U + " " + -0.2 * U, { c: ACC, w: 0.3 }, sendG);
+      const ph = k.mk("div", "nc-phone");
+      ph.style.cssText = "left:" + x0 + "px;top:" + y0 + "px;width:" + PW + "px;height:" + PH + "px";
+      const head = k.mk("div", "nc-head", ph), av = k.mk("div", "nc-av", head, (name || "?").charAt(0).toUpperCase());
+      const nameEl = name ? k.mk("div", "nk-t nk-cap nc-name", head, name) : null;
+      const on = k.mk("div", "nc-on", head);
+      if (!name) av.textContent = "";
+      const body = k.mk("div", "nc-body", ph);
+      const rows = msgs.map((m) => {
+        const row = k.mk("div", "nc-row" + (m[2] === "out" ? " out" : ""), body), b = k.mk("div", "nc-b", row, m[0]);
+        const ty = m[2] === "in" ? k.mk("div", "nc-ty", row) : null;
+        if (ty) for (let q = 0; q < 3; q++) k.mk("i", "", ty);
+        let tk = null;
+        if (m[2] === "out") { tk = document.createElementNS("http://www.w3.org/2000/svg", "svg"); tk.setAttribute("class", "nc-tk"); tk.setAttribute("viewBox", "0 0 30 12"); tk.style.width = "1.9em"; row.appendChild(tk); ["M2 6.5 L6.5 10.5 L14 1.5", "M11 6.5 L15.5 10.5 L23 1.5"].forEach((d) => s("path", { d, fill: "none", stroke: ACC, "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" }, tk)); }
+        k.texts.push(b);
+        return { row, b, ty, tk, out: m[2] === "out" };
+      });
+      if (nameEl) k.texts.push(nameEl);
+      // the bubbles always fit the screen of the phone: the type gets smaller before anything is cut
+      k.refit(() => { body.style.fontSize = ""; let fs = parseFloat(getComputedStyle(body).fontSize); const avail = PH - 15.5 * U - 13.5 * U; while (body.offsetHeight > avail && fs > 2.5 * U) { fs *= 0.95; body.style.fontSize = fs + "px"; } if (nameEl) { nameEl.style.fontSize = ""; const mx = PW - 22 * U; if (nameEl.offsetWidth > mx) nameEl.style.fontSize = Math.max(2.2 * U, (parseFloat(getComputedStyle(nameEl).fontSize) * mx) / nameEl.offsetWidth) + "px"; } });
+      if (LAND) k.kicker(label, word, { x: 0.12 * W, a: 0, y: 0.4, max: 0.36 * W, lines: 2 }); else k.kicker(label, word);
+      // ---- build
+      k.draw(shell, 1 * F, 12, "power2.out"); k.draw([inner, notch, hl], 5 * F, 7, "power2.out", { stagger: 2 });
+      k.draw(bar, 9 * F, 6); k.pop(sendG, 11 * F, { svg: true, f: 6 });
+      k.pop(av, 7 * F, { f: 7 });
+      if (nameEl) k.blurIn(nameEl, 9 * F, { f: 4, scale: 1 });
+      k.pop(on, 12 * F, { f: 5, back: 3 });
+      rows.forEach((q, i) => {
+        const t = T[i];
+        gsap.set(q.b, { opacity: 0 });
+        if (q.ty) {
+          const t0 = Math.max(0.3, t - 13 * F);
+          tl.fromTo(q.ty, { opacity: 0, scale: 0.6, transformOrigin: "0% 100%" }, { opacity: 1, scale: 1, duration: 3 * F, ease: "back.out(2)" }, t0);
+          tl.fromTo([...q.ty.children], { y: 0 }, { y: -0.22 * 3.5 * U, duration: 3 * F, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 2 * F }, t0 + 1 * F);
+          tl.to(q.ty, { opacity: 0, duration: 2 * F }, t - 2 * F);
+        }
+        tl.fromTo(q.b, { opacity: 0, scale: 0.45, filter: k.blur(0.8), transformOrigin: q.out ? "100% 100%" : "0% 100%" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 7 * F, ease: "back.out(1.9)", immediateRender: false }, t - 2 * F);
+        if (q.tk) k.draw([...q.tk.children], t + 6 * F, 4, "power2.out", { stagger: 2 });
+      });
+      const last = rows[rows.length - 1];
+      tl.to(last.b, { boxShadow: "0 0 " + (2.6 * U).toFixed(0) + "px " + k.mix(ACC, k.BG, 0.5), borderColor: ACC, duration: 8 * F, ease: "power2.out" }, T[T.length - 1] + 4 * F);
+      if (last.out) { tl.fromTo(sendG, { scale: 0.8 }, { scale: 1, duration: 8 * F, ease: "back.out(4)", svgOrigin: "0 0", immediateRender: false }, T[T.length - 1] - 2 * F); }
+      k.focus(cx, cy); k.punch(T[T.length - 1] + 2 * F, 0.028);
+      k.done({ key: T[T.length - 1] + 0.1, fx: cx, fy: y0 + PH * 0.4, zoom: 1.1, def: 0 });
+    })();
+  </script>
+</template>

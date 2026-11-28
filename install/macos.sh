@@ -99,14 +99,14 @@ if [ $CHECK -eq 0 ] && [ -n "$MISSING" ]; then printf '\nNoch offen:%s\n' "$MISS
 # ------------------------------------------------------------------ Python
 step "Python-Umgebung ($VENV)"
 REQ="$REPO/tiktok-videos/erik-editor/requirements.txt"
-STAMP="$(shasum -a 256 "$REQ" | cut -c1-16)-cv2"
-if [ -x "$VENV/bin/python" ] && [ "$(cat "$VENV/.nls-req" 2>/dev/null)" = "$STAMP" ] && "$VENV/bin/python" -c 'import faster_whisper, cv2, numpy' 2>/dev/null; then
+STAMP="$(shasum -a 256 "$REQ" | cut -c1-16)-cv4"
+if [ -x "$VENV/bin/python" ] && [ "$(cat "$VENV/.nls-req" 2>/dev/null)" = "$STAMP" ] && "$VENV/bin/python" -c 'import faster_whisper, numpy, cv2; cv2.CascadeClassifier; cv2.FaceDetectorYN' 2>/dev/null; then
   ok "faster-whisper, OpenCV, numpy da"
 elif [ $CHECK -eq 1 ]; then miss venv "Python-Pakete"
 else
   [ -x "$VENV/bin/python" ] || "$(py311)" -m venv "$VENV" || die "venv ließ sich nicht anlegen."
   "$VENV/bin/python" -m pip install -q --upgrade pip
-  "$VENV/bin/python" -m pip install -q -r "$REQ" opencv-python-headless numpy || die "pip install ist fehlgeschlagen."
+  "$VENV/bin/python" -m pip install -q -r "$REQ" "opencv-python-headless<5" numpy || die "pip install ist fehlgeschlagen."
   echo "$STAMP" > "$VENV/.nls-req"
   ok "Python-Pakete installiert"
 fi

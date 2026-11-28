@@ -1,0 +1,71 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+    #nnotif .nn-card { position: absolute; box-sizing: border-box; border: calc(var(--u) * 0.3) solid var(--ink60); border-radius: calc(var(--u) * 3.4); background: var(--fill); }
+    #nnotif .nn-card.hot { border-color: var(--acc); }
+    #nnotif .nn-in { position: absolute; inset: 0; }
+  </style>
+  <div id="nnotif" data-nk="nnotif" data-composition-id="nnotif" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Notification feed (sales coming in): a line-art bell rings, a notification drops in on top on every ping and
+      // the ones before it step down a slot and dim (three stay on screen); the running total counts up with each
+      // ping and lands on the spoken sum. The bell keeps swinging.
+      const k = NK("nnotif", { dur: 3, min: 2, ly: [56, 52] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, INK60, INK40, INK25 } = k;
+      const title = k.str("title", "Neuer Verkauf"), suffix = k.str("suffix", "€"), label = k.str("label", ""), word = k.str("word", "");
+      let items = (Array.isArray(k.V.items) ? k.V.items : []).filter((x) => Array.isArray(x)).slice(0, 5).map((x) => [String(x[0] ?? title).trim() || title, x[1] != null && x[1] !== "" && isFinite(Number(x[1])) ? Number(x[1]) : null, x[2]]);
+      if (items.length < 2) { const c = Math.max(2, Math.min(5, Math.round(k.num("count", 3)))), a = k.num("amount", null); items = Array.from({ length: c }, () => [title, a, null]); }
+      const n = items.length, total = k.num("total", null), hasT = total != null && total > 0;
+      const dec = Math.min(2, Math.max(0, ...items.map((x) => (String(x[1] ?? "").split(".")[1] || "").length), (String(k.V.total ?? "").split(".")[1] || "").length));
+      const T = k.times(items, 0.55, Math.min(0.6, (DUR - 1.3) / n), 2);
+      const CW = (LAND ? 70 : 76) * U, CH = (LAND ? 14.5 : 16.5) * U, G = 1.8 * U, vis = Math.min(n, 3), colH = vis * CH + (vis - 1) * G;
+      const cx = (LAND && hasT ? 0.36 : 0.5) * W, cyc = (LAND ? 0.62 : hasT ? 0.49 : 0.53) * H, x0 = cx - CW / 2, y0 = cyc - colH / 2;
+      // bell above the stack
+      const bx = x0 + CW - 9 * U, byy = y0 - (LAND ? 6.6 : 7.4) * U, bu = (LAND ? 0.7 : 0.74) * U;
+      const bellG = k.grp(bx, byy);
+      const bell = line("M" + -7 * bu + " " + 6 * bu + " H" + 7 * bu + " M" + -5.4 * bu + " " + 6 * bu + " V" + -0.5 * bu + " A" + 5.4 * bu + " " + 5.6 * bu + " 0 0 1 " + 5.4 * bu + " " + -0.5 * bu + " V" + 6 * bu + " M0 " + -6.1 * bu + " V" + -7.6 * bu + " M" + -1.6 * bu + " " + 8.2 * bu + " A1.7 1.7 0 0 0 " + 1.6 * bu + " " + 8.2 * bu, { w: 0.34 }, bellG);
+      const dot = s("circle", { cx: 5.6 * bu, cy: -5 * bu, r: (1.8 * bu).toFixed(1), fill: ACC, filter: k.glow }, bellG);
+      const waves = [-1, 1].map((sd) => [9.5, 12.5].map((rr) => line("M" + (bx + sd * rr * bu * 0.92).toFixed(1) + " " + (byy - rr * bu * 0.42).toFixed(1) + " Q" + (bx + sd * rr * bu * 1.18).toFixed(1) + " " + byy + " " + (bx + sd * rr * bu * 0.92).toFixed(1) + " " + (byy + rr * bu * 0.42).toFixed(1), { c: ACC, w: 0.26 }))).flat();
+      // cards (the newest in front); the icon ring and the text sit inside
+      const cards = items.map((it, i) => {
+        const c = k.mk("div", "nn-card" + (i === n - 1 ? " hot" : "")), inn = k.mk("div", "nn-in", c);
+        c.style.cssText += "left:" + x0 + "px;top:" + y0 + "px;width:" + CW + "px;height:" + CH + "px";
+        const sv = k.newSvg(inn); sv.setAttribute("width", CW); sv.setAttribute("height", CH); sv.setAttribute("viewBox", "0 0 " + CW + " " + CH);
+        k.badge(CH / 2 + 0.6 * U, CH / 2, CH * 0.3, "euro", { c: i === n - 1 ? ACC : INK, fill: "none", iw: 0.3 }, sv);
+        const tx = CH + 1.6 * U, hasA = it[1] != null;
+        const ttl = k.text(it[0], "cap", tx, hasA ? CH * 0.29 : CH / 2, { a: 0, max: CW - tx - 4 * U, par: inn, size: hasA ? 2.4 : 3.6, lines: 2, color: hasA ? k.DIM : INK });
+        const amt = hasA ? k.text("+ " + k.fmt(it[1], dec) + (suffix ? " " + suffix : ""), "fact", tx, CH * 0.66, { a: 0, max: CW - tx - 4 * U, par: inn, size: LAND ? 5 : 5.7 }) : null;
+        return { c, inn, tx: [ttl, amt].filter(Boolean) };
+      });
+      const totEl = hasT ? k.text('<span class="nk-v">' + k.fmt(total, dec) + "</span>" + (suffix ? "<i>" + k.esc(suffix) + "</i>" : ""), "fact", LAND ? 0.74 * W : W / 2, LAND ? cyc : y0 + colH + 11.5 * U, { html: true, lock: true, size: LAND ? 10.5 : 12, max: (LAND ? 0.3 : 0.7) * W }) : null;
+      k.kicker(label, word);
+      // ---- build
+      k.draw(bell, 1 * F, 9, "power2.out"); k.pop(dot, 7 * F, { f: 6, back: 3, svg: 5.6 * bu + " " + -5 * bu });
+      const sw = { a: 0 }, clock = { t: 0 };
+      const swing = () => { const amb = Math.sin(clock.t * 5.2) * 2.2; bellG.setAttribute("transform", "rotate(" + (sw.a + amb).toFixed(2) + " 0 " + (-7.6 * bu).toFixed(1) + ")"); };
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: swing }, 0);
+      const st = { v: 0 }, vOf = (j) => (hasT ? (j === n - 1 ? total : items.slice(0, j + 1).every((x) => x[1] != null) ? items.slice(0, j + 1).reduce((a, x) => a + x[1], 0) : (total * (j + 1)) / n) : 0);
+      const put = () => { if (totEl) totEl.querySelector(".nk-v").textContent = k.fmt(st.v, dec); };
+      put();
+      cards.forEach((q, i) => {
+        const t = T[i];
+        gsap.set(q.c, { opacity: 0 });
+        tl.fromTo(q.c, { opacity: 0, y: -5 * U, scale: 1.06, filter: k.blur(1) }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 5 * F, ease: "power3.out", immediateRender: false }, t - 2 * F);
+        // the bell rings and its waves go out
+        tl.fromTo(sw, { a: -16 }, { a: 0, duration: 16 * F, ease: "elastic.out(1.2, 0.3)", immediateRender: false, onUpdate: swing }, t - 2 * F);
+        tl.fromTo(waves, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 4 * F, ease: "power2.out", stagger: 1 * F, immediateRender: false }, t - 2 * F);
+        tl.to(waves, { opacity: 0, duration: 6 * F, ease: "power1.in" }, t + 4 * F);
+        // first everything before it steps down a slot, then the new one drops into the free top slot
+        cards.slice(0, i).forEach((p, j) => { const back = i - j; tl.to(p.c, { y: back * (CH + G), opacity: back >= 3 ? 0 : 1, borderColor: INK40, duration: 5 * F, ease: "power2.inOut" }, t - 7 * F); if (back === 1) tl.to(p.tx, { color: k.DIM, duration: 5 * F }, t - 7 * F); });
+        if (totEl) tl.fromTo(st, { v: i ? vOf(i - 1) : 0 }, { v: vOf(i), duration: 10 * F, ease: "power3.out", immediateRender: false, onUpdate: put }, t);
+      });
+      waves.forEach((w) => { w.setAttribute("pathLength", "1"); w.setAttribute("stroke-dasharray", "1 1"); w.setAttribute("stroke-dashoffset", "1"); });
+      if (totEl) { k.blurIn(totEl, T[0] - 2 * F, { f: 3, scale: 1.12 }); tl.fromTo(totEl, { scale: 1.06 }, { scale: 1, duration: 8 * F, ease: "back.out(2)", immediateRender: false }, T[n - 1] + 10 * F); }
+      k.keeps.push([x0, y0, x0 + CW, y0 + colH]);
+      k.focus(cx, y0 + CH / 2); k.punch(T[n - 1], 0.03);
+      k.done({ key: T[n - 1] + 0.15, fx: cx, fy: y0 + CH / 2, zoom: 1.1, def: 1 });
+    })();
+  </script>
+</template>

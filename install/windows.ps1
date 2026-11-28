@@ -90,15 +90,15 @@ if (-not $Check -and $Missing.Count -gt 0) { Write-Host "`nNoch offen: $($Missin
 Step "Python-Umgebung ($Venv)"
 $py = Join-Path $Venv 'Scripts\python.exe'
 $req = Join-Path $Repo 'tiktok-videos\erik-editor\requirements.txt'
-$stamp = "$(Hash16 $req)-cv2"
-$venvOk = (Test-Path $py) -and ((Get-Content (Join-Path $Venv '.nls-req') -ErrorAction SilentlyContinue) -eq $stamp) -and ((Run-Native $py @('-c', 'import faster_whisper, cv2, numpy') -Quiet) -eq 0)
+$stamp = "$(Hash16 $req)-cv4"
+$venvOk = (Test-Path $py) -and ((Get-Content (Join-Path $Venv '.nls-req') -ErrorAction SilentlyContinue) -eq $stamp) -and ((Run-Native $py @('-c', 'import faster_whisper, numpy, cv2; cv2.CascadeClassifier; cv2.FaceDetectorYN') -Quiet) -eq 0)
 if ($venvOk) { Ok 'faster-whisper, OpenCV, numpy da' }
 elseif ($Check) { Miss 'Python-Pakete (werden beim Einrichten installiert)'; [void]$Missing.Add('venv') }
 else {
   New-Item -ItemType Directory -Force $env:NLS_HOME | Out-Null
   if (-not (Test-Path $py)) { if ((Run-Native 'py' @('-3.11', '-m', 'venv', $Venv)) -ne 0) { Die 'venv ließ sich nicht anlegen.' } }
   [void](Run-Native $py @('-m', 'pip', 'install', '-q', '--upgrade', 'pip'))
-  if ((Run-Native $py @('-m', 'pip', 'install', '-q', '-r', $req, 'opencv-python-headless', 'numpy')) -ne 0) { Die 'pip install ist fehlgeschlagen (siehe oben).' }
+  if ((Run-Native $py @('-m', 'pip', 'install', '-q', '-r', $req, 'opencv-python-headless<5', 'numpy')) -ne 0) { Die 'pip install ist fehlgeschlagen (siehe oben).' }
   Set-Content -Path (Join-Path $Venv '.nls-req') -Value $stamp -Encoding ascii
   Ok 'Python-Pakete installiert'
 }

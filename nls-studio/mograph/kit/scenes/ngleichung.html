@@ -1,0 +1,69 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+  </style>
+  <div id="ngleichung" data-nk="ngleichung" data-composition-id="ngleichung" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Equation (A + B = C): two hairline badges pop on their words with a drawn plus between them, an equals sign
+      // draws, dots run from both into the result, and the result badge slams in larger, in the accent, inside a
+      // turning ring of ticks. Icons are line icons; a word without an icon shows its initial.
+      const k = NK("ngleichung", { dur: 2.8, min: 2.2, ly: [56, 54] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, INK60, INK40, INK25 } = k;
+      const part = (v, d) => (Array.isArray(v) && String(v[0] ?? "").trim() ? [String(v[0]).trim(), String(v[1] ?? "")] : typeof v === "string" && v.trim() ? [v.trim(), ""] : d);
+      const A = part(k.V.a, ["Handy", "phone"]), B = part(k.V.b, ["Skill", "bolt"]), C = part(k.V.c, ["Einkommen", "euro"]);
+      const op = k.str("op", "+") === "x" || k.str("op", "+") === "×" ? "x" : "+", label = k.str("label", ""), word = k.str("word", "");
+      const tA = Math.max(0.4, Math.min(DUR - 1.9, k.num("atA", 0.45))), tB = Math.max(tA + 0.35, Math.min(DUR - 1.3, k.num("atB", tA + 0.55))), tC = Math.max(tB + 0.45, Math.min(DUR - 0.7, k.num("atC", tB + 0.7)));
+      const r = (LAND ? 10.5 : 10) * U, rc = (LAND ? 14 : 13.5) * U;
+      // landscape: one row; portrait: A + B on top, = and C below
+      const pa = LAND ? [0.24 * W, 0.58 * H] : [0.29 * W, 0.4 * H], pb = LAND ? [0.455 * W, 0.58 * H] : [0.71 * W, 0.4 * H], pc = LAND ? [0.735 * W, 0.58 * H] : [0.5 * W, 0.665 * H];
+      const pp = [(pa[0] + pb[0]) / 2, pa[1]], pe = LAND ? [(pb[0] + pc[0]) / 2 - 1.2 * U, pa[1]] : [0.5 * W, 0.525 * H];
+      // connectors with running dots (drawn under the badges)
+      const cons = LAND ? [] : [pa, pb].map((p) => "M" + p[0] + " " + (p[1] + r + 9.5 * U) + " Q" + p[0] + " " + pe[1] + " " + (pe[0] + (p[0] < pe[0] ? -5 : 5) * U) + " " + pe[1]);
+      const conEls = cons.map((d) => k.dashed(d, { c: INK40, w: 0.24, at: { "stroke-dasharray": (0.3 * U).toFixed(1) + " " + (1.1 * U).toFixed(1) } }, tB + 4 * F, 8, "power2.inOut"));
+      const mkBadge = (p, R, it, hot) => {
+        const g = k.grp(p[0], p[1]);
+        const halo = s("circle", { r: (R + 1.6 * U).toFixed(1), fill: "none", stroke: hot ? ACC : INK25, "stroke-width": (0.22 * U).toFixed(2), ...(hot ? {} : { "stroke-dasharray": (0.4 * U).toFixed(1) + " " + (1.1 * U).toFixed(1) }) }, g);
+        k.badge(0, 0, R, it[1] || it[0], { c: hot ? ACC : INK, w: hot ? 0.46 : 0.32, iw: hot ? 0.44 : 0.36 }, g);
+        if (hot) g.lastChild.setAttribute("filter", k.glow);
+        return { g, halo };
+      };
+      const bA = mkBadge(pa, r, A), bB = mkBadge(pb, r, B);
+      // result: ring of ticks that keeps turning, then the badge
+      const gT = k.grp(pc[0], pc[1]);
+      for (let i = 0; i < 36; i++) { const a = (i * 10 * Math.PI) / 180, r0 = rc + 3.4 * U, r1 = rc + (i % 3 ? 4.6 : 5.8) * U; line("M" + (r0 * Math.cos(a)).toFixed(1) + " " + (r0 * Math.sin(a)).toFixed(1) + " L" + (r1 * Math.cos(a)).toFixed(1) + " " + (r1 * Math.sin(a)).toFixed(1), { c: i % 3 ? INK40 : INK60, w: 0.22 }, gT); }
+      const bC = mkBadge(pc, rc, C, true);
+      const plus = op === "x" ? [line("M" + (pp[0] - 2 * U) + " " + (pp[1] - 2 * U) + " L" + (pp[0] + 2 * U) + " " + (pp[1] + 2 * U), { w: 0.5 }), line("M" + (pp[0] + 2 * U) + " " + (pp[1] - 2 * U) + " L" + (pp[0] - 2 * U) + " " + (pp[1] + 2 * U), { w: 0.5 })] : [line("M" + (pp[0] - 2.6 * U) + " " + pp[1] + " H" + (pp[0] + 2.6 * U), { w: 0.5 }), line("M" + pp[0] + " " + (pp[1] - 2.6 * U) + " V" + (pp[1] + 2.6 * U), { w: 0.5 })];
+      const eq = [-1.1, 1.1].map((dy) => line("M" + (pe[0] - 2.6 * U) + " " + (pe[1] + dy * U) + " H" + (pe[0] + 2.6 * U), { c: ACC, w: 0.5 }));
+      // names
+      const nmax = (LAND ? 0.2 : 0.34) * W;
+      const nA = k.text(A[0], "cap", pa[0], pa[1] + r + 3.4 * U, { max: nmax, v: 0, lines: 2 }), nB = k.text(B[0], "cap", pb[0], pb[1] + r + 3.4 * U, { max: nmax, v: 0, lines: 2 });
+      const nC = k.text(C[0], "fact", pc[0], pc[1] + rc + (LAND ? 7.6 : 8.6) * U, { max: (LAND ? 0.25 : 0.7) * W, v: 0, size: LAND ? 5.4 : 6, color: ACC });
+      k.kicker(label, word);
+      // dots that run into the result (perpetual once it stands)
+      const run = LAND ? [[pa, pc], [pb, pc]] : [[pa, pc], [pb, pc]];
+      const dots = run.map(() => [0, 1, 2].map(() => s("circle", { r: (0.42 * U).toFixed(1), fill: ACC, opacity: 0 })));
+      const clock = { t: 0 }, flow = () => dots.forEach((ds, q) => ds.forEach((d, j) => {
+        const p = ((clock.t - tC) * 0.9 + j / 3 + q * 0.17) % 1, on = clock.t > tC + 0.15 && p > 0;
+        const [a, b] = run[q], x0 = a[0], y0 = a[1] + (LAND ? -(r + 3 * U) : r + 9.5 * U), x1 = b[0] + (LAND ? 0 : (a[0] < b[0] ? -1 : 1) * (rc + 6.5 * U)), y1 = b[1] - (LAND ? rc + 6.8 * U : 0);
+        const mx = LAND ? (x0 + x1) / 2 : x0, my = LAND ? Math.min(y0, y1) - (q ? 4 : 8) * U : y1;
+        const x = (1 - p) * (1 - p) * x0 + 2 * p * (1 - p) * mx + p * p * x1, y = (1 - p) * (1 - p) * y0 + 2 * p * (1 - p) * my + p * p * y1;
+        d.setAttribute("cx", x.toFixed(1)); d.setAttribute("cy", y.toFixed(1)); d.setAttribute("opacity", on ? (Math.sin(p * Math.PI) * 0.9).toFixed(2) : 0);
+      }));
+      // ---- build
+      const inB = (b, n, t) => { k.pop(b.g, t - 2 * F, { svg: true, f: 8, back: 2.2 }); tl.fromTo(b.halo, { opacity: 0, scale: 0.7, svgOrigin: "0 0" }, { opacity: 1, scale: 1, svgOrigin: "0 0", duration: 8 * F, ease: "power2.out" }, t + 2 * F); k.blurIn(n, t + 1 * F, { f: 4, scale: 1 }); };
+      inB(bA, nA, tA); inB(bB, nB, tB);
+      k.draw(plus, (tA + tB) / 2, 5, "power2.out", { stagger: 2 });
+      k.draw(eq, tB + 6 * F, 5, "power2.out", { stagger: 2 });
+      tl.fromTo(gT, { opacity: 0 }, { opacity: 1, duration: 6 * F }, tC - 4 * F);
+      tl.fromTo(gT, { rotation: -20, svgOrigin: "0 0" }, { rotation: 14 * DUR, svgOrigin: "0 0", duration: DUR, ease: "none" }, 0);
+      k.slam(bC.g, tC - 4 * F, { svg: true, rot: 0, scale: 1.7 });
+      tl.fromTo(bC.halo, { scale: 1 }, { scale: 1.12, duration: 12 * F, ease: "expo.out", svgOrigin: "0 0", immediateRender: false }, tC);
+      k.blurIn(nC, tC, { f: 4, scale: 1.14 });
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: flow }, 0);
+      k.focus(pc[0], pc[1]); k.punch(tC, 0.034);
+      k.done({ key: tC, fx: pc[0], fy: pc[1], zoom: 1.12, def: 2 });
+    })();
+  </script>
+</template>

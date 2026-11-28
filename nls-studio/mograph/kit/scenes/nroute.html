@@ -1,0 +1,71 @@
+<template>
+  <style>
+/*@NKIT-CSS*/
+  </style>
+  <div id="nroute" data-nk="nroute" data-composition-id="nroute" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+/*@NKIT*/
+      // Route (from one place to another, "von Deutschland nach Dubai"): a wireframe globe turns behind, a pin pops at
+      // the start, a dashed arc draws out of it with a small plane riding its tip, and the destination pin drops in
+      // the accent on its word while rings ripple out of it again and again.
+      const k = NK("nroute", { dur: 2.4, min: 2, ly: [56, 54] });
+      const { W, H, U, F, LAND, DUR, tl, s, line, INK, ACC, BG, INK60, INK40, INK25, INK10 } = k;
+      const from = k.str("from", "Deutschland"), to = k.str("to", "Dubai"), label = k.str("label", ""), word = k.str("word", "");
+      const tA = Math.max(0.35, Math.min(DUR - 1.6, k.num("atFrom", 0.4))), tB = Math.max(tA + 0.75, Math.min(DUR - 0.65, k.num("atTo", tA + 1.0)));
+      const gx = 0.5 * W, gy = (LAND ? 0.6 : 0.56) * H, GR = (LAND ? 30 : 38) * U;
+      const A = LAND ? [0.3 * W, 0.7 * H] : [0.25 * W, 0.645 * H], B = LAND ? [0.7 * W, 0.47 * H] : [0.73 * W, 0.47 * H], C = LAND ? [0.5 * W, 0.2 * H] : [0.47 * W, 0.33 * H];
+      // globe: outline, latitudes, meridians that turn (their width follows the spin)
+      const gG = s("g", { transform: "translate(" + gx + " " + gy + ")" });
+      const globe = line("M0 " + -GR + " A" + GR + " " + GR + " 0 1 1 -0.1 " + -GR, { c: INK40, w: 0.3 }, gG);
+      const lats = [-0.62, -0.3, 0, 0.3, 0.62].map((f) => { const y = f * GR, w = Math.sqrt(1 - f * f) * GR; return s("ellipse", { cy: y.toFixed(1), rx: w.toFixed(1), ry: (w * 0.16).toFixed(1), fill: "none", stroke: INK10, "stroke-width": (0.22 * U).toFixed(2) }, gG); });
+      const mers = [0, 1, 2, 3, 4, 5].map(() => s("ellipse", { rx: 1, ry: GR, fill: "none", stroke: INK25, "stroke-width": (0.2 * U).toFixed(2) }, gG));
+      const clock = { t: 0 };
+      // the arc and the plane on its tip
+      const arcD = "M" + A[0] + " " + (A[1] - 3.2 * U) + " Q" + C[0] + " " + C[1] + " " + B[0] + " " + (B[1] - 3.2 * U);
+      const ghost = line(arcD, { c: INK10, w: 0.2 });
+      const mid = "nroute-mk", mk = s("mask", { id: mid, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, k.defs), mp = s("path", { d: arcD, fill: "none", stroke: "#fff", "stroke-width": (1.4 * U).toFixed(1), pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1 }, mk);
+      const arc = line(arcD, { c: ACC, w: 0.44, at: { "stroke-dasharray": (1.5 * U).toFixed(1) + " " + (1.3 * U).toFixed(1), mask: "url(#" + mid + ")", filter: k.glow } });
+      const LEN = ghost.getTotalLength();
+      const plane = s("g", {}), pIn = s("g", {}, plane);
+      s("path", { d: "M" + 2.4 * U + " 0 L" + -1.8 * U + " " + -1.5 * U + " L" + -0.9 * U + " 0 L" + -1.8 * U + " " + 1.5 * U + " Z", fill: INK, stroke: INK, "stroke-width": (0.2 * U).toFixed(2), "stroke-linejoin": "round" }, pIn);
+      const st = { p: 0 };
+      const render = () => {
+        mers.forEach((m, i) => { const ph = clock.t * 0.5 + (i * Math.PI) / 6, c = Math.cos(ph); m.setAttribute("rx", Math.abs(c * GR).toFixed(1)); m.setAttribute("opacity", (0.35 + 0.65 * Math.abs(Math.sin(ph))).toFixed(2)); });
+        mp.setAttribute("stroke-dashoffset", (1 - st.p).toFixed(4));
+        const a = ghost.getPointAtLength(LEN * st.p), b = ghost.getPointAtLength(Math.min(LEN, LEN * st.p + 2));
+        plane.setAttribute("transform", "translate(" + a.x.toFixed(1) + " " + a.y.toFixed(1) + ") rotate(" + ((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI).toFixed(1) + ")");
+      };
+      // pins
+      const pin = (p, hot) => { const g = k.grp(p[0], p[1]); k.icon("pin", 0, -3.4 * U, (hot ? 8.4 : 6.6) * U, { c: hot ? ACC : INK, w: hot ? 0.46 : 0.34 }, g); if (hot) g.lastChild.setAttribute("filter", k.glow); return g; };
+      const rip = [0, 1].map(() => s("ellipse", { cx: B[0], cy: B[1] + 0.9 * U, rx: (1.6 * U).toFixed(1), ry: (0.6 * U).toFixed(1), fill: "none", stroke: ACC, "stroke-width": (0.26 * U).toFixed(2), opacity: 0 }));
+      const dotA = s("ellipse", { cx: A[0], cy: A[1] + 0.9 * U, rx: (1.5 * U).toFixed(1), ry: (0.55 * U).toFixed(1), fill: "none", stroke: INK40, "stroke-width": (0.22 * U).toFixed(2) });
+      const pA = pin(A, false), pB = pin(B, true);
+      // names under the pins
+      const nA = k.text(from, "cap", Math.max(0.12 * W + 0.15 * W, A[0]), A[1] + 4.4 * U, { max: (LAND ? 0.3 : 0.3) * W, v: 0, lines: 2 });
+      const nB = k.text(to, "fact", Math.min(0.88 * W - 0.17 * W, B[0]), B[1] + 3.6 * U, { max: 0.34 * W, v: 0, size: LAND ? 5.4 : 6.2, lines: 3 });
+      k.kicker(label, word, { zone: "tl" });
+      render();
+      // ---- build
+      k.draw(globe, 0, 12, "power2.out");
+      tl.fromTo([...lats, ...mers], { opacity: 0 }, { opacity: 1, duration: 8 * F, stagger: 1 * F, ease: "power1.out" }, 4 * F);
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: render }, 0);
+      k.draw(ghost, 2 * F, 10, "power2.out");
+      k.pop(pA, tA - 2 * F, { svg: true, f: 8, back: 2.6 }); tl.fromTo(dotA, { opacity: 0 }, { opacity: 1, duration: 4 * F }, tA);
+      k.blurIn(nA, tA + 1 * F, { f: 4, scale: 1 });
+      const t0 = tA + 5 * F;
+      tl.fromTo(plane, { opacity: 0 }, { opacity: 1, duration: 3 * F }, t0);
+      tl.fromTo(st, { p: 0 }, { p: 1, duration: tB - t0 - 1 * F, ease: "power2.inOut", immediateRender: false, onUpdate: render }, t0);
+      tl.to(pIn, { scale: 0, opacity: 0, duration: 4 * F, ease: "power2.in", svgOrigin: "0 0" }, tB - 3 * F);
+      // the destination drops in
+      gsap.set(pB, { opacity: 0 });
+      tl.fromTo(pB, { opacity: 0, y: -9 * U, scale: 1.25, filter: k.blur(0.9), svgOrigin: "0 0" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", svgOrigin: "0 0", duration: 4 * F, ease: "power3.in", immediateRender: false }, tB - 4 * F);
+      tl.fromTo(pB, { scaleY: 0.82 }, { scaleY: 1, duration: 8 * F, ease: "back.out(3.4)", svgOrigin: "0 0", immediateRender: false }, tB);
+      rip.forEach((e, j) => { for (let q = 0; q < 6; q++) { const at = tB + j * 7 * F + q * 16 * F; if (at + 15 * F > DUR - 0.02) break; tl.fromTo(e, { opacity: 0.9, scale: 1, svgOrigin: B[0] + " " + (B[1] + 0.9 * U) }, { opacity: 0, scale: 4.6, svgOrigin: B[0] + " " + (B[1] + 0.9 * U), duration: 15 * F, ease: "power2.out", immediateRender: false }, at); } });
+      k.blurIn(nB, tB + 1 * F, { f: 4, scale: 1.14 });
+      tl.to(nA, { color: k.DIM, duration: 8 * F }, tB + 4 * F);
+      k.focus(B[0], B[1]); k.punch(tB, 0.032);
+      k.done({ key: tB, fx: B[0], fy: B[1], zoom: 1.12, def: 1 });
+    })();
+  </script>
+</template>

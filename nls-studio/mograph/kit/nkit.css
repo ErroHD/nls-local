@@ -1,0 +1,22 @@
+    @font-face { font-family: "NK Mont"; src: url("assets/fonts/montserrat-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "NK Inter"; src: url("assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "NK Serif"; src: url("assets/fonts/playfair-display-latin-500-italic.woff2") format("woff2"); font-weight: 500; font-style: italic; }
+    #ID { --u: 1vh; position: absolute; inset: 0; overflow: hidden; color: var(--ink, #f6f6f6); font-family: "NK Inter", "Inter", sans-serif;
+      background: radial-gradient(ellipse 70% 80% at var(--lx, 50%) var(--ly, 55%), var(--bg2, #0d0d0d) 0%, color-mix(in srgb, var(--bg2, #0d0d0d) 40%, var(--bg, #000)) 55%, var(--bg, #000) 100%); }
+    #ID .nk-bp, #ID .nk-world, #ID .nk-layer { position: absolute; inset: 0; }
+    #ID .nk-layer { pointer-events: none; }
+    #ID .nk-world > svg, #ID .nk-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+    #ID .nk-speck { position: absolute; border-radius: 50%; background: var(--ink); }
+    #ID .nk-dith { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-size: 256px 256px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+    #ID .nk-t { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.1; color: var(--ink); }
+    #ID .nk-kw { display: inline-block; }
+    #ID .nk-lab { font: 600 calc(var(--u) * 2.5) "NK Inter", "Inter", sans-serif; letter-spacing: 0.4em; margin-right: -0.4em; text-transform: uppercase; color: var(--dim); }
+    #ID .nk-word { font: italic 500 calc(var(--u) * 8.6) "NK Serif", "Playfair Display", serif; line-height: 1.12; padding: 0 0.08em; }
+    #ID .nk-fact { font: 900 calc(var(--u) * 9) "NK Mont", "Montserrat", sans-serif; letter-spacing: 0.01em; line-height: 1.04; font-variant-numeric: tabular-nums; }
+    #ID .nk-fact i, #ID .nk-cap i { font-style: normal; font-weight: 800; font-size: 0.62em; margin-left: 0.14em; color: var(--acc); }
+    #ID .nk-cap { font: 800 calc(var(--u) * 2.9) "NK Mont", "Montserrat", sans-serif; letter-spacing: 0.05em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+    #ID .nk-body { font: 600 calc(var(--u) * 3) "NK Inter", "Inter", sans-serif; letter-spacing: 0.005em; line-height: 1.22; }
+    #ID .nk-acc { color: var(--acc); }
+    #ID .nk-dim { color: var(--dim); }
+    @media (orientation: portrait) { #ID { --u: 1vw; } }
