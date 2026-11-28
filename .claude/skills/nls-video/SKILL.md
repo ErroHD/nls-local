@@ -5,7 +5,8 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
 
 # Videos machen
 
-1. Klären (kurz, nur was fehlt): welches Format, wie viele, Hoch- oder Querformat, Titel oder Thema. Für Just Cut müssen
+1. Klären mit **einer** einfachen Frage ("Welche Videos willst du? z. B. 2 Storytelling-Videos über Motivation"), die
+   fünf Formate als kurze Emoji-Liste (CLAUDE.md Abschnitt 0). Keine Fachwörter, keine technischen Fragen. Für Just Cut müssen
    eigene Takes in `~/NLS/Material/JustCut` liegen (PC: auf der Seite unter Material hochladen; Handy: der Kunde lädt
    sie auf https://filebin.net hoch und schickt dir die Adresse, dann `node install/nls.mjs eingang --link <Adresse>`).
    Anzahl ohne Angabe 1; Querformat nur bei Just Cut und Storytelling; Titel oder Thema optional (`--titel`).
@@ -19,9 +20,10 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
      10 Minuten bis zum Plan; Status "WARTET AUF PLAN" heißt: jetzt du.
 5. Fertig: Ergebnis prüfen (Status `fertig`, Datei existiert). Bei `fehler`: Meldung und `~/NLS/logs/worker.log` lesen,
    dann `/nls-hilfe`.
-6. Liefern: PC: Pfad nennen (`~/NLS/Videos/<Format>/…`). Cloud/Handy: `node install/nls.mjs liefern` und die Links geben
-   ("antippen, beim ersten Mal Proceed to download, Teilen, Video sichern"; Link nicht gelistet, aber nicht
-   passwortgeschützt, nach 6 Tagen weg; danach `liefern --loeschen`). Slideshows sind eine ZIP (Bilder, caption.txt,
+6. Liefern: PC: Pfad nennen (`~/NLS/Videos/<Format>/…`). Cloud/Handy: `node install/nls.mjs liefern --chat` und jede
+   genannte Datei mit **SendUserFile** (display: attach) in den Chat schicken, ein kurzer Satz dazu ("Antippen, dann
+   Teilen → Video sichern"). Nur wenn das nicht geht: `liefern --link` und den Link geben ("antippen, beim ersten Mal
+   Proceed to download"; nicht gelistet, aber nicht passwortgeschützt, nach 6 Tagen weg; danach `liefern --loeschen`). Slideshows sind eine ZIP (Bilder, caption.txt,
    sound.txt): erklären, wie man sie in TikTok als Foto-Slideshow postet.
 
 Regeln der Formate: `docs/FORMATE.md` (falls vorhanden), eigene Regeln des Kunden: `eigene/VIDEO-RULES.md`.

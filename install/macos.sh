@@ -11,6 +11,8 @@
 set -u
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/ffcheck.sh
+. "$REPO/install/lib/ffcheck.sh"
 INSTALL=0
 CHECK=0
 ASSETS_FROM=""
@@ -60,7 +62,7 @@ fi
 
 node_ok() { have node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] 2>/dev/null; }
 py311() { for c in python3.11 "$(brew --prefix 2>/dev/null)/opt/python@3.11/bin/python3.11"; do have "$c" && { echo "$c"; return; }; done; }
-ffmpeg_ok() { have ffmpeg && have ffprobe && f="$(ffmpeg -hide_banner -filters 2>/dev/null)" && echo "$f" | grep -qw whisper && echo "$f" | grep -qw zscale && echo "$f" | grep -qw ass; }
+ffmpeg_ok() { have ffmpeg && have ffprobe && ffmpeg_has_filters ffmpeg; }
 
 NEED=""
 have git && ok git || NEED="$NEED git"

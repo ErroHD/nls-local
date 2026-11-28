@@ -8,7 +8,8 @@ description: Richtet NLS Local beim Kunden ein und startet es (Programme prüfen
 Folge `CLAUDE.md`, Abschnitte 1 bis 5. Kurzfassung:
 
 1. Umgebung erkennen (Cloud / Windows / Mac / Linux, Tabelle in `CLAUDE.md` Abschnitt 1) und dem Kunden in einem Satz
-   sagen, was jetzt passiert und wie lange es ungefähr dauert (erstes Mal 30-60 Minuten, vor allem der Material-Download).
+   sagen, dass du jetzt alles einrichtest und wie lange es ungefähr dauert (erstes Mal 30-60 Minuten). Danach nur noch
+   Zählerzeilen ("✅ 1/4 Programm geladen" … "🎬 4/4 Erstes Video fertig"), keine Fachwörter (CLAUDE.md Abschnitt 0).
 2. Installer ohne Installationsrecht starten, im Hintergrund, Ausgabe zusammenfassen:
    - Windows: `powershell -ExecutionPolicy Bypass -File install\windows.ps1`
    - macOS: `bash install/macos.sh`

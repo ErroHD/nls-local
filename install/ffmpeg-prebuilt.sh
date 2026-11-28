@@ -1,32 +1,40 @@
 #!/usr/bin/env bash
 # ffmpeg 8 mit whisper-Filter, libass, zimg (zscale), x264/x265 für Linux x86_64 OHNE Kompilieren.
 #
-# Holt die fertigen Programme aus dem öffentlichen Docker-Image jrottenberg/ffmpeg 8.0.3-ubuntu2404 (gebaut auf
-# Ubuntu 24.04, --enable-whisper), genau eine feste Version über ihre SHA-256 (Digest). Docker selbst wird nicht
-# gebraucht: das Skript lädt die Image-Schichten direkt über die Registry-Schnittstelle (registry-1.docker.io, sonst
-# mirror.gcr.io), prüft jede Schicht per SHA-256 und packt nur /usr/local aus (ffmpeg, ffprobe und ihre Bibliotheken).
-# Diese Domains sind in der Claude-Cloud ("Limited") schon freigegeben und laufen nicht über GitHub.
+# Quelle 1: unser Hugging-Face-Dataset ErroHD/nls-local-assets, Datei v1/ffmpeg-linux-x64.tar.gz (feste SHA-256).
+#           Unverändert umgepackt aus dem Docker-Image jrottenberg/ffmpeg:8.0.3-ubuntu2404 (/usr/local ohne die
+#           glibc-Bibliotheken). Hugging Face ist in der Claude-Cloud erreichbar und hat keine Abruf-Grenzen wie Docker Hub.
+# Quelle 2: dasselbe Image direkt über die Registry (registry-1.docker.io, sonst mirror.gcr.io), feste SHA-256 je Schicht.
+#           Docker Hub begrenzt anonyme Abrufe ("zu viele Anfragen"), darum nur Ersatz.
+# Danach baut linux.sh ffmpeg selbst (15-25 Minuten), falls beides nicht geht.
 #
-#   bash install/ffmpeg-prebuilt.sh [--dest DIR] [--bin DIR]
+#   bash install/ffmpeg-prebuilt.sh [--dest DIR] [--bin DIR] [--quelle hf|docker]
 #     --dest  wohin die Programme kommen (Standard: <NLS>/ffmpeg, also ~/NLS/ffmpeg)
 #     --bin   wohin die Starter "ffmpeg" und "ffprobe" kommen (Standard: /usr/local/bin als root, sonst ~/.local/bin)
 # Exit 0 = fertig und geprüft, 3 = passt nicht zu diesem Linux (CPU oder glibc zu alt), 1 = Download/Prüfung fehlgeschlagen.
 set -uo pipefail
+# shellcheck source=lib/ffcheck.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/ffcheck.sh"
+HF_URL="${NLS_FFMPEG_URL:-https://huggingface.co/datasets/ErroHD/nls-local-assets/resolve/main/v1/ffmpeg-linux-x64.tar.gz}"
+HF_SHA256=b39201638f5ef233fb7fc41125a3637ba8460e7085f225f290533e9dd8277b0b
 IMAGE=jrottenberg/ffmpeg
 TAG=8.0.3-ubuntu2404
 # linux/amd64 manifest of jrottenberg/ffmpeg:8.0.3-ubuntu2404 (index sha256:7098686f…), checked 2026-11-28
 DIGEST=sha256:794e4e380632eee091f6618524e8cec8858c842f07e82f9cb238a29b2831cf6e
 NEED_GLIBC=239
+# glibc comes from the host: a foreign libc next to the host's loader can crash
+GLIBC_RE='^(ld-linux.*|libc\.so.*|libm\.so.*|libmvec\.so.*|libpthread\.so.*|libdl\.so.*|librt\.so.*|libresolv\.so.*|libutil\.so.*|libanl\.so.*|libnss_.*|libBrokenLocale.*|libc_malloc_debug.*|libthread_db.*)$'
 
 DEST=""
 BIN=""
 ONLY_DOWNLOAD=0
+SOURCES="hf docker"
 while [ $# -gt 0 ]; do
   case "$1" in
     --dest) DEST="$2"; shift ;;
     --bin) BIN="$2"; shift ;;
+    --quelle) SOURCES="$2"; shift ;;
     --download-only) ONLY_DOWNLOAD=1 ;; # test of download + checksums + unpacking on any OS, no starters
-
     *) echo "Unbekannte Option: $1"; exit 2 ;;
   esac
   shift
@@ -40,20 +48,34 @@ fi
 say() { printf '  %s\n' "$*"; }
 die() { printf '  FEHLER: %s\n' "$*" >&2; exit "${2:-1}"; }
 PY="$(command -v python3 || command -v python || true)"
-[ -n "$PY" ] || die "python3 fehlt (wird nur zum Lesen der Image-Beschreibung gebraucht)."
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
 if [ "$ONLY_DOWNLOAD" -eq 0 ]; then
   [ "$(uname -s)" = Linux ] || die "nur für Linux" 3
   [ "$(uname -m)" = x86_64 ] || die "nur für x86_64 (diese CPU: $(uname -m))" 3
-  glibc="$(ldd --version 2>/dev/null | head -1 | grep -o '[0-9]\+\.[0-9]\+$' | tr -d .)"
+  glibc="$(first_line ldd --version | grep -o '[0-9]\+\.[0-9]\+$' | tr -d .)"
   if [ -z "$glibc" ] || [ "$glibc" -lt "$NEED_GLIBC" ]; then die "glibc ${glibc:-?} ist zu alt (braucht 2.39, z. B. Ubuntu 24.04)" 3; fi
 fi
 
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
+mkdir -p "$W/root"
+ORIGIN=""
 
-# registry base URL + auth header; Docker Hub wants an anonymous token, mirror.gcr.io none
+# ---------------------------------------------------------------- source 1: Hugging Face tarball
+from_hf() {
+  local f="$W/ffmpeg.tar.gz"
+  curl -fsSL --retry 3 --retry-delay 2 "$HF_URL" -o "$f" || { say "Hugging Face nicht erreichbar"; return 1; }
+  [ "$(sha256 "$f")" = "$HF_SHA256" ] || { say "Datei von Hugging Face: Prüfsumme falsch"; return 1; }
+  # (Windows test runs cannot create the library symlinks; there only the download and checksums count)
+  tar -xzf "$f" -C "$W/root" || [ "$ONLY_DOWNLOAD" -eq 1 ] || { say "Archiv ließ sich nicht entpacken"; return 1; }
+  rm -f "$f"
+  [ -f "$W/root/ffmpeg-linux-x64/bin/ffmpeg" ] || { say "ffmpeg fehlt im Archiv"; return 1; }
+  mv "$W/root/ffmpeg-linux-x64" "$W/ffmpeg"
+  ORIGIN="$HF_URL (sha256 $HF_SHA256)"
+}
+
+# ---------------------------------------------------------------- source 2: Docker image layers
 fetch_manifest() {
   local reg="$1" auth=()
   if [ "$reg" = https://registry-1.docker.io ]; then
@@ -69,53 +91,67 @@ fetch_manifest() {
   [ "sha256:$(sha256 "$W/manifest.json")" = "$DIGEST" ] || { say "Image-Beschreibung von $reg passt nicht zur festen Version"; return 1; }
 }
 
-REG=""
-for r in https://registry-1.docker.io https://mirror.gcr.io; do
-  if fetch_manifest "$r"; then REG="$r"; break; fi
-  say "$r nicht erreichbar oder abgelehnt, nächste Quelle ..."
+from_docker() {
+  [ -n "$PY" ] || { say "python3 fehlt (zum Lesen der Image-Beschreibung)"; return 1; }
+  local reg="" r
+  for r in https://registry-1.docker.io https://mirror.gcr.io; do
+    if fetch_manifest "$r"; then reg="$r"; break; fi
+    say "$r nicht erreichbar oder abgelehnt (Docker Hub begrenzt anonyme Abrufe)"
+  done
+  [ -n "$reg" ] || return 1
+  "$PY" -c 'import sys,json
+for l in json.load(open(sys.argv[1]))["layers"]: print(l["digest"], l["size"])' "$W/manifest.json" | tr -d '\r' > "$W/layers.txt" || return 1
+  local digest size f="$W/layer.tgz" auth
+  while read -r digest size; do
+    auth=()
+    [ -s "$W/token" ] && auth=(-H "Authorization: Bearer $(cat "$W/token")")
+    # curl drops the Authorization header when the registry redirects to its CDN (another host): intended
+    curl -fsSL --retry 3 "${auth[@]}" "$reg/v2/$IMAGE/blobs/$digest" -o "$f" || { say "Schicht ${digest:7:12} ließ sich nicht laden"; return 1; }
+    [ "sha256:$(sha256 "$f")" = "$digest" ] || { say "Schicht ${digest:7:12}: Prüfsumme falsch"; return 1; }
+    # list to a file first: with pipefail, "tar | grep -q" fails when grep stops reading early
+    tar -tzf "$f" > "$W/list.txt" 2>/dev/null || { say "Schicht ${digest:7:12} ist kein gültiges Archiv"; return 1; }
+    # the layer COPY'd from the build stage holds /usr/local with ffmpeg and all its libraries
+    if grep -q '^usr/local/bin/ffmpeg$' "$W/list.txt"; then
+      tar -xzf "$f" -C "$W/root" usr/local || [ "$ONLY_DOWNLOAD" -eq 1 ] || { say "Schicht ließ sich nicht entpacken"; return 1; }
+    fi
+    rm -f "$f"
+  done < "$W/layers.txt"
+  [ -f "$W/root/usr/local/bin/ffmpeg" ] || { say "ffmpeg fehlt im Image"; return 1; }
+  mkdir -p "$W/ffmpeg/bin" && mv "$W/root/usr/local/bin/ffmpeg" "$W/root/usr/local/bin/ffprobe" "$W/ffmpeg/bin/" && mv "$W/root/usr/local/lib" "$W/ffmpeg/lib"
+  local l
+  for l in "$W/ffmpeg/lib/"*; do
+    [ -e "$l" ] || [ -L "$l" ] || continue
+    if [[ "$(basename "$l")" =~ $GLIBC_RE ]] || [ -d "$l" ]; then rm -rf "$l"; fi
+  done
+  ORIGIN="$IMAGE:$TAG ($DIGEST, $reg)"
+}
+
+for s in $SOURCES; do
+  rm -rf "$W/root" "$W/ffmpeg" && mkdir -p "$W/root"
+  case "$s" in
+    hf) from_hf && break ;;
+    docker) from_docker && break ;;
+  esac
+  ORIGIN=""
 done
-[ -n "$REG" ] || die "Konnte $IMAGE:$TAG nicht laden (Docker Hub und mirror.gcr.io). Internet/Netzwerk-Freigaben prüfen."
-say "Quelle: $REG ($IMAGE:$TAG, ${DIGEST:7:12})"
+[ -n "$ORIGIN" ] || die "Konnte das fertige ffmpeg nicht laden (Hugging Face und Docker Hub)."
+say "geladen und geprüft: $ORIGIN"
 
-"$PY" -c 'import sys,json
-for l in json.load(open(sys.argv[1]))["layers"]: print(l["digest"], l["size"])' "$W/manifest.json" | tr -d '\r' > "$W/layers.txt" || die "Image-Beschreibung unlesbar"
-
-mkdir -p "$W/root"
-while read -r digest size; do
-  f="$W/layer.tgz"
-  auth=()
-  [ -s "$W/token" ] && auth=(-H "Authorization: Bearer $(cat "$W/token")")
-  # curl drops the Authorization header when the registry redirects to its CDN (another host): intended
-  curl -fsSL --retry 3 "${auth[@]}" "$REG/v2/$IMAGE/blobs/$digest" -o "$f" || die "Schicht ${digest:7:12} ließ sich nicht laden"
-  [ "sha256:$(sha256 "$f")" = "$digest" ] || die "Schicht ${digest:7:12}: Prüfsumme falsch"
-  # list to a file first: with pipefail, "tar | grep -q" fails when grep stops reading early
-  tar -tzf "$f" > "$W/list.txt" 2>/dev/null || die "Schicht ${digest:7:12} ist kein gültiges Archiv"
-  # the layer COPY'd from the build stage holds /usr/local with ffmpeg and all its libraries
-  if grep -q '^usr/local/bin/ffmpeg$' "$W/list.txt"; then
-    # (Windows test runs cannot create the library symlinks; there only the download and checksums count)
-    tar -xzf "$f" -C "$W/root" usr/local || [ "$ONLY_DOWNLOAD" -eq 1 ] || die "Schicht ${digest:7:12} ließ sich nicht entpacken"
-    say "Schicht ${digest:7:12} ($((size / 1000000)) MB) entpackt"
-  fi
-  rm -f "$f"
-done < "$W/layers.txt"
-[ -f "$W/root/usr/local/bin/ffmpeg" ] && [ -f "$W/root/usr/local/bin/ffprobe" ] || die "ffmpeg fehlt im Image"
-
-rm -rf "$DEST.new" && mkdir -p "$(dirname "$DEST")" && mv "$W/root/usr/local" "$DEST.new" || die "kann nicht nach $DEST schreiben"
+rm -rf "$DEST.new" && mkdir -p "$(dirname "$DEST")" && mv "$W/ffmpeg" "$DEST.new" || die "kann nicht nach $DEST schreiben"
 rm -rf "$DEST.old"; [ -d "$DEST" ] && mv "$DEST" "$DEST.old"
 mv "$DEST.new" "$DEST" && rm -rf "$DEST.old"
-printf '%s:%s\n%s\n' "$IMAGE" "$TAG" "$DIGEST" > "$DEST/NLS-VERSION.txt"
+printf '%s\n' "$ORIGIN" > "$DEST/NLS-VERSION.txt"
 if [ "$ONLY_DOWNLOAD" -eq 1 ]; then say "nur geladen und geprüft: $DEST"; exit 0; fi
 
 # starters: the libraries come from $DEST/lib, nothing in the system is replaced
 mkdir -p "$BIN" || die "kann $BIN nicht anlegen"
 for b in ffmpeg ffprobe; do
-  printf '#!/bin/sh\n# NLS Local: ffmpeg aus %s (%s:%s)\nLD_LIBRARY_PATH="%s/lib:%s/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec "%s/bin/%s" "$@"\n' \
-    "$DEST" "$IMAGE" "$TAG" "$DEST" "$DEST" "$DEST" "$b" > "$BIN/$b" && chmod 755 "$BIN/$b" || die "kann $BIN/$b nicht schreiben"
+  printf '#!/bin/sh\n# NLS Local: ffmpeg 8.0.3 aus %s\nLD_LIBRARY_PATH="%s/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec "%s/bin/%s" "$@"\n' \
+    "$DEST" "$DEST" "$DEST" "$b" > "$BIN/$b" && chmod 755 "$BIN/$b" || die "kann $BIN/$b nicht schreiben"
 done
 hash -r 2>/dev/null
 
-filters="$("$BIN/ffmpeg" -hide_banner -filters 2>&1)" || die "ffmpeg startet nicht: $(printf '%s' "$filters" | tail -2)"
-for f in whisper zscale ass; do printf '%s' "$filters" | grep -qw "$f" || die "ffmpeg hat keinen $f-Filter"; done
+ffmpeg_has_filters "$BIN/ffmpeg" || die "ffmpeg startet nicht oder hat nicht alle Filter (whisper, zscale, ass): $(first_line "$BIN/ffmpeg" -version)"
 "$BIN/ffprobe" -version >/dev/null 2>&1 || die "ffprobe startet nicht"
-say "OK: $("$BIN/ffmpeg" -version | head -1 | cut -c1-40) mit whisper, zscale, libass -> $BIN/ffmpeg"
+say "OK: $(first_line "$BIN/ffmpeg" -version | cut -c1-40) mit whisper, zscale, libass -> $BIN/ffmpeg"
 exit 0

@@ -9,6 +9,8 @@
 #
 # Dauer auf 4 Kernen ca. 15-25 Minuten. Braucht Internet zu github.com (Quellcode) und dem apt-Spiegel.
 set -euo pipefail
+# shellcheck source=lib/ffcheck.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/ffcheck.sh"
 FFMPEG_TAG=n8.0.1
 WHISPER_TAG=v1.8.2
 BUNDLE=""
@@ -56,7 +58,7 @@ PKG_CONFIG_PATH="$W/prefix/lib/pkgconfig" ./configure --prefix="$DEST" \
 make -j "$J"
 if [ -n "$PREFIX" ]; then $SUDO make install; else make install; fi
 
-check() { "$1" -hide_banner -filters | grep -qw whisper && "$1" -hide_banner -filters | grep -qw zscale && "$1" -hide_banner -filters | grep -qw ass; }
+check() { ffmpeg_has_filters "$1"; }
 
 if [ -n "$BUNDLE" ]; then
   echo "== Bündel nach $BUNDLE"
@@ -72,8 +74,8 @@ if [ -n "$BUNDLE" ]; then
   for f in "$BUNDLE"/lib/*.so*; do patchelf --set-rpath '$ORIGIN' "$f" 2>/dev/null || true; done
   for b in ffmpeg ffprobe; do patchelf --set-rpath '$ORIGIN/lib' "$BUNDLE/$b"; done
   check "$BUNDLE/ffmpeg" || { echo "FEHLER: Bündel-ffmpeg hat keinen whisper/zscale/ass-Filter"; exit 1; }
-  "$BUNDLE/ffmpeg" -version | head -1 > "$BUNDLE/VERSION.txt"
-  echo "glibc: $(ldd --version | head -1)" >> "$BUNDLE/VERSION.txt"
+  first_line "$BUNDLE/ffmpeg" -version > "$BUNDLE/VERSION.txt"
+  echo "glibc: $(first_line ldd --version)" >> "$BUNDLE/VERSION.txt"
   echo "OK: $(du -sh "$BUNDLE" | cut -f1) in $BUNDLE"
 else
   check "$PREFIX/bin/ffmpeg" || { echo "FEHLER: ffmpeg ohne whisper/zscale/ass"; exit 1; }

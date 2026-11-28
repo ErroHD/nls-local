@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Bringt fertige Videos aufs Handy (oder auf einen anderen Rechner).
 //
-// Weg A, ohne GitHub (Standard in der Cloud-Sitzung ohne eigenes Repo): "--link"
+// Am Handy (Claude Code in der Cloud) zuerst: "--chat" listet die neuen Dateien, Claude schickt sie mit SendUserFile direkt
+// in den Chat (Dateikarte zum Antippen). Die Wege unten nur, wenn das nicht geht.
+//
+// Weg A, ohne GitHub: "--link"
 //   Lädt die Videos zu einem anonymen, befristeten Datei-Dienst hoch und zeigt je Video einen Link zum Antippen.
 //   Zuerst filebin.net (Link mit 24 Zufallszeichen, nach 6 Tagen automatisch gelöscht), wenn das nicht geht gofile.io.
 //   Der Link ist nicht öffentlich gelistet, aber nicht passwortgeschützt: Wer ihn kennt, kann das Video laden.
@@ -9,6 +12,7 @@
 // Weg B, mit eigenem privaten GitHub-Repo: GitHub-Release "nls-videos-<Zeit>" (bis 2 GB), sonst Branch "videos/<Zeit>".
 //
 //   node install/deliver.mjs                  neue Videos (seit der letzten Lieferung); Weg automatisch
+//   node install/deliver.mjs --chat           neue Dateien auflisten (für SendUserFile) und als geliefert merken
 //   node install/deliver.mjs --link           Weg A erzwingen
 //   node install/deliver.mjs --github         Weg B erzwingen
 //   node install/deliver.mjs DATEI...         genau diese Dateien
@@ -217,10 +221,24 @@ export function chooseMode({ flags, origin, templateRepo }) {
   return 'github'
 }
 
+/**
+ * --chat: Claude sends the finished files straight into the chat (Claude Code tool SendUserFile, a download card on
+ * the phone). This only lists the new files (absolute paths) and marks them as delivered; nothing is uploaded here.
+ */
+function listForChat(files) {
+  say('Diese Dateien jetzt mit SendUserFile in den Chat schicken (display: attach), je Datei eine kurze Beschriftung:')
+  for (const f of files) say(`  ${f}   (${fmtBytes(statSync(f).size)}${/\.zip$/i.test(f) ? ', Slideshow: Bilder + caption.txt + sound.txt' : ''})`)
+  say('Geht das Senden nicht (zu groß, keine Dateikarte): node install/nls.mjs liefern --link --letzte ' + files.length)
+  const done = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : []
+  mkdirSync(HOME, { recursive: true })
+  writeFileSync(STATE, JSON.stringify([...new Set([...done, ...files])]))
+}
+
 async function main() {
   if (args.includes('--loeschen')) return deleteLinks()
   const files = pick()
   if (!files.length) return say('Keine neuen Videos. (Alle nochmal: --letzte 5)')
+  if (args.includes('--chat')) return listForChat(files)
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
   const origin = await originRepo()
   const mode = args.includes('--commit-only') ? 'commit' : chooseMode({ flags: args, origin, templateRepo: readKit().templateRepo })

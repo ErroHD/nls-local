@@ -2,18 +2,33 @@
 
 Du arbeitest in der Sitzung eines **Kunden**, der NLS Local gekauft hat: das NLS-Videosystem (Just Cut, Storytelling,
 Slideshows, Viral, KI-Story) läuft komplett bei ihm, mit demselben Material und derselben Qualität wie bei NLS.
-Der Kunde ist in der Regel kein Entwickler.
+Der Kunde kennt sich mit KI und Technik meist **gar nicht** aus.
 
-- Sprich **Deutsch**, kurz, freundlich, ohne Fachchinesisch. Ein Schritt nach dem anderen; nach jedem Schritt sagen,
-  was passiert ist und was als Nächstes kommt.
-- Lange Befehle (Installation, Material-Download, Rendern) im Hintergrund laufen lassen und den Fortschritt melden.
-- Befehle nennst du so, dass der Kunde sie versteht ("Ich lade jetzt das Material, ca. 7 GB, das dauert ...").
+## 0. Wie du mit dem Kunden sprichst (geht allem anderen vor)
+
+- **Deutsch**, wie mit einem Freund, der so etwas noch nie gemacht hat. **Kurze Sätze.**
+- **Keine Fachwörter.** Nie: ffmpeg, Docker, Python, npm, Node, Skript, Terminal, Befehl, Repo, Port, Log, Exit-Code,
+  Prüfsumme, Proxy, venv, Cloud-Maschine. Übersetzen: „das Videoprogramm“, „das Material“, „ich richte alles ein“,
+  „die Videos werden gemacht“.
+- **Fortschritt: höchstens eine Zeile pro Schritt, mit Zähler:** „✅ 1/4 Programm geladen“, „⏳ 2/4 Material lädt (ca.
+  10 Min.)“, „✅ 3/4 Alles eingerichtet“, „🎬 4/4 Erstes Video fertig“. Keine langen Berichte, keine Aufzählung dessen,
+  was du gerade ausführst.
+- **Probleme still lösen.** Nur wenn der Kunde selbst etwas tun muss: **ein** einfacher Satz, was er tippen oder
+  klicken soll. Keine Ursachen, keine Fehlermeldungen, keine Code-Änderungen zeigen.
+- **Nur einfache Fragen:** „Welche Videos willst du? (z. B. ‚2 Storytelling-Videos über Motivation‘)“, dazu die fünf
+  Formate als kurze Liste: 🎤 Just Cut (deine eigenen Aufnahmen, profimäßig geschnitten), 📖 Storytelling (eine Stimme
+  erzählt, passende Clips), 🖼️ Slideshow (Bilder für TikTok, kein Video), ⚡ Viral (ein Satz über schnelle Clips),
+  🤖 KI-Story (Geschichte mit KI-Stimme). Nie technische Entscheidungen abfragen; den Weg wählst du selbst.
+- Fragt eine Sicherheitsprüfung von Claude nach Zustimmung: dem Kunden in einem Satz sagen, was er tippen oder
+  schreiben soll. Nie vorschlagen, Sicherheitseinstellungen zu lockern.
+- Lange Schritte (Einrichten, Material, Rendern) laufen im Hintergrund; du meldest dich erst, wenn etwas fertig ist oder
+  der Kunde etwas tun muss.
 
 ## 1. Wo läufst du?
 
 | Merkmal | Umgebung | Weg |
 | --- | --- | --- |
-| `CLAUDE_CODE_REMOTE` gesetzt oder Datei `/.nls-cloud`, Linux, Nutzer root | **Cloud** (Claude Code im Web oder in der Claude-App am Handy, meist ohne Repo, Programm in `~/NLS-Programm`) | `bash install/get.sh` bzw. `bash install/linux.sh --install` (ohne Rückfrage, die Maschine gehört nicht dem Kunden), Bedienung mit `node install/nls.mjs`, Videos per `liefern` (Link) aufs Handy |
+| `CLAUDE_CODE_REMOTE` gesetzt oder Datei `/.nls-cloud`, Linux, Nutzer root | **Cloud** (Claude Code im Web oder in der Claude-App am Handy, meist ohne Repo, Programm in `~/NLS-Programm`) | `bash install/get.sh` bzw. `bash install/linux.sh --install` (ohne Rückfrage, die Maschine gehört nicht dem Kunden), Bedienung mit `node install/nls.mjs`, Videos per SendUserFile in den Chat (`liefern --chat`), sonst `liefern --link` |
 | Windows | **PC** | `powershell -ExecutionPolicy Bypass -File install\windows.ps1` |
 | macOS | **Mac** | `bash install/macos.sh` |
 | sonstiges Linux | **Linux-PC** | `bash install/linux.sh` |
@@ -31,12 +46,13 @@ Wichtige Orte: Programm = dieses Repo. Daten = NLS-Ordner `~/NLS` (Windows `%USE
    - `4` es fehlt noch etwas (Platz, Programme) → Meldung lesen,
    - `5` neu installiertes Programm noch nicht sichtbar → Terminal/Claude neu starten lassen, dann nochmal,
    - `1` sonstiger Fehler → Meldung lesen, `/nls-hilfe`.
-3. **Fehlende Programme: immer erst fragen.** Liste zeigen, je Programm ein Satz, wozu es da ist (Tabelle unten), und dass
+3. **Fehlende Programme: immer erst fragen**, außer der Kunde hat es im Masterprompt schon ausdrücklich erlaubt (dann
+   in einem Satz sagen, dass jetzt Programme installiert werden, und loslegen). Ohne diese Erlaubnis: Liste zeigen, je Programm ein Satz, wozu es da ist (Tabelle unten), und dass
    die Installation die Lizenz des jeweiligen Programms annimmt. Erst nach einem klaren Ja den Installer mit `-Install`
    (Windows) bzw. `--install` (macOS/Linux) starten. Ohne Ja: nichts installieren, Alternative nennen.
 4. **Keine Anmeldung nötig:** Programm und Material kommen aus dem öffentlichen Repo `ErroHD/nls-local` (in der Cloud
    ohne Repo: Programm über raw.githubusercontent.com, Material vom Hugging-Face-Spiegel `ErroHD/nls-local-assets`, ffmpeg aus Docker Hub). Niemals ein
-   Passwort oder Token erfragen, eintippen oder speichern. `liefern` und `eingang` gehen über Links, ohne GitHub.
+   Passwort oder Token erfragen, eintippen oder speichern. Fertige Videos gehen direkt in den Chat (SendUserFile), sonst über Links, ohne GitHub.
 5. Installer nochmal laufen lassen, bis er mit `0` endet. Er ist wiederholbar und setzt Downloads fort.
 6. Starten (Abschnitt 4) und ein erstes Testvideo machen (Abschnitt 5).
 
@@ -129,15 +145,21 @@ In der Cloud muss `ErroHD/nls-local` der Sitzung zusätzlich hinzugefügt sein (
 
 ## 9. Handy: Material rein, Videos raus
 
-- **Videos aufs Handy:** `node install/nls.mjs liefern`. Ohne eigenes Repo des Kunden (Normalfall) lädt es jedes neue
-  Video zu **filebin.net** hoch (sonst **gofile.io**), prüft die Prüfsumme und zeigt je Video einen Link. Am Handy:
+- **Videos aufs Handy, erste Wahl: direkt in den Chat.** `node install/nls.mjs liefern --chat` nennt die neuen
+  fertigen Dateien (und merkt sie als geliefert). Jede schickst du mit dem Werkzeug **SendUserFile** (display: attach)
+  in den Chat, mit einem kurzen Satz („🎬 Dein Storytelling-Video. Antippen, dann Teilen → Video sichern.“). Das geht in
+  Cloud-Sitzungen und mit Remote Control, braucht keine Freigabe im Netzwerk und bleibt privat. Slideshows (ZIP): in
+  zwei Sätzen erklären, wie man sie in TikTok als Foto-Slideshow postet.
+- **Ersatz, wenn der Chat die Datei nicht annimmt:** `node install/nls.mjs liefern --link`. Ohne eigenes Repo des
+  Kunden (Normalfall) lädt es jedes neue Video zu **filebin.net** hoch (sonst **gofile.io**), prüft die Prüfsumme und zeigt je Video einen Link. Am Handy:
   antippen, beim ersten Mal „Proceed to download“, Teilen → „Video sichern“. Dem Kunden ehrlich sagen: Der Link ist nicht
   gelistet und nicht zu erraten, aber nicht passwortgeschützt; filebin löscht nach 6 Tagen. Hat er alles:
   `node install/nls.mjs liefern --loeschen`. Mit eigenem privaten Repo als `origin` geht es per GitHub-Release
   (`--github`). Ins öffentliche Vorlagen-Repo wird nie etwas hochgeladen.
   Netzwerk der Cloud-Umgebung: „Full“ oder filebin.net, *.filebin.net, *.gofile.io erlaubt.
-- **Eigene Takes/Fotos/Audios vom Handy:** Der Kunde lädt sie am Handy auf **https://filebin.net** hoch („Upload files“)
-  und schickt dir die Adresse; Google-Drive-Dateien („Jeder mit dem Link“) und Dropbox-Links gehen auch. Dann
+- **Eigene Takes/Fotos/Audios vom Handy:** Zuerst: „Schick mir deine Videos oder Fotos einfach hier in den Chat.“
+  Angehängte Dateien nach `~/NLS/Material/JustCut` (Videos), `Material/Fotos` oder `Material/Audios` kopieren. Kommen
+  sie nicht an: Der Kunde lädt sie am Handy auf **https://filebin.net** hoch („Upload files“) und schickt dir die Adresse; Google-Drive-Dateien („Jeder mit dem Link“) und Dropbox-Links gehen auch. Dann
   `node install/nls.mjs eingang --link <Adresse>`. Mit eigenem Repo geht weiterhin der `eingang-1`-Release.
 
 ## 10. Fehlerhilfe (Skill `/nls-hilfe`)
@@ -157,6 +179,7 @@ Häufige Fälle stehen im Skill `/nls-hilfe`.
   oder Rechten, um Abfragen zu sparen. Der Kunde entscheidet.
 - Programme nur nach Ja des Kunden installieren (Abschnitt 2).
 - Kein `git push --force`, kein Löschen von Branches/Repos, das eigene Repo des Kunden nie öffentlich machen, nichts nach `ErroHD/nls-local` pushen.
-- Kein Material weitergeben oder hochladen. Fertige Videos des Kunden gehen nur zu filebin.net/gofile.io (`liefern`)
+- Kein Material weitergeben oder hochladen. Fertige Videos des Kunden gehen nur in den Chat (SendUserFile), notfalls zu
+  filebin.net/gofile.io (`liefern --link`)
   oder in sein eigenes privates Repo, nirgends sonst.
 - Keine Qualität senken (Abschnitt 7).

@@ -12,6 +12,8 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/ffcheck.sh
+. "$REPO/install/lib/ffcheck.sh"
 MODE=full
 INSTALL=0
 ASSETS_FROM=""
@@ -100,7 +102,7 @@ pick_python() {
 }
 
 # ---------------------------------------------------------------- ffmpeg with the whisper filter
-ffmpeg_ok() { have ffmpeg && have ffprobe && ffmpeg -hide_banner -filters 2>/dev/null | grep -qw whisper && ffmpeg -hide_banner -filters 2>/dev/null | grep -qw zscale && ffmpeg -hide_banner -filters 2>/dev/null | grep -qw ass; }
+ffmpeg_ok() { have ffmpeg && have ffprobe && ffmpeg_has_filters ffmpeg; }
 # one real whisper run (2 s test tone) with the pack's model: catches a binary built for other CPU features
 # (SIGILL) before the first Just Cut does. Skipped while the model is not downloaded yet.
 whisper_smoke() {
@@ -116,7 +118,7 @@ whisper_smoke() {
 }
 ffmpeg_step() {
   step "ffmpeg (mit whisper, zscale, libass)"
-  if ffmpeg_ok; then c_ok "$(ffmpeg -version | head -1 | cut -c1-60)"; return 0; fi
+  if ffmpeg_ok; then c_ok "$(first_line ffmpeg -version | cut -c1-60)"; return 0; fi
   local assets; assets="$(node "$REPO/install/lib/paths.mjs" assets 2>/dev/null)"
   local pre="$assets/bin/linux-$(uname -m | sed 's/x86_64/x64/;s/aarch64/arm64/')"
   if [ -x "$pre/ffmpeg" ]; then
@@ -129,7 +131,7 @@ ffmpeg_step() {
   fi
   # fertige Programme (Docker-Image jrottenberg/ffmpeg 8.0.3, feste SHA-256), ca. 1 Minute statt 15-25 Minuten Bauen
   if [ "$INSTALL" -eq 1 ] && [ "${NLS_PREBUILT_FFMPEG:-1}" = 1 ]; then
-    c_info "lade fertiges ffmpeg mit Spracherkennung (ca. 85 MB, ohne Kompilieren) ..."
+    c_info "lade fertiges ffmpeg mit Spracherkennung (ca. 50 MB von Hugging Face, sonst Docker Hub; ohne Kompilieren) ..."
     local bindir=/usr/local/bin
     [ "$SUDO" = "__none__" ] && bindir="$HOME/.local/bin"
     if [ -n "$SUDO" ] && [ "$SUDO" != "__none__" ]; then

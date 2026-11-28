@@ -14,6 +14,8 @@
 //   node install/nls.mjs warten [--max-min 9]      bis alle Videos fertig sind; Exit 10 = ein Videoplan wartet auf
 //                                                  Claude, Exit 11 = Zeitlimit dieses Aufrufs (einfach nochmal).
 //                                                  --max-min 0 = ohne Zeitlimit (für Hintergrund-Aufrufe)
+//   node install/nls.mjs liefern --chat            neue fertige Dateien auflisten: Claude schickt sie mit SendUserFile in
+//                                                  den Chat (Handy, erste Wahl)
 //   node install/nls.mjs liefern [--link]          fertige Videos aufs Handy: Link zum Antippen, ohne GitHub
 //                                                  (filebin.net, sonst gofile.io; siehe install/deliver.mjs)
 //   node install/nls.mjs liefern --loeschen        die hochgeladenen Videos dort wieder löschen
