@@ -6,10 +6,12 @@
 import { execFile } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { threadEnv, venvPython } from './cpu.mjs'
 
 const execFileP = promisify(execFile)
+export const SHIPPED_HEARD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'heard')
 const norm = (x) => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /**
@@ -21,6 +23,71 @@ export async function audioHash(file) {
     const { stdout } = await execFileP('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:a:0', '-f', 'md5', '-'], { maxBuffer: 1024 * 1024, timeout: 120_000, windowsHide: true })
     const m = /MD5=([0-9a-f]{32})/i.exec(stdout)
     return m ? m[1].toLowerCase() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Outline of a file's sound: its length in samples and its RMS per 0.5 s (mono, 16 kHz), or null. The MD5 above is
+ * not the same on another machine: measured 2026-11-29 on a Just cut soundtrack, ffmpeg's decode alone gave another
+ * MD5 with -cpuflags -fma3 (and a Linux build also has other maths in its C library); the outline stays within a
+ * fraction of a percent, while another cut or take differs in its length or by far more.
+ */
+export async function soundOutline(file, inputArgs = []) {
+  try {
+    const { stdout } = await execFileP('ffmpeg', ['-v', 'error', ...inputArgs, '-i', file, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], { encoding: 'buffer', maxBuffer: 512 * 1024 * 1024, timeout: 120_000, windowsHide: true })
+    const n = stdout.length >> 2
+    const rms = []
+    for (let i = 0; i < n; i += OUTLINE_BLOCK) {
+      const e = Math.min(n, i + OUTLINE_BLOCK)
+      let s = 0
+      for (let k = i; k < e; k++) s += stdout.readFloatLE(k * 4) ** 2
+      rms.push(Math.round(Math.sqrt(s / (e - i)) * 1e5) / 1e5)
+    }
+    return n ? { n, rms } : null
+  } catch {
+    return null
+  }
+}
+const OUTLINE_BLOCK = 8000
+
+/** The same sound by its outline: length within 1 ms, every half second's RMS within 2 % (+0.0005 for silence). */
+export function sameOutline(a, b) {
+  if (!a || !b || Math.abs(a.n - b.n) > 16 || a.rms.length !== b.rms.length) return false
+  return a.rms.every((x, i) => Math.abs(x - b.rms[i]) <= 0.02 * Math.max(x, b.rms[i]) + 0.0005)
+}
+
+/**
+ * The shipped words of this sound (the Just cut soundtracks of the program's sample takes, worker/data/heard): by its
+ * MD5 on the machine that made them, else by its outline (outlines.json), so another machine's MD5 still finds them.
+ */
+export async function shippedHeard(file, hash, model, dir = SHIPPED_HEARD) {
+  const exact = path.join(dir, `${hash}-${model}.json`)
+  if (existsSync(exact)) return exact
+  let outlines = {}
+  try {
+    outlines = JSON.parse(readFileSync(path.join(dir, 'outlines.json'), 'utf8'))
+  } catch {
+    return null
+  }
+  const names = Object.keys(outlines).filter((f) => f.endsWith(`-${model}.json`) && existsSync(path.join(dir, f)))
+  if (!names.length) return null
+  // the length first: only a sound as long as a shipped one is decoded for its outline
+  const d = await soundDuration(file)
+  const near = names.filter((f) => d == null || !(outlines[f].d > 0) || Math.abs(outlines[f].d - d) <= 0.05)
+  if (!near.length) return null
+  const mine = await soundOutline(file)
+  const hit = near.find((f) => sameOutline(mine, outlines[f]))
+  return hit ? path.join(dir, hit) : null
+}
+
+/** Seconds of the file's sound stream (ffprobe), or null. */
+export async function soundDuration(file) {
+  try {
+    const { stdout } = await execFileP('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', file], { timeout: 30_000, windowsHide: true })
+    const d = Number.parseFloat(stdout)
+    return Number.isFinite(d) ? d : null
   } catch {
     return null
   }
@@ -39,9 +106,11 @@ export async function heardWords(videoFile, { erikRoot, tmpDir, model = 'medium'
   const hash = cacheDir ? await audioHash(videoFile) : null
   const cached = hash ? path.join(cacheDir, `${hash}-${model}.json`) : null
   const out = path.join(tmpDir, `heard-${path.basename(videoFile, path.extname(videoFile))}.json`)
+  const shipped = cached && !existsSync(cached) ? await shippedHeard(videoFile, hash, model) : null
   if (cached && existsSync(cached)) copyFileSync(cached, out)
   else {
-    await execFileP(py, [tool, videoFile, out, model], { env: { ...process.env, ...threadEnv(), PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000 })
+    if (shipped) copyFileSync(shipped, out)
+    else await execFileP(py, [tool, videoFile, out, model], { env: { ...process.env, ...threadEnv(), PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000 })
     if (cached) {
       try {
         mkdirSync(cacheDir, { recursive: true })

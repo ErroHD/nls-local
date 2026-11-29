@@ -1,9 +1,11 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import path from 'node:path'
 import type { Range, Segment } from '../../shared/types'
+import { STUDIO_DIR } from '../paths'
 import { runFfmpeg } from '../render/ffmpeg'
 import { filterPath } from '../render/filters'
 import { parseWhisperJson } from './whisperParse'
@@ -18,6 +20,8 @@ export interface TranscribeOpts {
   silences?: (minSilence: number) => Promise<Range[]>
   /** How many parts at most (default: whisperParts()). */
   parts?: number
+  /** Transcripts that ship with the program (default SHIPPED_DIR). */
+  shippedDir?: string
 }
 
 /** Pauses at least this long can take a split: the filter's voice detection ends a chunk at about every pause this long. */
@@ -88,6 +92,23 @@ function argPath(from: string, to: string): string {
   return path.isAbsolute(rel) ? filterPath(to) : rel.split(path.sep).join('/')
 }
 
+/**
+ * Transcripts that ship with the program (the sample takes of NLS Local), named `<bytes>-<SHA-1 of the file>.json`:
+ * a copied take has another path and time but the same bytes. The size comes first so a take of the customer's own
+ * is never read through for a hash.
+ */
+export const SHIPPED_DIR = path.join(STUDIO_DIR, 'transcripts')
+
+/** The shipped transcript of this file (by its content), or null. */
+export async function shippedTranscript(file: string, size: number, dir = SHIPPED_DIR): Promise<string | null> {
+  const names = await readdir(dir).catch(() => [] as string[])
+  if (!names.some((n) => n.startsWith(`${size}-`))) return null
+  const hash = createHash('sha1')
+  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer)
+  const name = `${size}-${hash.digest('hex')}.json`
+  return names.includes(name) ? readFile(path.join(dir, name), 'utf8') : null
+}
+
 export async function transcribe(file: string, opts: TranscribeOpts): Promise<Segment[]> {
   const st = await stat(file)
   const key = createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}`).digest('hex').slice(0, 16)
@@ -100,6 +121,13 @@ export async function transcribe(file: string, opts: TranscribeOpts): Promise<Se
   }
   const work = await mkdtemp(path.join(opts.cacheDir, 'w-'))
   try {
+    // a sample take of the program: its transcript from the render PC (the same words, the same cut), no whisper
+    const shipped = await shippedTranscript(file, st.size, opts.shippedDir)
+    if (shipped) {
+      await writeFile(path.join(work, 'segs.json'), shipped)
+      await rename(path.join(work, 'segs.json'), cached)
+      return JSON.parse(shipped) as Segment[]
+    }
     // with a GPU (Vulkan) one run on one filter thread: the model runs on the GPU and the voice detection on one
     // core; more filter threads only spin against each other. Measured 2026-11-28 on 98 s of speech (RX 7600):
     // 16 threads 618 s, 4 threads 140 s, 1 thread 12.8 s, the very same segments. Without a GPU: parts side by side.

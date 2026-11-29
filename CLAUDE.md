@@ -105,7 +105,8 @@ nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat
 | KI-Story | `ki` | KI-Stimmen (Paket) + Clip-Pool |
 
 Dauer: Just Cut auf einem 4-Kern-Linux (wie die Cloud-Sitzung) 510 s statt früher 878 s, mit schon vorhandenem
-Transkript ca. 300 s: sag dem Kunden ca. 8–10 Minuten. Slideshows gehen in Sekunden bis wenige Minuten. Storytelling,
+Transkript ca. 300 s. Die Beispiel-Aufnahmen bringen ihre Transkripte mit: sag ca. 5 Minuten; mit eigenen Aufnahmen
+ca. 8–10 Minuten. Slideshows gehen in Sekunden bis wenige Minuten. Storytelling,
 Viral und KI-Story sind in der Cloud nicht neu gemessen: sag bis ca. 20 Minuten. Sag das dem Kunden vorher,
 und plane in der Cloud nicht mehr als 2-3 große Videos pro Sitzung.
 
