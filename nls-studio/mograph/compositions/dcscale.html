@@ -48,14 +48,14 @@
         const [x0, y0] = end(i, 0);
         // the label on the stage, the value on a solid tag that hangs under it (ink, the winner's turns accent)
         const hold = K.mk("div", "dk-l"), holdV = K.mk("div", "dk-l");
-        holdV.setAttribute("data-plate", i === win ? K.ACC : K.INK);
+        // the value stands on the stage in its own colour (no plate behind the number)
         holds.push([hold, holdV]);
         const tag = K.mk("div", "dk-a", holdV);
-        tag.style.cssText += "border-radius:" + (1.1 * U).toFixed(1) + "px;background:" + K.INK;
+        tag.style.cssText += "border-radius:" + (1.1 * U).toFixed(1) + "px;background:none";
         tags.push(tag);
         const lab = K.text(it[0] || " ", "dk-b", { par: hold, size: 3.4, max: tw, lines: 2, x: x0, y: y0 + SL + DEPTH + 3.4 * U, ay: 0, color: i === win ? K.ACCT : K.LAB });
         lab.style.lineHeight = "1.12";
-        const val = K.text(K.fmt(0) + (suffix ? " " + suffix : ""), "dk-d dk-num", { par: holdV, size: LAND ? 5.4 : 6.4, max: tw - 0.03, lock: final(i), x: x0, y: () => K.box(lab).b + 2.6 * U, ay: 0, color: K.BG });
+        const val = K.text(K.fmt(0) + (suffix ? " " + suffix : ""), "dk-d dk-num", { par: holdV, size: LAND ? 5.4 : 6.4, max: tw - 0.03, lock: final(i), x: x0, y: () => K.box(lab).b + 2.6 * U, ay: 0, color: K.INK });
         K.after(() => { const b = K.box(val), px = 1.6 * U, py = 0.7 * U; Object.assign(tag.style, { left: b.x - px + "px", top: b.y - py + "px", width: b.w + 2 * px + "px", height: b.h + 2 * py + "px" }); });
         labs.push(lab); vals.push(val);
       });
@@ -98,7 +98,7 @@
       // landing: the beam tips toward the winner with an overshoot, the winner's pan sinks, its value lights
       tl.fromTo(pose, { a: 0 }, { a: TILT, duration: 16 * F, ease: "back.out(2.6)", immediateRender: false, onUpdate: upd }, land - 4 * F);
       tl.fromTo(pose, { sink: 0 }, { sink: 1, duration: 10 * F, ease: "power3.out", immediateRender: false, onUpdate: upd }, land);
-      tl.to(tags[win], { backgroundColor: K.ACC, duration: 4 * F }, land);
+      tl.fromTo(vals[win], { color: K.INK }, { color: K.ACCT, duration: 4 * F, immediateRender: false }, land);
       K.punch([vals[win], tags[win]], land, 0.12);
       tl.fromTo(pivot, { attr: { r: 1.5 * U } }, { attr: { r: 2.2 * U }, duration: 3 * F, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, land);
       K.dust(4, true);
