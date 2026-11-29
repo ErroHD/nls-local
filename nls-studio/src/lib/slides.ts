@@ -1,8 +1,12 @@
 import "@fontsource/tiktok-sans/600.css"
+import "@fontsource/tiktok-sans/700.css"
+import "@fontsource/tiktok-sans/800.css"
+import "@fontsource/libre-baskerville/700.css"
 import "@fontsource/noto-color-emoji/400.css"
 import { drawViralSlide, SLIDE_SIZES, type FaceBox, type SlidePosition, type SlideRatio } from "../../shared/slideLayout.js"
 
 export { lintViral, slideLines, SLIDE_SIZES, type SlidePosition, type SlideRatio } from "../../shared/slideLayout.js"
+export { SLIDE_STYLE_IDS, SLIDE_STYLES, type SlideStyleId } from "../../shared/slideStyles.js"
 
 export type SlideKind = "viral" | "deep" | "normal" | "?"
 /** One slideshow. A slide may hold several lines ("Platz 4: Trading\n\n❌ hohes Startkapital…"). */
@@ -51,19 +55,23 @@ export const H = SLIDE_SIZES["3:4"].h
 
 export async function ensureSlideFont(): Promise<void> {
   try {
-    await Promise.all([document.fonts.load(`600 50px "TikTok Sans"`, "Platz äöüß"), document.fonts.load(`50px "Noto Color Emoji"`, "🚨❌✅🏆")])
+    await Promise.all([
+      ...[600, 700, 800].map((w) => document.fonts.load(`${w} 50px "TikTok Sans"`, "Platz äöüß")),
+      document.fonts.load(`700 50px "Libre Baskerville"`, "Platz äöüß"),
+      document.fonts.load(`50px "Noto Color Emoji"`, "🚨❌✅🏆"),
+    ])
   } catch {
     /* system fallback is fine */
   }
 }
 
 /** Draws one viral slide (shared/slideLayout.js, the same code the render PC uses): the photo as it is,
- *  white TikTok Sans with a thin black outline, centred, off the face. */
+ *  white TikTok Sans with a thin black outline (or opts.style, shared/slideStyles.js), centred, off the face. */
 export function drawSlide(
   canvas: HTMLCanvasElement,
   text: string,
   img: HTMLImageElement | null,
-  opts: { dim: number; ratio?: SlideRatio; position?: SlidePosition; faces?: FaceBox[]; scale?: number },
+  opts: { dim: number; ratio?: SlideRatio; position?: SlidePosition; faces?: FaceBox[]; scale?: number; style?: string },
 ) {
   const size = SLIDE_SIZES[opts.ratio ?? "3:4"]
   const scale = opts.scale ?? 1
@@ -71,7 +79,7 @@ export function drawSlide(
   canvas.height = Math.round(size.h * scale)
   const ctx = canvas.getContext("2d")!
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
-  drawViralSlide(ctx, text, img && img.naturalWidth ? img : null, { W: size.w, H: size.h, dim: opts.dim, position: opts.position ?? "auto", faces: opts.faces })
+  drawViralSlide(ctx, text, img && img.naturalWidth ? img : null, { W: size.w, H: size.h, dim: opts.dim, position: opts.position ?? "auto", faces: opts.faces, style: opts.style })
 }
 
 export function canvasToPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {

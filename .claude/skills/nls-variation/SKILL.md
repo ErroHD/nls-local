@@ -8,6 +8,16 @@ description: Baut einen neuen Look in NLS Local ein (Untertitel-Stil, Grafik-Des
 Der Kunde kennt sich nicht aus. Rede mit ihm wie in `CLAUDE.md` Abschnitt 0: kurze Sätze, keine Fachwörter. Die
 Technik unten ist nur für dich.
 
+## 0. Ohne Vorlage: selbst erfinden (Pflicht alle 5 Videos)
+
+Auch ohne Wunsch des Kunden erfindest du regelmäßig etwas Neues: wenn `~/NLS/variation.json` `neuer_look_faellig: true`
+zeigt und immer, wenn der Kunde sagt, die Videos sähen gleich aus. Die genaue Reihenfolge (Grafik-Design → Dichte-Kurve
+→ Untertitel-Look → Grafik-Design → Schnitt-Effekt), die Ideen-Liste, die Qualitätsregeln und die Prüfbefehle stehen in
+`CLAUDE.md` Abschnitt 6a B. Dann hier ab Schritt 3 weiter (Regel, als neue Option einbauen, prüfen), ohne Rückfrage
+beim Kunden: er bekommt danach **eine** Zeile, was neu ist. Zusätzlich in `~/NLS/variation.json` unter `erfunden`
+eintragen. Ein Testvideo ist bei einem Grafik-Design nicht nötig, wenn `variants-check` „ok“ sagt und die Übersicht
+(`node local/tools/variants-sheet.mjs`) gut aussieht; bei Untertiteln und Effekten schon.
+
 ## 1. Vorlage annehmen
 
 - **Link (TikTok, Instagram, YouTube):** am PC mit `yt-dlp` laden (`pip install yt-dlp` in `~/NLS/venv`, dann
@@ -41,7 +51,11 @@ Neben die bestehenden Einträge in dieselbe Liste, damit die Abwechslung (Rotati
 | Untertitel KI-Story | `nls-studio/worker/lib/kistory.mjs`: `CAP_STYLES` (ASS-Stilzeile) plus `GLYPH`, `UPPER`, `SIZE` (gleicher Name); `pickVariant` wählt alle Schlüssel von `CAP_STYLES` |
 | Untertitel Just Cut / Storytelling | `tiktok-videos/studio/server/captions/styles.ts` `PRESETS` (Schrift, Größe, Farbe, Animation), den Namen in der Liste `CAPTION_STYLES` in `tiktok-videos/studio/shared/types.ts` (daraus kommt der Typ) und in `CAPTION_STYLES` in `nls-studio/worker/worker.mjs` (Rotation) |
 | Grafik-Farben / Schriftpaare | `nls-studio/worker/lib/mgtheme.mjs`: `PALETTES`, `FONT_PAIRS` (Schriften nur mit Lizenz, als Datei in `nls-studio/mograph/assets/fonts` mit @font-face) |
-| Grafik-Design-Varianten | `nls-studio/worker/lib/mgdesign.mjs` (Varianten je Szenen-Art), Szenen unter `nls-studio/mograph/` |
+| Grafik-Design-Varianten | **ohne Code:** neue Datei `nls-studio/mograph/compositions/eigene-<art>-<name>.html` (Art: number, negation, steps, growth, comparison, call, statement); der Name registriert sie (`mgdesign.mjs` `eigeneDesigns`). Prüfen: `node local/tools/variants-check.mjs eigene-<art>-<name> --fonts all` |
+| Aufbau / Dichte-Kurve | **ohne Code:** `eigene/strukturen.json` → `{ "kurven": { "<name>": [5 Gewichte > 0] } }` (`structure.mjs`) |
+| Untertitel-Schlüsselwort Just Cut | `nls-studio/worker/lib/refedit.mjs`: `JC_CAP_STYLES` (face, glow, weight, scale, upper) |
+| Schnitt-Effekte Storytelling | `nls-studio/worker/lib/variety.mjs`: `CUT_FX` + `cutFxOptions` |
+| Grafik-Sounds | `nls-studio/worker/lib/mgsfx.mjs`: `SFX_FAMILIES` (nur Dateien aus `assets/sfx-nls` oder eigene, rechtefreie unter `eigene/`), `KIND_SFX` |
 | Szenen-Paletten, Übergänge | `nls-studio/worker/lib/scenes.mjs`: `PALETTES`, `TRANSITIONS` |
 
 - Neue Dateien heißen `eigene-…` oder liegen unter `eigene/`. Vorhandenen Code nur dort ändern, wo er registriert.

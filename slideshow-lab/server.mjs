@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { emojiFile, renderSlide, STUDIO } from './render.mjs'
+import { pathToFileURL } from 'node:url'
 import { makeStory, MOODS } from './story-engine.mjs'
 
 const run = promisify(execFile)
@@ -111,7 +112,8 @@ function sounds() {
 
 // ---- generate: text by the sound's mood, never the last texts or formats again, fresh photos
 const HISTORY = path.join(HERE, 'cache', 'history.json')
-const readHistory = () => ({ stories: [], photos: [], outputs: [], ...(existsSync(HISTORY) ? JSON.parse(readFileSync(HISTORY, 'utf8')) : {}) })
+const { pickSlideStyle } = await import(pathToFileURL(path.join(STUDIO, 'shared', 'slideStyles.js')).href)
+const readHistory = () => ({ stories: [], photos: [], outputs: [], textStyles: [], ...(existsSync(HISTORY) ? JSON.parse(readFileSync(HISTORY, 'utf8')) : {}) })
 const TRANSITIONS = ['fade', 'fadeblack', 'smoothleft', 'slideleft', 'dissolve', 'cut']
 const fitScore = (p, want) => want.reduce((n, t, i) => n + (p.tags.includes(t) ? Math.max(1, 10 - 2 * i) : 0), 0)
 
@@ -156,9 +158,11 @@ async function generate({ soundId, storyId }) {
     mkdirSync(dir, { recursive: true })
     const slides = []
     let bad = null
+    // one text style per slideshow (nls-studio shared/slideStyles.js), never one of the last two presses
+    const textStyle = pickSlideStyle(history.textStyles, seed)
     for (const [i, sl] of story.slides.entries()) {
       const crop = { zoom: 1 + rand() * 0.06, fx: 0.4 + rand() * 0.2, fy: 0.4 + rand() * 0.2 } // a slightly different window, never a crop onto a hand
-      const { png, check } = await renderSlide(sl.text, readFileSync(chosen[i].file), sl.style, { faces: faces[i], crop })
+      const { png, check } = await renderSlide(sl.text, readFileSync(chosen[i].file), sl.style, { faces: faces[i], crop, textStyle })
       if (!check.ok) {
         bad = `Slide ${i + 1}: ${check.reason}`
         break
@@ -176,12 +180,12 @@ async function generate({ soundId, storyId }) {
     const transition = 'cut' // always a hard cut (customer 2026-11-18)
     const show = {
       id, mood: story.mood, moodLabel: MOODS[story.mood], format: story.story, src: story.src, kind: 'slideshow', kindLabel: 'Slideshow',
-      key: story.key, hook: story.hook, title: '', caption: story.caption, cta: story.cta, audience: story.audience,
+      key: story.key, hook: story.hook, textStyle, title: '', caption: story.caption, cta: story.cta, audience: story.audience,
       audienceLabel: story.audience === 'warm' ? 'Warm (direkte CTA)' : 'Kalt (weiche CTA)', slides, sound, transition, created: new Date().toISOString(),
     }
     writeFileSync(path.join(dir, 'show.json'), JSON.stringify(show, null, 1))
     const keep = (list, x, n) => [...list, ...[].concat(x)].slice(-n)
-    writeFileSync(HISTORY, JSON.stringify({ stories: keep(history.stories, story.story, 60), photos: keep(history.photos, chosen.map((p) => p.file), 30), outputs: keep(history.outputs, { story: story.story, photos: chosen.map((p) => p.id) }, 10) }))
+    writeFileSync(HISTORY, JSON.stringify({ stories: keep(history.stories, story.story, 60), photos: keep(history.photos, chosen.map((p) => p.file), 30), outputs: keep(history.outputs, { story: story.story, photos: chosen.map((p) => p.id) }, 10), textStyles: keep(history.textStyles ?? [], textStyle, 6) }))
     mp4Once(id).catch((e) => console.error('mp4', e.message))
     show.mp4 = `/out/${id}/slideshow.mp4`
     return show

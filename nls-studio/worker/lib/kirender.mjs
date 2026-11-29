@@ -8,7 +8,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { buildAss, cropFrac, envelopeHoles, faceStandIns, facesInside, finalArgs, voiceArgs, FPS, H_FULL, otherIns, segmentArgs, sourceNeed, spliceWords, SQ, W, wantsFace, wordGaps, yearSpans } from './kistory.mjs'
+import { bandStats, buildKitAss, clipStats, cutColours } from './kicaps.mjs'
+import { buildAss, CAP_MAX_W, CAP_X, cropFrac, envelopeHoles, faceStandIns, facesInside, finalArgs, voiceArgs, FPS, H_FULL, otherIns, segmentArgs, sourceNeed, spliceWords, SQ, W, wantsFace, wordGaps, yearSpans } from './kistory.mjs'
 
 const execFileP = promisify(execFile)
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -245,11 +246,53 @@ export async function renderKi({ plan, words, dur, voice, variant, fontsDir, wor
   log(`  ${segs.length} Segmente in ${((performance.now() - t0) / 1000).toFixed(0)} s`)
   writeFileSync(path.join(workDir, 'list.txt'), segs.map((s) => `file '${s.file}'`).join('\n') + '\n')
   await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', 'cat.mp4'], { cwd: workDir })
-  const ass = buildAss({ words, dur, capStyle: variant.capStyle, layout: variant.layout, years: yearSpans(plan) })
+  let ass
+  if (variant.capKit) {
+    // the highlight of every cut is picked against that cut's own colours (kicaps cutColours)
+    const stats = await sampleClipColors(segs, workDir, { layout: variant.layout })
+    const cols = []
+    segs.forEach((s, i) => cols.push({ t0: s.t0, ...cutColours(stats[i], variant.palette, cols[i - 1] ?? null) }))
+    const colours = (t) => [...cols].reverse().find((c) => c.t0 <= t + 0.08) ?? cols[0]
+    ass = buildKitAss({ words, dur, look: { kit: variant.capKit, palette: variant.palette, font: String(variant.capStyle).replace('special-', '') }, layout: variant.layout, years: yearSpans(plan), colours, cutStarts: plan.map((s) => s.t0), fontsDir: path.join(workDir, 'fonts') })
+    const plated = cols.filter((c) => c.back.plate).length
+    const thick = cols.filter((c) => c.back.bord > 1 && !c.back.plate).length
+    log(`  Untertitel-Kit ${variant.capKit}, Palette ${variant.palette}: ${cols.map((c) => c.hi).join(' ')}; Absicherung: ${plated}/${cols.length} Schnitte mit Platte, ${thick} mit dicker Kontur`)
+  } else ass = buildAss({ words, dur, capStyle: variant.capStyle, layout: variant.layout, years: yearSpans(plan) })
   writeFileSync(path.join(workDir, 'sub.ass'), ass.text)
   await run('ffmpeg', voiceArgs({ voice, dur, out: 'voice.wav' }), { cwd: workDir, timeout: 5 * 60_000 })
   await run('ffmpeg', finalArgs({ cat: 'cat.mp4', audio: 'voice.wav', ass: 'sub.ass', fontsDir: 'fonts', layout: variant.layout, dur, out, encode }), { cwd: workDir, timeout: 20 * 60_000 })
   return { out, ass }
+}
+
+/**
+ * Colour of every cut (kicaps clipStats: the middle frame at 32x56) and the light under the captions (kicaps
+ * bandStats over the caption area x 180-900, y 1100-1350 of the final frame, at the start, middle and end of the
+ * cut, the brightest of each percentile kept): the band decides the contrast backstop. 4 cuts at a time. A black cut (no clip) or a frame that
+ * cannot be read counts as dark and colourless.
+ */
+export async function sampleClipColors(segs, workDir, { layout = 'full' } = {}) {
+  // the band in the cut's own picture: full 9:16 as is, the 1:1 window sits at y 420 of the final frame
+  // the area the caption lines really cover: x 180-900 (CAP_MAX_W around CAP_X), y 1100-1350 (up to three lines
+  // around y 1225); in the 1:1 window that is 420 px higher in the cut's own picture
+  const band = { x: CAP_X - CAP_MAX_W / 2, w: CAP_MAX_W, y: layout === 'sq' ? 1100 - SQ.top : 1100, h: 250 }
+  const grab = (s, t, vf) =>
+    execFileP('ffmpeg', ['-v', 'error', '-ss', t.toFixed(3), '-i', s.file, '-frames:v', '1', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: workDir, encoding: 'buffer', maxBuffer: 1 << 20, windowsHide: true }).then((r) => r.stdout)
+  const dark = { lum: 0, hue: null, colour: 0, band: { p10: 0, p50: 0, p90: 0 } }
+  return pool(segs, 4, async (s) => {
+    if (!s.clip) return dark
+    try {
+      const len = Math.max(0, (s.frames ?? 0) / FPS)
+      const stats = clipStats(await grab(s, len / 2, 'scale=32:56'))
+      let worst = { p10: 0, p50: 0, p90: 0 }
+      for (const t of [Math.min(0.1, len / 3), len / 2, Math.max(0, len - 0.1)]) {
+        const b = bandStats(await grab(s, t, `crop=${band.w}:${band.h}:${band.x}:${band.y},scale=96:34`))
+        worst = { p10: Math.max(worst.p10, b.p10), p50: Math.max(worst.p50, b.p50), p90: Math.max(worst.p90, b.p90) }
+      }
+      return { ...stats, band: worst }
+    } catch {
+      return dark
+    }
+  })
 }
 
 /**

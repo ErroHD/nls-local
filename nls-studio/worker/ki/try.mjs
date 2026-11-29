@@ -1,5 +1,6 @@
 // Local KI-Story render without Supabase/Studio, from the clips already on this PC (like worker/viral/try.mjs).
 //   node worker/ki/try.mjs <voice.mp3|m4a> <out.mp4> [sq|full] [poppins|barlow|anton|special-barlow|special-anton] [seed] [technique,technique]
+//   KI_KIT / KI_PALETTE force the caption kit and palette (lib/kicaps.mjs).
 // Clips: NLS_ANONYM_DIR (default <tiktok-videos>/media/anonym). Fonts: NLS_FONTS_DIR (default <tiktok-videos>/fonts).
 // Python (faster-whisper): NLS_PY or the storytelling editor's venv. Face boxes: system python -I (tools/face_boxes.py).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -44,8 +45,11 @@ const force = {}
 if (layout) force.layout = layout
 if (capStyle) force.capStyle = capStyle
 if (techArg) force.technique = techArg.split(',')
+// caption kit / palette (lib/kicaps.mjs): KI_KIT=karaoke|pop|swap|boxword, KI_PALETTE=sunny|lime|…
+if (process.env.KI_KIT) force.capKit = process.env.KI_KIT
+if (process.env.KI_PALETTE) force.palette = process.env.KI_PALETTE
 const { variant, plan } = planKi({ words, dur, pool, seed, force })
-console.log(`Format ${variant.layout}, Untertitel ${variant.capStyle}, Technik ${variant.technique.join(' + ')}`)
+console.log(`Format ${variant.layout}, Untertitel ${variant.capStyle}${variant.capKit ? ` (Kit ${variant.capKit}, Palette ${variant.palette})` : ''}, Technik ${variant.technique.join(' + ')}`)
 
 const work = path.join(HERE, '..', 'tmp', `ki-try-${seed}-${variant.layout}`)
 rmSync(work, { recursive: true, force: true })

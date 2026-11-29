@@ -4,6 +4,7 @@
 // graphic is another type; types of the last video come last. The theme colours reach them as their palette.
 import { rng } from './broll.mjs'
 import { DIRECTED_ONLY, PICK_SCENES, pickVars } from './scenes-new.mjs'
+import { dnaWeight } from './styledna.mjs'
 
 /** What a line scene shows, in the picker's kinds. */
 export const KIND_OF = { lcounter: 'number', lcurve: 'number', lstamp: 'negation', lgears: 'steps', lorbit: 'list', lbars: 'compare' }
@@ -45,7 +46,8 @@ export function mixScenes(inserts, { seed = 1, recent = [], palette = {} } = {})
       const vars = pickVars(e, content)
       if (vars) cands.push({ comp: e.comp, vars })
     }
-    const score = (c) => (used.has(c.comp) ? 2 : 0) + (last.has(c.comp) ? 1 : 0) + r() * 0.9
+    // the install's style DNA leans towards its favourite types (lib/styledna.mjs; 0 without one): never past the rules
+    const score = (c) => (used.has(c.comp) ? 2 : 0) + (last.has(c.comp) ? 1 : 0) + r() * 0.9 - Math.max(-0.45, Math.min(0.45, 0.22 * Math.log(dnaWeight('scene', c.comp))))
     const best = cands.map((c) => ({ c, k: score(c) })).sort((a, b) => a.k - b.k)[0].c
     used.add(best.comp)
     if (!best.vars) return x

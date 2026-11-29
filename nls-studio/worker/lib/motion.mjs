@@ -87,7 +87,17 @@ export function compositeArgs({ video, segments, fps, out, progress = null, sfx 
       labels.push(`[sx${j}]`)
     })
     parts.push('[0:a]aformat=sample_rates=48000:channel_layouts=stereo[voice]')
-    if (labels.length) parts.push(`[voice]${labels.join('')}amix=inputs=${labels.length + 1}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.89:level=false[mixed]`)
+    // sounds marked `duck` (the graphics' matched sounds, lib/mgsfx.mjs) go on a bus the voice ducks: while he talks
+    // they sit ~6 dB lower, in his pauses they ring out (owner 2026-11-29: sounds under the voice, never over it)
+    const ducked = labels.filter((_, j) => sfx[j].duck)
+    const plain = labels.filter((_, j) => !sfx[j].duck)
+    if (ducked.length) {
+      parts.push('[voice]asplit=2[voicem][vkey]')
+      // padded with silence: the bus runs as long as the voice that keys it (no waiting on a finished input)
+      parts.push(`${ducked.join('')}${ducked.length > 1 ? `amix=inputs=${ducked.length}:duration=longest:dropout_transition=0:normalize=0` : 'anull'},apad[dbus]`)
+      parts.push('[dbus][vkey]sidechaincompress=threshold=0.04:ratio=4:attack=8:release=220:makeup=1[dduck]')
+      parts.push(`[voicem]${plain.join('')}[dduck]amix=inputs=${plain.length + 2}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.89:level=false[mixed]`)
+    } else if (labels.length) parts.push(`[voice]${labels.join('')}amix=inputs=${labels.length + 1}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.89:level=false[mixed]`)
     else parts.push('[voice]anull[mixed]')
     const tp = 'aresample=192000,alimiter=limit=0.708:attack=0.5:release=50:level=false,aresample=48000' // 4x oversampled, -3 dB: hard clicks (shutter + slam) came out at +0.5 dBTP after AAC at -2 dB (2026-11-15)
     parts.push(master ? `[mixed]loudnorm=I=-14:TP=-1.5:LRA=11,${tp}${audioPad > 0 ? `,apad=pad_dur=${audioPad.toFixed(4)}` : ''}[aout]` : `[mixed]${tp}${audioPad > 0 ? `,apad=pad_dur=${audioPad.toFixed(4)}` : ''}[aout]`) // 4x oversampled limiter: true peak stays under -1 dBTP after AAC

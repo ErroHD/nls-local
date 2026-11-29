@@ -1,6 +1,6 @@
 {
   "product": "NLS Local",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "templateRepo": "ErroHD/nls-local",
   "assets": {
     "version": "v1",
@@ -11,7 +11,7 @@
   ],
   "exportedFrom": {
     "ref": "local-edition",
-    "commit": "8f099fa14d06"
+    "commit": "2da6675a126a"
   },
-  "exportedAt": "2026-11-29T01:17:02.841Z"
+  "exportedAt": "2026-11-29T16:54:06.895Z"
 }

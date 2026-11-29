@@ -15,6 +15,7 @@ import { ERIK_ROOT, OWNER, REPO, SITE_DIR, STUDIO_APP, TIKTOK_STUDIO, WORKER_DIR
 import { doctor } from './lib/doctor.mjs'
 import { freePort, identity, occupiedMessage, portTaken, siteOccupant } from './lib/ports.mjs'
 import { createState } from './lib/state.mjs'
+import { ensureInstallId } from '../worker/lib/styledna.mjs'
 
 const L = layout()
 const log = (m) => process.stdout.write(`[${new Date().toLocaleTimeString('de-DE')}] ${m}\n`)
@@ -47,6 +48,10 @@ const IDENT = randomBytes(9).toString('base64url')
 }
 
 ensureDirs(L)
+// this install's random id (first start = install): its style DNA makes this customer's videos lean their own way
+// (worker/lib/styledna.mjs). It stays in NLS_HOME/install-id.json and is never sent anywhere.
+// a copy goes into the customer's own eigene/ (backed up with the variations: a new cloud session keeps the DNA)
+ensureInstallId(L.home, existsSync(path.join(REPO, 'eigene')) ? { mirror: path.join(REPO, 'eigene', 'stil-dna.json') } : {})
 const state = createState(L.state)
 
 // a job left "running" by a crash or a closed window goes back into the queue

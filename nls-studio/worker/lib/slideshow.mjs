@@ -10,10 +10,14 @@ import { othersOf } from './unique.mjs'
 
 const require = createRequire(import.meta.url)
 let fontReady = false
-/** TikTok Sans SemiBold (OFL) for the text and Noto Color Emoji (OFL) for 🚨 ❌ ✅ 🏆, the names the shared font stack asks for. */
+/** The fonts of the slide styles (shared/slideStyles.js), all OFL: TikTok Sans SemiBold / Bold / ExtraBold, Libre
+ *  Baskerville Bold, and Noto Color Emoji for 🚨 ❌ ✅ 🏆, under the names the styles ask for. */
 export function registerSlideFonts() {
   if (fontReady) return
-  for (const sub of ['latin', 'latin-ext']) GlobalFonts.registerFromPath(require.resolve(`@fontsource/tiktok-sans/files/tiktok-sans-${sub}-600-normal.woff2`), 'TikTok Sans')
+  for (const sub of ['latin', 'latin-ext']) {
+    for (const w of [600, 700, 800]) GlobalFonts.registerFromPath(require.resolve(`@fontsource/tiktok-sans/files/tiktok-sans-${sub}-${w}-normal.woff2`), 'TikTok Sans')
+    GlobalFonts.registerFromPath(require.resolve(`@fontsource/libre-baskerville/files/libre-baskerville-${sub}-700-normal.woff2`), 'Libre Baskerville')
+  }
   GlobalFonts.registerFromPath(require.resolve('@fontsource/noto-color-emoji/files/noto-color-emoji-emoji-400-normal.woff2'), 'Noto Color Emoji')
   fontReady = true
 }
@@ -42,7 +46,8 @@ export function pickPhotos(library, count, counts, seed) {
  * One PNG per slide in the viral look. photoBuffers are cycled when there are fewer photos than slides; an
  * unreadable photo is skipped, never a black slide. opts.faces[i] are the face boxes of photoBuffers[i]
  * (normalised, worker/tools/face_boxes.py) so the text block sits off the face; opts.ratio '3:4' (default) or '9:16';
- * opts.size the font size / width (default the shared look's 0.047).
+ * opts.size the font size / width (default the shared look's 0.047; bigger scales the style up), opts.style one of
+ * SLIDE_STYLES (default "classic"), opts.info an array that receives each slide's { style, treatment, box }.
  */
 export async function renderSlides(slides, photoBuffers, opts = {}) {
   registerSlideFonts()
@@ -55,7 +60,9 @@ export async function renderSlides(slides, photoBuffers, opts = {}) {
   return slides.map((text, i) => {
     const c = createCanvas(W, H)
     const p = photos.length ? photos[i % photos.length] : null
-    drawViralSlide(c.getContext('2d'), text, p?.img ?? null, { W, H, faces: p?.faces, size: opts.size })
+    const info = {}
+    drawViralSlide(c.getContext('2d'), text, p?.img ?? null, { W, H, faces: p?.faces, size: opts.size, style: opts.style, info })
+    opts.info?.push(info)
     return c.toBuffer('image/png')
   })
 }

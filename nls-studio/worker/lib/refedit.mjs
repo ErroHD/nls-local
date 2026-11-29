@@ -15,7 +15,7 @@ import { writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { gainFor } from './sfx-levels.mjs'
 import { midEncode } from './cpu.mjs'
-import { KINDS as MG_KINDS } from './mgdesign.mjs'
+import { eigeneDesigns, KINDS as MG_KINDS } from './mgdesign.mjs'
 
 const execFileP = promisify(execFile)
 const r2 = (x) => Math.round(x * 100) / 100
@@ -707,8 +707,22 @@ export function josephAccent(g) {
   return g.length - 1
 }
 
+/**
+ * The payoff word's look, one per video (owner 2026-11-29: every customer's feed must not look the same): the face of
+ * the accent word, its glow, weight, case and size. The layout, sizes of the line and the reveal stay Joseph's.
+ * `serif` is the approved one (2026-11-17).
+ */
+export const JC_CAP_STYLES = {
+  serif: { face: 'play', glow: true, weight: 500, scale: 1 },
+  serifflat: { face: 'serif', glow: false, weight: 400, scale: 1.04 },
+  italicbold: { face: 'montI', glow: false, weight: 800, scale: 0.98 },
+  condensed: { face: 'anton', glow: false, weight: 400, scale: 1.1, upper: true },
+  boldglow: { face: 'mont', glow: true, weight: 800, scale: 0.96 },
+}
+
 /** Captions, Look A (landscape) / B-like (portrait): laid out first, revealed word by word in place. */
-export function josephCaptions(sentences, { landscape = true, dur = Infinity, accent = JOSEPH.accent } = {}) {
+export function josephCaptions(sentences, { landscape = true, dur = Infinity, accent = JOSEPH.accent, style = 'serif' } = {}) {
+  const st = JC_CAP_STYLES[style] ?? JC_CAP_STYLES.serif
   const groups = refGroups(sentences)
   const size = landscape ? JOSEPH.capSize : 0.026
   const maxChars = landscape ? JOSEPH.maxChars : 24
@@ -722,7 +736,7 @@ export function josephCaptions(sentences, { landscape = true, dur = Infinity, ac
     const start = r2(Math.max(0, g[0].s - 0.033))
     let end = r2(Math.min(dur - 0.05, (g.at(-1).e ?? g.at(-1).s + 0.3) + 0.6, next ? next[0].s - 0.05 : Infinity))
     if (end < start + 0.3) end = r2(start + 0.3)
-    const words = g.map((w, i) => [w.w, w.s, i === acc ? { face: 'play', ink: accent, glow: true, wipe: true, weight: 500, size: r3(size * JOSEPH.accentScale) } : { shadow: true, ink: '#F3F3F3' }])
+    const words = g.map((w, i) => [i === acc && st.upper ? String(w.w).toUpperCase() : w.w, w.s, i === acc ? { face: st.face, ink: accent, glow: st.glow, wipe: true, weight: st.weight, size: r3(size * JOSEPH.accentScale * st.scale) } : { shadow: true, ink: '#F3F3F3' }])
     const lines = (two ? [g.slice(0, cut), g.slice(cut)] : [g]).map((ln, li) => ({ w: ln.map((_, i) => (li ? cut : 0) + i), size, align: 'center', x: 0.5, base: bases[li] }))
     return { type: 'wordCluster', caption: true, ref: true, start, end, key: -1, words, lines, anim: 'jo', motion: 'cut', full: true, lead: 0, leadAll: 0.033, weight: 500, track: -0.01 }
   })
@@ -1135,7 +1149,8 @@ export function kineticFromWindow(words, x, { minStart = 0, maxEnd = Infinity, m
 export const LINE_FULL = new Set(['lstamp', 'lcounter', 'lgears', 'lorbit', 'lbars', 'lcurve', 'jkinetic'])
 for (const c of LINE_FULL) JOSEPH_FULL.add(c)
 // the design variants (lib/mgdesign.mjs) belong to the family of the scene they replace
-for (const v of Object.values(MG_KINDS)) for (const set of [JOSEPH_FULL, JOSEPH_OVER]) if (set.has(v.base)) for (const c of v.designs) set.add(c)
+// (the customer's own designs too: eigene-<kind>-<name>.html, lib/mgdesign.mjs)
+for (const [k, v] of Object.entries(MG_KINDS)) for (const set of [JOSEPH_FULL, JOSEPH_OVER]) if (set.has(v.base)) for (const c of [...v.designs, ...(eigeneDesigns()[k] ?? [])]) set.add(c)
 const TIMEWORD = /\b(monat\w*|jahr\w*|woche\w*|tag\w*|nach\b)/i
 export function toLinePack(plan, sentences, { iconOf = () => null, palette = {}, dur = Infinity } = {}) {
   const words = sentences.flatMap((x) => x.words)
@@ -1154,7 +1169,13 @@ export function toLinePack(plan, sentences, { iconOf = () => null, palette = {},
     const text = ws.map((w) => w.w).join(' ')
     const ns = nouns(ws)
     let y
-    if (x.comp === 'jgraph') y = TIMEWORD.test(text)
+    // windows of a structure template (lib/structure.mjs) carry a hint: a statement opening / ending is said as kinetic
+    // text; the call to action becomes the comment call with the spoken verb and the word after it
+    const callAt = x.hint === 'call' ? ws.findIndex((w) => /^(kommentier\w*|schreib\w*)$/i.test(bare(w.w))) : -1
+    const callWord = callAt >= 0 ? ws.slice(callAt + 1).map((w) => bare(w.w)).find((w) => w.length >= 3 && !/^(mir|mal|einfach|unten|jetzt|bitte|das|dein\w*|hier|gerne|doch|ruhig|in|die|den|kommentare?n?)$/i.test(w)) : null
+    if (callWord) y = { comp: 'kommentar', vars: { word: callWord.toUpperCase(), title: bare(ws[callAt].w).replace(/^./, (c) => c.toUpperCase()) } }
+    else if (x.hint === 'statement' && x.role && x.role !== 'plan') y = kinetic(x)
+    if (y) { /* chosen by the hint */ } else if (x.comp === 'jgraph') y = TIMEWORD.test(text)
       ? { comp: 'lcurve', vars: { points: [['', 0.3], ['', 0.62]], value: x.vars.value, suffix: x.vars.suffix ?? '', label: '', word: String(x.vars.small ?? '').split(' ').slice(-2).join(' ') } }
       : { comp: 'lcounter', vars: { value: x.vars.value, suffix: x.vars.suffix ?? '', label: String(x.vars.small ?? '').split(' ').slice(-3).join(' '), word: '', landAt: Math.max(1, (x.vars.steps ?? [1]).at(-1) + 0.2) } }
     else if (x.comp === 'chapters' || (x.comp === 'jcircles' && x.vars.tone === 'grey')) y = { comp: 'lgears', vars: { items: (x.vars.items ?? []).slice(0, 3).map((it, i) => [it[0], 0.15 + i * 0.35]), title: '' } }
@@ -1176,16 +1197,18 @@ export function toLinePack(plan, sentences, { iconOf = () => null, palette = {},
     if (!y) return null
     // a kinetic scene keeps the times of its spoken words (it never runs into the next window: kineticTiming)
     if (y.comp === 'jkinetic') return { ...x, comp: y.comp, start: y.start, end: y.end, vars: y.vars }
-    return { ...x, comp: y.comp, end: Math.max(x.end, x.start + 3.2), vars: y.vars }
+    // a structure template's window keeps its length (snappy 2.4 s ...); the old plan stretched every scene to 3.2 s
+    return { ...x, comp: y.comp, end: x.fixed ? x.end : Math.max(x.end, x.start + 3.2), vars: y.vars }
   }).filter(Boolean)
   // longer scenes never run into the next one
   out.forEach((x, i) => { const nx = out[i + 1]; if (nx) x.end = Math.min(x.end, nx.start - 0.3) })
-  // never more than two of a kind, three kinetic; a scene over the limit becomes another kind that fits, or is left out
+  // never more than two of a kind, four kinetic (each one gets another statement design: lib/mgdesign.mjs rankDesigns);
+  // a scene over the limit becomes another kind that fits, or is left out
   const count = {}
   const kept = []
   for (const x of out) {
     let y = x
-    const cap = (c) => (count[c] ?? 0) >= (c === 'jkinetic' ? 3 : 2)
+    const cap = (c) => (count[c] ?? 0) >= (c === 'jkinetic' ? 4 : 2)
     if (cap(y.comp)) {
       const ns = nouns(inWin(x))
       const alt = [ns.length >= 3 && !cap('lorbit') && { comp: 'lorbit', vars: { center: 'Du', items: ns.slice(0, 5).map((w) => [bare(w.w), rel(x, w)]), highlight: Math.min(4, ns.length - 1), label: '', title: '' } }, ns.length >= 2 && !cap('lgears') && { comp: 'lgears', vars: { items: ns.slice(0, 3).map((w) => [bare(w.w), rel(x, w)]), title: '' } }, !cap('jkinetic') && kinetic({ ...x, end: x.start + 3.2 })].find(Boolean)

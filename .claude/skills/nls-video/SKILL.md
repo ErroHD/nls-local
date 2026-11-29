@@ -5,6 +5,11 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
 
 # Videos machen
 
+0. **Variation zuerst (Pflicht, `CLAUDE.md` Abschnitt 6a):** `~/NLS/variation.json` lesen. Ist `neuer_look_faellig`
+   true (alle 5 Videos) oder sagt der Kunde „sieht immer gleich aus“, „langweilig“, „mehr Abwechslung“: **vorher** einen
+   neuen Look erfinden (6a B: reihum Grafik-Design, Dichte-Kurve, Untertitel-Look, Grafik-Design, Schnitt-Effekt;
+   prüfen mit `variants-check` bzw. `npm test`; in `erfunden` eintragen; dem Kunden eine einfache Zeile). Nie zwei
+   Videos gleich aufbauen, nie dasselbe Design zweimal in einem Video.
 1. Klären mit **einer** einfachen Frage ("Welche Videos willst du? z. B. 2 Storytelling-Videos über Motivation"), die
    fünf Formate als kurze Emoji-Liste (CLAUDE.md Abschnitt 0). Keine Fachwörter, keine technischen Fragen. Just Cut geht
    sofort mit den Beispiel-Aufnahmen in `~/NLS/Material/JustCut` (kommen mit `neu justcut` automatisch). Nicht nach
@@ -16,10 +21,14 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
    Auf dem PC geht das genauso über die Seite (Adresse: `node install/nls.mjs adresse`).
 4. Warten: `node install/nls.mjs warten` (läuft höchstens 9 Minuten, dann erneut aufrufen; Fortschritt kurz melden).
    - Exit **10**: ein Just-Cut-Video wartet auf deinen **Videoplan**. Skill `plan-video` (Datei
-     `nls-studio/local/skills/plan-video.md`) genau befolgen, Plan schreiben, dann wieder `warten`.
+     `nls-studio/local/skills/plan-video.md`) genau befolgen, Plan schreiben, dann wieder `warten`. Dabei `variety` im
+     Dump nutzen: Designs, die die letzten Videos nicht zeigten, an den Peaks andere Arten als im letzten Video,
+     Fenster 0 (erste 3 Sekunden) immer mit Grafik, viele Grafiken (10-14 pro Minute).
    - Exit 11: noch nicht fertig (nur das Zeitlimit des Aufrufs), einfach wieder `warten`. Just Cut braucht oft über
      10 Minuten bis zum Plan; Status "WARTET AUF PLAN" heißt: jetzt du.
-5. Fertig: Ergebnis prüfen (Status `fertig`, Datei existiert). Bei `fehler`: Meldung und `~/NLS/logs/worker.log` lesen,
+5. Fertig: Ergebnis prüfen (Status `fertig`, Datei existiert). Abwechslung prüfen: `~/NLS/variation.json` → `zuletzt`
+   (Aufbau und Grafik-Designs des neuen Videos dürfen nicht dieselben sein wie beim Video davor; sonst beim nächsten
+   Video einen neuen Look erfinden). Bei `fehler`: Meldung und `~/NLS/logs/worker.log` lesen,
    dann `/nls-hilfe`.
 6. Liefern: PC: Pfad nennen (`~/NLS/Videos/<Format>/…`). Cloud/Handy: `node install/nls.mjs liefern --chat` und jede
    genannte Datei mit **SendUserFile** (display: "render") in den Chat schicken: Videos als MP4, Slideshows als einzelne

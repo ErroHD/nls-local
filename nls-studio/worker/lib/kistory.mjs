@@ -9,6 +9,7 @@ import { REPO_ROOT } from './paths.mjs'
 import { rng } from './broll.mjs'
 import { isParty, sceneOf } from './clip-match.mjs'
 import { fixWords } from './wordfix.mjs'
+import { pickCapLook } from './kicaps.mjs'
 
 export const FPS = 60
 export const W = 1080
@@ -292,7 +293,7 @@ export const SPECIAL_STYLES = {
     'Style: K,Anton,66,&H00111111,&H00111111,&H0000D7FF,&H0000D7FF,0,0,0,0,100,100,1,0,3,10,0,5,0,0,0,1',
   ],
 }
-const YEAR_STYLE = 'Style: Y,Barlow Condensed,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,3,0,1,1.5,1,7,0,0,0,1'
+export const YEAR_STYLE = 'Style: Y,Barlow Condensed,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,3,0,1,1.5,1,7,0,0,0,1'
 // average glyph width per font size (bold, measured loosely on the three fonts) and whether the style is capitals
 const GLYPH = { poppins: 0.62, barlow: 0.5, anton: 0.47 }
 const UPPER = { poppins: false, barlow: true, anton: false }
@@ -354,6 +355,7 @@ export function remember(hist = {}, v, audioId, clipIds = []) {
     layouts: keep(hist.layouts, v.layout, 6),
     caps: keep(hist.caps, v.capStyle, 6),
     techniques: keep(hist.techniques, v.technique, 4),
+    ...(v.capKit ? { kits: keep(hist.kits, v.capKit, 6), palettes: keep(hist.palettes, v.palette, 6) } : {}),
     audios: keep(hist.audios, audioId, 12),
     clips: [...(hist.clips ?? []), ...clipIds].slice(-60),
   }
@@ -747,7 +749,7 @@ export const isKeyword = (w) => {
   return KEYWORDS.has(c) || /^\d{1,3}(\.\d{3})+$/.test(c) || /^\d+,\d+$/.test(c) || /^\d+-jährige[nr]?$/.test(c) || /^High-Ticket/.test(c)
 }
 
-const assTime = (x) => {
+export const assTime = (x) => {
   const cs = Math.max(0, Math.round(x * 100))
   return `0:${String(Math.floor(cs / 6000)).padStart(2, '0')}:${String(Math.floor((cs % 6000) / 100)).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`
 }
@@ -902,6 +904,12 @@ export function planKi({ words, dur, pool, hist = {}, seed = 1, attempt = 0, for
   const question = sentences(words).some((x) => x.q && x.words.length <= 6)
   const variant = { ...pickVariant(hist, rand, { money, question }), ...force }
   variant.special = String(variant.capStyle).startsWith('special')
+  // the caption kit and palette (lib/kicaps.mjs): one per video, never the last ones; KI_CAPS=classic keeps the old captions
+  if (process.env.KI_CAPS !== 'classic') {
+    const look = pickCapLook(hist, rand, variant.special)
+    variant.capKit = variant.special ? 'single' : force.capKit && force.capKit !== 'single' ? force.capKit : look.kit
+    variant.palette = force.palette ?? look.palette
+  }
   const clips = variant.layout === 'full' ? pool.filter((c) => c.h > c.w) : pool
   const cuts = planCuts({ words, dur, technique: variant.technique, seed: s })
   const plan = assignClips(cuts, clips, { seed: s, recent: hist.clips ?? [] })

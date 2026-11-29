@@ -12,6 +12,7 @@ import { detectCuts, planVideoFx, verifyCuts } from './videofx.mjs'
 import { probeVideo } from './motion.mjs'
 import { DELTA, ERIK_SOUNDS, gainFor } from './sfx-levels.mjs'
 import { cutFxOptions } from './variety.mjs'
+import { pickWeighted } from './styledna.mjs'
 import { ZOOM_RULE } from './zoom.mjs'
 
 const r3 = (x) => Math.round(x * 1000) / 1000
@@ -262,7 +263,8 @@ export const PROFILE_AXES = {
 export function pickProfile(seed, recent = []) {
   const keys = (o) => Object.keys(o)
   const r = rngOf(Number(seed) || 1)
-  const pick = (o) => keys(o)[Math.floor(r() * keys(o).length)]
+  // the install's style DNA leans each axis (lib/styledna.mjs); without one the plain seeded pick
+  const pick = (o) => pickWeighted(keys(o), r, `profile:${Object.keys(PROFILE_AXES).find((k) => PROFILE_AXES[k] === o)}`)
   let p
   // every video edited differently from the one before (user 2026-11-11: "jedes Video soll unterschiedlich
   // sein ... Editing Style"): another cut pace, camera and sound than last time, in Erik's ranges

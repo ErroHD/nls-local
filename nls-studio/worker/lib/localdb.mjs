@@ -196,7 +196,7 @@ const r2 = (x) => Math.round(x * 100) / 100
  * and `clauses`: the whole clauses that begin at the window (start/end in video seconds, `fits` = said before max_end).
  * A kinetic phrase comes from these (local/skills/plan-video.md). `first_window_start` says when the first graphic can come.
  */
-export function lineDump(windows, sentences, { dur = null } = {}) {
+export function lineDump(windows, sentences, { dur = null, variety = null } = {}) {
   const ws = sentences.flatMap((x) => x.words)
   const said = (a, b) => ws.filter((w) => w.s >= a && w.s <= b).map((w) => w.w).join(' ')
   const maxEnd = (i) => (windows[i + 1] ? r2(windows[i + 1].start - 0.3) : dur ? r2(dur - 0.6) : r2(windows[i].end + 1.5))
@@ -204,11 +204,17 @@ export function lineDump(windows, sentences, { dur = null } = {}) {
     text: ws.map((w) => w.w).join(' '),
     first_window_start: windows[0]?.start ?? null,
     duration: dur,
+    // this video's build and what the customer's last videos showed (local/skills/plan-video.md "Abwechslung")
+    ...(variety ? { variety } : {}),
     windows: windows.map((w, i) => ({
       i,
       start: w.start,
       end: w.end,
       max_end: maxEnd(i),
+      // the structure template's idea for the window (number / negation / steps / call / statement) and its role
+      // (open = the graphic of the first 3 s, end, fill = added for the density, plan = the rule planner's)
+      ...(w.hint ? { hint: w.hint } : {}),
+      ...(w.role ? { role: w.role } : {}),
       before: said(w.start - 4, w.start - 0.01),
       now: said(w.start - 0.3, w.end + 0.5),
       words: ws.filter((v) => v.s >= w.start - 0.3 && v.s <= w.end + 0.5).map((v) => [v.w, r2(v.s - w.start)]),
@@ -234,7 +240,7 @@ export function readPlan(file) {
  * (local/skills/plan-video.md tells Claude Code how to write it). Returns its scenes, or null after
  * NLS_PLAN_WAIT_MIN minutes (default 20): the worker then plans by its rules.
  */
-export async function waitForPlan({ dir, job, windows, sentences, db, report, log = () => {}, isStopping = () => false, waitMin = Number(process.env.NLS_PLAN_WAIT_MIN) || 20, pollMs = 2000, dur = null, progressAt = 68 }) {
+export async function waitForPlan({ dir, job, windows, sentences, db, report, log = () => {}, isStopping = () => false, waitMin = Number(process.env.NLS_PLAN_WAIT_MIN) || 20, pollMs = 2000, dur = null, progressAt = 68, variety = null }) {
   const short = String(job.id).slice(0, 8)
   mkdirSync(dir, { recursive: true })
   const dumpFile = path.join(dir, `${short}.dump.json`)
@@ -245,7 +251,7 @@ export async function waitForPlan({ dir, job, windows, sentences, db, report, lo
     return ready
   }
   // the topic the customer typed on the order page (empty when none): context for the plan, never text by itself
-  writeFileSync(dumpFile, JSON.stringify({ job: job.id, format: job.format, title: job.title, topic: String(job.topic ?? ''), plan_file: planFile, anleitung: 'nls-studio/local/skills/plan-video.md', ...lineDump(windows, sentences, { dur }) }, null, 1))
+  writeFileSync(dumpFile, JSON.stringify({ job: job.id, format: job.format, title: job.title, topic: String(job.topic ?? ''), plan_file: planFile, anleitung: 'nls-studio/local/skills/plan-video.md', ...lineDump(windows, sentences, { dur, variety }) }, null, 1))
   const t0 = Date.now()
   const until = t0 + waitMin * 60_000
   // how long the plan took goes with the job (the ETA leaves it out of the render time: lib/state.mjs timings)

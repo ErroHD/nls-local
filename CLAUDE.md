@@ -127,6 +127,92 @@ Exit-Code 10 und nennt die Datei in `~/NLS/Pläne/<job>.dump.json`. Lies und bef
 gesprochenen Wort, kurz und schnell, immer Abwechslung, nichts Scammiges). Schreib `<job>.plan.json` dorthin, wo
 `plan_file` es sagt, und ruf `warten` erneut auf. Kommt kein Plan, plant der Worker nach festen Regeln (schlechter).
 
+## 6a. Variation: kein Video wie das andere (Pflicht, immer)
+
+Hunderte Kunden benutzen dasselbe System. Ihre Videos dürfen sich **nicht gleichen**, weder zwischen zwei Kunden noch
+im Feed desselben Kunden. Das Programm tut schon viel selbst (Stil-DNA dieser Installation, Aufbau-Vorlagen, Themes,
+ein anderes Design für jede Grafik, passende Sounds, Verlauf „nie wie die letzten Videos“; `nls-studio/local/RULES.md`).
+**Deine Aufgabe:** die Abwechslung prüfen, beim Planen nutzen und regelmäßig **selbst neue Looks erfinden**, damit die
+Vielfalt nicht bei dem aufhört, was mitgeliefert wurde. Diese Regeln gelten für jedes Format und jede Sitzung.
+
+### A. Vor jeder Video-Serie (bevor du `neu …` bestellst)
+
+1. `~/NLS/variation.json` lesen (schreibt das Programm nach jedem Video; fehlt sie, ist es das erste Video):
+   `videos` (Anzahl), `neuer_look_faellig`, `zuletzt` (Aufbau, Grafik-Designs, Themes, Sound-Kits, Storytelling-Designs
+   der letzten Videos), `eigene` (schon erfundene Looks), `erfunden` (deine Liste).
+2. Ist `neuer_look_faellig` **true**, oder sagt der Kunde etwas wie „sieht immer gleich aus“, „langweilig“, „zu
+   ähnlich“, „mehr Abwechslung“: **zuerst** einen neuen Look erfinden (B), dann bestellen.
+3. Beim Just-Cut-Plan (Skill `plan-video`) die Abwechslung nutzen: im Dump steht unter `variety`, wie dieses Video
+   aufgebaut ist (`aufbau`), welche Designs es nimmt (`designs`) und was die letzten Videos zeigten (`zuletzt_gezeigt`).
+   Wähle Szenen-Arten und Designs, die in `zuletzt_gezeigt` **nicht** vorkommen, setze an die Peaks des Aufbaus andere
+   Arten als im letzten Video, und nie zweimal dasselbe Design in einem Video. Fenster 0 bekommt immer eine Grafik.
+4. Bestellst du mehrere Videos auf einmal: jedes bekommt automatisch einen anderen Aufbau; schreibst du die Pläne, baue
+   **kein** Video wie das davor (andere Einstiegs-Grafik, andere Arten an den Peaks, anderes Ende).
+
+### B. Einen neuen Look erfinden (alle 5 Videos und bei „sieht gleich aus“)
+
+Pro Runde **genau eine** neue Sache, reihum: 1. Grafik-Design → 2. Dichte-Kurve (Aufbau) → 3. Untertitel-Look → 4.
+Grafik-Design → 5. Schnitt-Effekt (Storytelling) → wieder von vorn. Welche Art zuletzt dran war, steht in `erfunden`.
+Erfinde etwas, das es im Programm **noch nicht gibt** (vorher `eigene` und die mitgelieferten Listen ansehen).
+
+**1. Grafik-Design** (am wichtigsten). Eine neue Datei
+`nls-studio/mograph/compositions/eigene-<art>-<name>.html` (`<art>`: `number`, `negation`, `steps`, `growth`,
+`comparison`, `call`, `statement`; `<name>` klein, ohne Leerzeichen, z. B. `eigene-number-kassenzettel`). Der Dateiname
+registriert sie: die Rotation nimmt sie ab dem nächsten Video wie die mitgelieferten.
+- Ausgangspunkt: das mitgelieferte Design derselben Art lesen, das am wenigsten ähnlich ist (Liste je Art in
+  `nls-studio/worker/lib/mgdesign.mjs`, `KINDS`), kopieren, alle Vorkommen des alten Namens (Id, CSS) durch den neuen
+  ersetzen, den Bausatz-Platzhalter `/*@dkit*/` behalten. Dieselben Variablen lesen wie die Art (Beispiele in
+  `EXAMPLES` derselben Datei): z. B. Zahl `value`, `suffix`, `label`, `word`, `landAt`; Absage `items`, `stamp`,
+  `stampAt`; Schritte `items`, `title`; Aussage `phrases`, `words`.
+- Ideen (nimm eine, die es noch nicht gibt, oder eine eigene): Zahl als Kassenzettel, Flip-Anzeige wie am Bahnhof,
+  Akku-Ladebalken, Thermometer, Tachonadel aus Strichen, Kontoauszug-Zeile, Lottokugeln, Würfel, Fortschrittsring,
+  Seismograph, Stapel aus Scheinen in Perspektive; Absage als durchgestrichene Notiz, Ampel auf Rot, umgekippter Stempel,
+  Papier, das zerknüllt wird, Schranke, die schließt; Schritte als Treppe aus Karten, U-Bahn-Plan, Checkliste mit
+  Häkchen, Ladebalken mit Etappen, Domino; Wachstum als Pflanze, Balken, die aus dem Boden wachsen, Höhenmeter, Rakete
+  aus Linien, Aktienkurs-Kerzen; Vergleich als Tauziehen, Wippe, zwei Gläser, die sich füllen, Ring gegen Ring; Aufruf
+  als Chat-Blase mit Tippen, Suchleiste, Klingel, Briefumschlag; Aussage als Laufschrift, Wort-Puzzle, Schreibmaschine,
+  Stempel-Buchstaben, Wörter, die aus Linien gezeichnet werden.
+- Qualitätsregeln (hart, sonst nicht behalten): Kamera höchstens 1,04; ab Bild 0 (spätestens 0,3 s) etwas zu sehen;
+  jeder Text innerhalb 10-90 % der Breite und im Bild; Kontrast ≥ 4,5:1; Inhalt füllt das Hochformat (~70-80 % der
+  Breite); Linien zeichnen sich, nichts flackert; **nur Text aus den Variablen** (nichts erfinden, keine Zahlen, keine
+  Marken, kein „Beleg“); Farben und Schriften nur aus dem Theme (der Bausatz liefert sie: `K.ACC`, `K.INK60`, `dk-d` …).
+- Prüfen: `cd nls-studio && node local/tools/variants-check.mjs eigene-<art>-<name> --fonts all` muss mit „ok“ enden
+  (prüft Kamera, leere Bühne, Text im Bild, Überlappung, Kontrast in allen Schriftpaaren), dann `npm test` grün.
+  Anschauen: `node local/tools/variants-sheet.mjs` (Übersicht `local/mg-variants-sheet.jpg`) oder ein Testvideo.
+
+**2. Dichte-Kurve.** In `eigene/strukturen.json` eine neue Kurve: `{ "kurven": { "<name>": [5 Gewichte > 0] } }`, ein
+Gewicht pro Fünftel des Videos (hoch = viele Grafiken dort), z. B. `"drei-wellen": [1.5, 0.6, 1.5, 0.6, 1.5]`,
+`"spaeter-knall": [0.6, 0.7, 0.8, 1.0, 2.2]`. Nie zwei gleiche Kurven, nie ein Gewicht ≤ 0. Prüfen: `npm test`.
+
+**3. Untertitel-Look (Just Cut).** Ein neuer Eintrag in `JC_CAP_STYLES` in `nls-studio/worker/lib/refedit.mjs` neben
+den bestehenden: Schrift des Schlüsselworts (`play`, `serif`, `montI`, `mont`, `anton`, `unbounded`, `fredoka`),
+`glow`, `weight`, `scale` (0,9-1,12), `upper`. Ein Look, den es noch nicht gibt. Test: `npm test`, dann ein Testvideo
+(`JC_CAP_STYLE=<name>`), jedes Wort im Bild.
+
+**4. Schnitt-Effekt (Storytelling).** Ein neuer Name in `CUT_FX` mit seiner Kombination in `cutFxOptions`
+(`nls-studio/worker/lib/variety.mjs`), aus den vorhandenen Bausteinen (push, whip, zoom, Blitz, Punch, Shake, Glitch),
+eine Kombination, die es noch nicht gibt. Test: `npm test`.
+
+**Danach immer:**
+1. Die Regel in `eigene/VIDEO-RULES.md` (Name, was, woran man es erkennt, was es nie darf).
+2. In `~/NLS/variation.json` unter `erfunden` anhängen:
+   `{ "was": "design" | "kurve" | "untertitel" | "effekt", "name": "<name>", "datum": "<JJJJ-MM-TT>", "bei_video": <videos> }`.
+3. Speichern wie jede Variation (Abschnitt 7, Schritt 5: am PC committen, in der Cloud `variationen.mjs sichern`).
+4. Dem Kunden **eine** einfache Zeile, z. B.: „Ich habe einen neuen Grafik-Look erfunden (Zahlen als Kassenzettel). Er
+   kommt ab jetzt zwischendurch in deinen Videos vor.“ Kein Fachwort, keine Datei, kein Code.
+
+Fällt die Prüfung durch und lässt es sich nicht beheben: alles zurücknehmen (Datei löschen), nichts eintragen, eine andere
+Idee nehmen. Nie mit Fehlern behalten.
+
+### C. Nie
+
+- Zwei Videos gleich aufbauen; dasselbe Design zweimal in einem Video; einen Look der letzten Videos absichtlich wiederholen.
+- Etwas erfinden, das nicht gesagt wird (Zahlen, Labels, Zusätze); fremde Marken, Logos, Sounds oder Grafiken anderer
+  Creator nachbauen.
+- Mitgelieferte Looks löschen oder ersetzen; die Rotation, die Stil-DNA (`~/NLS/install-id.json`,
+  `eigene/stil-dna.json`) oder den Verlauf (`~/NLS/history.json`) löschen, zurücksetzen oder abschalten.
+- Qualität senken, um schneller fertig zu werden (Abschnitt 7).
+
 ## 7. Variationen hinzufügen (Skill `/nls-variation`)
 
 Der Kunde darf eigene Looks bauen lassen, genau so wie das NLS-Team: Er schickt einen TikTok-/Instagram-Link, ein Video

@@ -113,10 +113,11 @@ export function applyLineScenes(plan, choices, { palette = {}, sentences = [], d
     // any scene with its variables given as they are (3D and Joseph scenes; times already on the spoken words)
     if (ch.vars) {
       count[ch.comp] = (count[ch.comp] ?? 0) + 1
-      out.push({ ...x, type: 'hfInsert', land: ch.land ?? 0.3, comp: ch.comp, family: 'full', vars: { ...blankTexts(ch.comp, ch.vars), ...(String(ch.comp).startsWith('l') || ch.comp === 'jkinetic' ? palette : {}), cam: ch.vars.cam ?? out.length % 4 } })
+      out.push({ ...x, type: 'hfInsert', land: ch.land ?? 0.3, comp: ch.comp, family: 'full', ...(ch.design ? { design: String(ch.design) } : {}), vars: { ...blankTexts(ch.comp, ch.vars), ...(String(ch.comp).startsWith('l') || ch.comp === 'jkinetic' ? palette : {}), cam: ch.vars.cam ?? out.length % 4 } })
       continue
     }
-    const cap = ch.comp === 'jkinetic' ? 3 : 2
+    // jkinetic up to 4 (every one gets another statement design, lib/mgdesign.mjs rankDesigns), the rest 2
+    const cap = ch.comp === 'jkinetic' ? 4 : 2
     if ((count[ch.comp] ?? 0) >= cap || out.at(-1)?.comp === ch.comp) continue
     const d = x.end - x.start
     const its = (ch.items ?? []).filter(Boolean)
@@ -129,6 +130,8 @@ export function applyLineScenes(plan, choices, { palette = {}, sentences = [], d
     else if (ch.comp === 'lbars' && its.length >= 2 && ch.value > 0) vars = { items: [[its[0], ch.winner || 0], [its[1], ch.value]], suffix: ch.suffix || '', winner: 1, title: ch.title || '' }
     else if (ch.comp === 'lgears' && its.length >= 2) vars = { items: its.slice(0, 3).map((t, k) => [t, at(k, 3)]), title: ch.title || '', label: '' }
     else if (ch.comp === 'lorbit' && its.length >= 3) vars = { center: ch.center || 'Du', items: its.slice(0, 5).map((t, k) => [t, at(k, 5)]), highlight: Math.min(4, its.length - 1), label: '', title: ch.title || '' }
+    // the call to action: the spoken verb (title) and the word to comment (phrase or first item)
+    else if (ch.comp === 'kommentar' && (ch.phrase || its[0])) vars = { word: String(ch.phrase || its[0]).toUpperCase().slice(0, 14), title: ch.title || 'Kommentiere' }
     else if (ch.comp === 'jkinetic' && ch.phrase) {
       const maxEnd = maxEndOf(x)
       const hit = locatePhrase(ch.phrase, words, { from: x.start - 0.4, to: maxEnd - 1 })
@@ -146,7 +149,8 @@ export function applyLineScenes(plan, choices, { palette = {}, sentences = [], d
     }
     if (!vars) continue
     count[ch.comp] = (count[ch.comp] ?? 0) + 1
-    out.push({ ...x, type: 'hfInsert', land: 0.3, comp: ch.comp, family: 'full', vars: { ...blankTexts(ch.comp, vars), ...palette, cam: out.length % 4 } })
+    // `design`: the plan may name the design of this graphic (lib/mgdesign.mjs applyDesigns takes it when it fits the kind)
+    out.push({ ...x, type: 'hfInsert', land: 0.3, comp: ch.comp, family: 'full', ...(ch.design ? { design: String(ch.design) } : {}), vars: { ...blankTexts(ch.comp, vars), ...palette, cam: out.length % 4 } })
   }
   return out
 }

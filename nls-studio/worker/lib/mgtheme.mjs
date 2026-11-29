@@ -5,6 +5,7 @@
 // Every palette x stage pair the CONSTRAINTS table allows is contrast-checked (mgtheme.test.mjs): ink and accent are
 // text (>= 4.5:1 on the stage), accent2 and dim are large or decorative (>= 3:1).
 import { rng } from './broll.mjs'
+import { getStyleDna, pickWeighted } from './styledna.mjs'
 
 /** Hand-picked accents: `dark` for the dark stages, `light` (deeper) for the paper stages; accent2 is the partner. */
 export const PALETTES = {
@@ -115,12 +116,15 @@ export function pickTheme(seed, recent = []) {
   let pool = pairs.filter(([p, s]) => !usedP.has(p) && !usedS.has(s))
   if (!pool.length) pool = pairs.filter(([p]) => !usedP.has(p))
   if (!pool.length) pool = pairs
-  const [palette, stage] = pool[Math.floor(r() * pool.length)]
+  // the install's style DNA leans every axis (lib/styledna.mjs); without one this is the plain seeded pick
+  const [palette, stage] = pickWeighted(pool, r, ([p, s], d) => d.weight('palette', p) * d.weight('stage', s))
   const fonts = Object.keys(FONT_PAIRS).filter((f) => !usedF.has(f))
-  const font = fonts[Math.floor(r() * fonts.length)]
+  const font = pickWeighted(fonts, r, 'font')
   const strokes = Object.keys(STROKES)
-  const stroke = strokes[Math.floor(r() * strokes.length)]
-  return { palette, stage, font, stroke, glow: r() < 0.5 }
+  const stroke = pickWeighted(strokes, r, 'stroke')
+  const dna = getStyleDna()
+  const glowP = dna ? dna.weight('glow', 'glow') / (dna.weight('glow', 'glow') + dna.weight('glow', 'flat')) : 0.5
+  return { palette, stage, font, stroke, glow: r() < glowP }
 }
 
 /** The scene variables of a theme (what palette.mjs gives the line scenes, plus fonts / stroke / glow). */

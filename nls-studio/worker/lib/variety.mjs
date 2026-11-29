@@ -2,16 +2,21 @@
 // 10 caption entrances, 6 designs for Erik's graphics, 6 cut effects. Each video takes one of each that the
 // last videos did not have. The look stays the approved K1 storytelling look (memory: nls-storytelling-look).
 
+import { pickWeighted } from './styledna.mjs'
+
 const rng = (seed) => {
   let s = (Number(seed) >>> 0) || 1
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)
 }
-/** One of `names`, not among the last `keep` of `recent`. */
-export function pickFresh(names, recent = [], seed = 1, keep = 2) {
+/**
+ * One of `names`, not among the last `keep` of `recent`. `axis` names the choice for the install's style DNA
+ * (lib/styledna.mjs), which leans the pick; without a DNA it is the plain seeded pick.
+ */
+export function pickFresh(names, recent = [], seed = 1, keep = 2, axis = null) {
   const used = recent.slice(-keep)
   const pool = names.filter((n) => !used.includes(n))
   const list = pool.length ? pool : names
-  return list[Math.floor(rng(seed)() * list.length)]
+  return pickWeighted(list, rng(seed), axis)
 }
 
 // ---- caption entrances (motion/scenes/cinema.js): what applyCapLook needs for each

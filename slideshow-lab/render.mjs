@@ -3,16 +3,19 @@
 // outline, line breaks as typed, centred lines. Sizes as a share of the width:
 //   medium 0.036 W (most slides), large 0.056 W (statements, POV), small 0.028 W; line pitch 1.27 x size;
 //   outline (canvas lineWidth, centred) 0.14 x size. 9:16 like their photos. Text off the face, inside TikTok's safe area.
+// Since 2026-11-29 the type is one of nls-studio's five slide styles (shared/slideStyles.js: Classic, Bold, Serif,
+// Serif with shadow, Box), one per slideshow (opts.textStyle); the photo under the text decides outline/shadow/box.
 // Emoji are drawn as Apple's artwork (emoji-datasource-apple 16.0.0): Apple's copyright, fine for this local test.
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const STUDIO = path.join(HERE, '..', 'nls-studio')
 const studioRequire = createRequire(path.join(STUDIO, 'package.json'))
 const { createCanvas, GlobalFonts, loadImage } = studioRequire('@napi-rs/canvas')
+const { BOX, bgStats, fontOf, SLIDE_STYLES, treatmentFor } = await import(pathToFileURL(path.join(STUDIO, 'shared', 'slideStyles.js')).href)
 
 export const SIZES = { s: 0.036, m: 0.046, l: 0.064, h: 0.06 } // bigger after the customer: "Schrift zu klein" (2026-11-18)
 export const PITCH = 1.27
@@ -54,7 +57,10 @@ export function runs(line) {
 let fontsReady = false
 function fonts() {
   if (fontsReady) return
-  for (const sub of ['latin', 'latin-ext']) GlobalFonts.registerFromPath(studioRequire.resolve(`@fontsource/tiktok-sans/files/tiktok-sans-${sub}-600-normal.woff2`), 'TikTok Sans')
+  for (const sub of ['latin', 'latin-ext']) {
+    for (const w of [600, 700, 800]) GlobalFonts.registerFromPath(studioRequire.resolve(`@fontsource/tiktok-sans/files/tiktok-sans-${sub}-${w}-normal.woff2`), 'TikTok Sans')
+    GlobalFonts.registerFromPath(studioRequire.resolve(`@fontsource/libre-baskerville/files/libre-baskerville-${sub}-700-normal.woff2`), 'Libre Baskerville')
+  }
   fontsReady = true
 }
 const imgCache = new Map()
@@ -63,7 +69,8 @@ async function emojiImage(file) {
   return imgCache.get(file)
 }
 const EM = 1.18
-const font = (px) => `600 ${Math.round(px)}px "TikTok Sans"`
+let TS = SLIDE_STYLES.classic // the text style of the slide being drawn (renderSlide sets it)
+const font = (px) => fontOf(TS, px)
 function width(ctx, s, size) {
   let w = 0
   for (const r of runs(s)) w += r.emoji ? size * EM : ctx.measureText(r.text).width
@@ -98,11 +105,15 @@ function placeY(blockH, H, faces, prefer, busy = null, strict = false) {
 /**
  * Renders one slide to PNG.
  * style: { size: 's'|'m'|'l', y: preferred centre (share of H), column: true = a narrow column beside the person }
- * opts: { ratio: '9:16' | '3:4', faces: boxes normalised to the photo, crop: { zoom, fx, fy } }
+ * opts: { ratio: '9:16' | '3:4', faces: boxes normalised to the photo, crop: { zoom, fx, fy },
+ *         textStyle: id from nls-studio's SLIDE_STYLES (default classic) }
  * Returns { png, check: { ok, whitePx, top, bottom } }: ok is false when a slide that has text shows none in the frame.
  */
 export async function renderSlide(text, photo, style = {}, opts = {}) {
   fonts()
+  TS = SLIDE_STYLES[opts.textStyle] ?? SLIDE_STYLES.classic
+  const PITCH = TS.pitch
+  const TRACKING = TS.tracking
   const [W, H] = RATIOS[opts.ratio] ?? RATIOS['9:16']
   const c = createCanvas(W, H)
   const ctx = c.getContext('2d')
@@ -119,8 +130,8 @@ export async function renderSlide(text, photo, style = {}, opts = {}) {
   if (!lines.join('').trim()) return { png: c.toBuffer('image/png'), check: { ok: false, whitePx: 0, reason: 'leerer Text' } }
 
   // size: the preset, shrunk only when a typed line would leave the safe width
-  let size = (SIZES[style.size] ?? SIZES.m) * W
-  const maxW = (style.column ? 0.42 : SAFE.right - SAFE.left - 0.04) * W
+  let size = (SIZES[style.size] ?? SIZES.m) * W * (TS.size / SLIDE_STYLES.classic.size)
+  const maxW = (style.column ? 0.42 : SAFE.right - SAFE.left - (TS.treat === 'box' ? 0.1 : 0.04)) * W
   ctx.font = font(size)
   ctx.letterSpacing = `${TRACKING * size}px`
   const widest = Math.max(...lines.map((l) => width(ctx, l, size)))
@@ -169,7 +180,17 @@ export async function renderSlide(text, photo, style = {}, opts = {}) {
   }
   const cta = String(opts.cta ?? '').trim() ? String(opts.cta).replace(/\r/g, '').split('\n') : null
 
-  async function drawLines(ls, sz, cy, x0, fill = '#ffffff', outline = '#000000', outlineScale = OUTLINE) {
+  async function drawLines(ls, sz, cy, x0, fill = '#ffffff', outline = '#000000', outlineScale = null) {
+    // the photo under these lines decides the treatment (outline, soft shadow, box); an aside keeps its own colours
+    const bh = ls.length * sz * PITCH
+    const by = Math.max(0, Math.round(cy - bh / 2))
+    const t = treatmentFor(TS, bgStats(ctx.getImageData(Math.round(W * 0.1), by, Math.round(W * 0.8), Math.max(1, Math.min(H - by, Math.round(bh)))).data))
+    const own = outlineScale == null
+    if (own) {
+      lastTreatment = t
+      outlineScale = t.kind === 'outline' ? t.outline : 0
+      if (t.kind === 'box') fill = t.fill
+    }
     ctx.font = font(sz)
     ctx.letterSpacing = `${TRACKING * sz}px`
     ctx.textAlign = 'left'
@@ -190,11 +211,30 @@ export async function renderSlide(text, photo, style = {}, opts = {}) {
         return at
       })
     })
-    // a soft shadow under the outline (TikTok's text has one too) keeps it readable on bright or busy photos
-    ctx.shadowColor = 'rgba(0,0,0,0.45)'
-    ctx.shadowBlur = sz * 0.25
-    ctx.shadowOffsetY = sz * 0.04
-    for (const row of placed) for (const r of row) if (r.text?.trim()) ctx.strokeText(r.text, r.x, r.y)
+    if (own && t.kind === 'box') {
+      ctx.fillStyle = t.box
+      placed.forEach((row, i) => {
+        if (!row.some((r) => r.emoji || r.text?.trim())) return
+        const w = width(ctx, ls[i], sz) + 2 * BOX.padX * sz
+        const y = yStart + i * p
+        roundRect(x0 - w / 2, y - p / 2, w, p, BOX.radius * sz)
+        ctx.fill()
+      })
+      ctx.fillStyle = fill
+    } else if (own && t.kind === 'shadow') {
+      for (const [blur, alpha] of [[0.55, 0.75], [0.22, 0.85]]) {
+        ctx.shadowColor = `rgba(0,0,0,${alpha * t.shadow})`
+        ctx.shadowBlur = blur * sz
+        ctx.shadowOffsetY = sz * 0.04
+        for (const row of placed) for (const r of row) if (r.text?.trim()) ctx.fillText(r.text, r.x, r.y)
+      }
+    } else {
+      // a soft shadow under the outline (TikTok's text has one too) keeps it readable on bright or busy photos
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'
+      ctx.shadowBlur = sz * 0.25
+      ctx.shadowOffsetY = sz * 0.04
+      for (const row of placed) for (const r of row) if (r.text?.trim()) ctx.strokeText(r.text, r.x, r.y)
+    }
     ctx.shadowColor = 'transparent'
     ctx.shadowBlur = 0
     ctx.shadowOffsetY = 0
@@ -202,6 +242,16 @@ export async function renderSlide(text, photo, style = {}, opts = {}) {
     const e = sz * EM
     for (const row of placed) for (const r of row) if (r.emoji) ctx.drawImage(await emojiImage(r.emoji), r.x + e * 0.04, r.y - e * 0.5, e * 0.92, e * 0.92)
   }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath()
+    ctx.moveTo(x + r, y)
+    ctx.arcTo(x + w, y, x + w, y + h, r)
+    ctx.arcTo(x + w, y + h, x, y + h, r)
+    ctx.arcTo(x, y + h, x, y, r)
+    ctx.arcTo(x, y, x + w, y, r)
+    ctx.closePath()
+  }
+  let lastTreatment = null
   function whiteIn(top, bottom) {
     const bx = Math.round(W * 0.05)
     const by = Math.max(0, Math.round(top))
@@ -245,5 +295,6 @@ export async function renderSlide(text, photo, style = {}, opts = {}) {
       reason = 'CTA nicht sichtbar'
     }
   }
-  return { png: c.toBuffer('image/png'), check: { ok, whitePx, top, bottom, cta: !!ctaBox, reason } }
+  const treat = lastTreatment ? { treatment: lastTreatment.kind, contrast: Math.round(lastTreatment.contrast * 10) / 10 } : {}
+  return { png: c.toBuffer('image/png'), check: { ok, whitePx, top, bottom, cta: !!ctaBox, reason, textStyle: opts.textStyle ?? 'classic', ...treat } }
 }

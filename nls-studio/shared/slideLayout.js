@@ -5,6 +5,9 @@
 //   photo as it is (cover, no dim, no zoom)  ·  white TikTok Sans SemiBold, thin black outline, no box
 //   type 4.7 % of the width, hook the same size  ·  line pitch 1.6 x size  ·  one empty line after a title
 //   every line centred on its own, at most 76 % of the width  ·  block inside 12-85 % of the height, off the face
+// Since 2026-11-29 the type itself is one of five styles (shared/slideStyles.js: TikTok Classic, Bold, Serif, Serif
+// with shadow, Box), picked per slideshow; the outline / shadow / box is chosen after checking the photo under the text.
+import { bgStats, DEFAULT_SLIDE_STYLE, drawStyledRows, fontOf, maxTextWidth, SLIDE_STYLES, styleOf, treatmentFor } from "./slideStyles.js"
 
 /** 3:4 is what an iPhone shoots and what [S1] posts; 9:16 only as an option. */
 export const SLIDE_SIZES = { "3:4": { w: 1080, h: 1440 }, "9:16": { w: 1080, h: 1920 } }
@@ -64,22 +67,25 @@ export function wrapBalanced(ctx, text, maxWidth) {
   return greedy(ctx, words, hi)
 }
 
-const fontAt = (px) => `600 ${Math.round(px)}px ${SLIDE_FONT_STACK}`
-
 /** Rows to draw (a long bullet continues under itself without a marker) and the font size that fits.
- *  start: the font size / width to begin with (default SLIDE_LAYOUT.size), shrunk until the block fits. */
-export function layoutText(ctx, text, W, H, start = SLIDE_LAYOUT.size) {
+ *  start: the font size / width to begin with (default: the style's), shrunk until the block fits.
+ *  styleId: one of SLIDE_STYLES (default "classic"); its font, tracking, pitch and widest line apply. */
+export function layoutText(ctx, text, W, H, start, styleId = DEFAULT_SLIDE_STYLE) {
   const L = SLIDE_LAYOUT
+  const style = styleOf(styleId)
   const lines = slideLines(text)
   const room = (L.bottom - L.top) * H
-  let size = start * W
+  const maxW = Math.min(L.maxWidth, maxTextWidth(style)) * W
+  let size = (start ?? style.size) * W
   let rows = []
   for (; size >= L.minSize * W; size -= 2) {
-    ctx.font = fontAt(size)
-    rows = lines.flatMap((l) => (l ? wrapBalanced(ctx, l, L.maxWidth * W) : [""]))
-    if (rows.length * size * L.pitch <= room) break
+    ctx.font = fontOf(style, size)
+    if ("letterSpacing" in ctx) ctx.letterSpacing = `${style.tracking * size}px`
+    rows = lines.flatMap((l) => (l ? wrapBalanced(ctx, l, maxW) : [""]))
+    if (rows.length * size * style.pitch <= room && Math.max(0, ...rows.map((r) => ctx.measureText(r).width)) <= maxW) break
   }
-  return { rows, size, pitch: size * L.pitch, height: rows.length * size * L.pitch }
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px"
+  return { rows, size, pitch: size * style.pitch, height: rows.length * size * style.pitch }
 }
 
 /** The cover crop of a photo into W x H: scale and offset, also used to move face boxes into the slide. */
@@ -113,11 +119,15 @@ export function placeBlock(blockH, H, faces = [], prefer = 0.5) {
 /**
  * Draws one slide. img: anything drawImage takes with width/height (or naturalWidth/naturalHeight).
  * opts: { W, H, dim = 0, faces: boxes normalised to the photo, position: "auto" | "top" | "middle" | "bottom",
- * size: font size / width, default SLIDE_LAYOUT.size }.
+ * size: font size / width of the classic look (SLIDE_LAYOUT.size); a bigger value scales the style up by the same
+ * factor (the doubter slideshow), style: id from SLIDE_STYLES (default "classic"), info: an object that receives
+ * { style, treatment, box } (the drawn text box in pixels) }.
  * Returns the block centre it used.
  */
 export function drawViralSlide(ctx, text, img, opts) {
   const { W, H } = opts
+  const styleId = SLIDE_STYLES[opts.style] ? opts.style : DEFAULT_SLIDE_STYLE
+  const style = styleOf(styleId)
   ctx.fillStyle = "#0d0f12"
   ctx.fillRect(0, 0, W, H)
   const iw = img ? img.naturalWidth || img.width : 0
@@ -138,21 +148,24 @@ export function drawViralSlide(ctx, text, img, opts) {
     ctx.fillStyle = g
     ctx.fillRect(0, 0, W, H)
   }
-  const { rows, size, pitch, height } = layoutText(ctx, text, W, H, opts.size)
+  // a bigger size (the doubter slideshow) scales the style up, at most 12 %: the styles are already reference-sized
+  const scale = opts.size ? Math.min(1.12, opts.size / SLIDE_LAYOUT.size) : 1
+  const { rows, size, pitch, height } = layoutText(ctx, text, W, H, style.size * scale, styleId)
   const fixed = SLIDE_POSITIONS[opts.position]
   const centre = fixed ? placeBlock(height, H, [], fixed) : placeBlock(height, H, faces)
-  ctx.font = fontAt(size)
-  ctx.textAlign = "center"
-  ctx.textBaseline = "middle"
-  ctx.lineJoin = "round"
-  ctx.miterLimit = 2
-  ctx.lineWidth = SLIDE_LAYOUT.stroke * W
-  ctx.strokeStyle = "#000000"
-  ctx.fillStyle = "#ffffff"
   const y0 = centre * H - height / 2 + pitch / 2
-  // all outlines first, then all fills: an outline never cuts into the line above
-  rows.forEach((r, i) => r && ctx.strokeText(r, W / 2, y0 + i * pitch))
-  rows.forEach((r, i) => r && ctx.fillText(r, W / 2, y0 + i * pitch))
+  // the photo under the text decides outline, shadow or fallback (slideStyles.js treatmentFor)
+  let stats
+  try {
+    const top = Math.max(0, Math.round(centre * H - height / 2))
+    const x0 = Math.round(W * 0.1)
+    stats = bgStats(ctx.getImageData(x0, top, Math.round(W * 0.8), Math.max(1, Math.min(H - top, Math.round(height)))).data)
+  } catch {
+    stats = undefined // a tainted browser canvas (photo from another origin): the safe default
+  }
+  const t = treatmentFor(style, stats ?? { p10: 1, p50: 1, p90: 1 })
+  const box = drawStyledRows(ctx, rows, { x: W / 2, y0, pitch, size, style, t })
+  if (opts.info) Object.assign(opts.info, { style: styleId, treatment: t, box, size, rows })
   return centre
 }
 

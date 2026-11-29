@@ -17,8 +17,14 @@ plant der Worker nach festen Regeln.
 2. Die Dump-Datei lesen. Sie enthält:
    - `text`: das ganze Video (Kontext), `topic`: das Thema, das der Kunde beim Bestellen eingetragen hat (oder leer;
      nur Kontext, kein Text fürs Bild, solange es nicht gesagt wird),
-   - `first_window_start`: wann das erste Grafik-Fenster beginnt (Sekunden),
-   - `windows`: die Grafik-Fenster `{ i, start, end, max_end, before, now, words, clauses }`:
+   - `first_window_start`: wann das erste Grafik-Fenster beginnt (Sekunden; seit 2026-11-29 immer ≤ 2,75 s),
+   - `variety`: der **Aufbau** dieses Videos (`aufbau`: Einstieg, Dichte-Kurve, Rhythmus, Länge, Ende), die Designs je
+     Grafik-Art in der Reihenfolge, in der dieses Video sie nimmt (`designs`), was die letzten Videos zeigten
+     (`zuletzt_gezeigt`) und das Theme,
+   - `windows`: die Grafik-Fenster `{ i, start, end, max_end, hint, role, before, now, words, clauses }`:
+     - `hint`: was die Aufbau-Vorlage dort erwartet (`number`, `negation`, `steps`, `call`, `statement`), `role`:
+       `open` (die Grafik der ersten 3 Sekunden), `end` (das Ende des Aufbaus), `fill` (für die Dichte ergänzt), `plan`.
+       Der Hinweis ist ein Vorschlag: was gesagt wird, entscheidet,
      - `now` ist, was in diesem Fenster gesagt wird, `words` sind `[Wort, Sekunde ab Fensterbeginn]`,
      - `max_end`: spätestens hier muss die Szene vorbei sein (da beginnt die nächste),
      - `clauses`: die ganzen Teilsätze, die am Anfang des Fensters beginnen, `{ text, start, end, whole, fits }`
@@ -50,7 +56,13 @@ plant der Worker nach festen Regeln.
 | `lgears` | Ablauf/System aus 2-3 Schritten | `items` = Schritte (1-2 Wörter), `title` |
 | `lorbit` | 3-5 Kanäle/Dinge um eine Mitte | `center` (1 Wort), `items` 3-5 |
 | `jkinetic` | starke Aussage ohne Bildidee | `phrase`: ein ganzer Teilsatz, 3-7 Wörter, **wörtlich und am Stück gesagt**, der am **Anfang** des Fensters beginnt (am besten ein Eintrag aus `clauses` mit `fits: true`) |
+| `kommentar` | er ruft zum Kommentieren/Schreiben auf (`hint: call`) | `title` = das gesagte Verb („Kommentiere“, „Schreib“), `phrase` = das Wort, das kommentiert werden soll (gesagt, 1 Wort) |
 | `none` | nichts Sinnvolles zu zeigen | – |
+
+Optional in jeder Zeile: **`"design"`**: ein Name aus `variety.designs` der passenden Art (z. B. `"dngold"` für eine
+Zahl, `"dxslash"` für eine Absage, `"dtmarker"` für eine Aussage, auch `eigene-…`). Ohne `design` nimmt der Worker das
+nächste noch nicht gezeigte Design der Art. Nie zweimal dasselbe Design in einem Video, und möglichst keins aus
+`zuletzt_gezeigt`.
 
 ## Regeln (vom Kunden abgenommen, docs/FORMATE.md „Just Cut“)
 
@@ -62,10 +74,16 @@ plant der Worker nach festen Regeln.
   Ein Satz vom Ende des Fensters lässt die Bühne vorher leer, einer über `max_end` hinaus wird abgeschnitten. Darum: den
   Teilsatz nehmen, der am Fensteranfang beginnt (`clauses`), ganz (bis zum Komma/Punkt), und nur wenn `fits: true`.
   Eine `phrase`, die so nicht am Stück gesagt wird oder nicht passt, lässt der Worker weg (steht im Log: „weggelassen“).
-- Variation: jede Szene höchstens 2× pro Video, `jkinetic` höchstens 3×, nie zwei gleiche direkt nacheinander. Lieber
-  `none` als eine Wiederholung oder ein sinnloses Bild.
-- Fenster 0 beginnt bei `first_window_start` (nicht immer in den ersten 3 Sekunden: im Kundentest vom 28.11. bei 4,28 s;
-  davor sieht man den Sprecher). Dort immer eine Grafik (nie `none`), am besten die stärkste Zahl oder Aussage des Fensters.
+- Variation: jede Szene höchstens 2× pro Video, `jkinetic` höchstens 4× (jede bekommt ein anderes Aussage-Design), nie
+  zwei gleiche direkt nacheinander. Lieber `none` als eine Wiederholung oder ein sinnloses Bild — aber **viele Grafiken**:
+  der Kunde will 10–14 pro Minute; `none` nur, wenn wirklich nichts Sinnvolles gesagt wird.
+- **Fenster 0 (`role: open`) beginnt bis 2,75 s: dort immer eine Grafik, nie `none`** (harte Regel: eine Grafik in den
+  ersten 3 Sekunden). Passend zum Einstieg im Aufbau: `number` → die gesagte Zahl (`lcounter`), `question`/`statement` →
+  der gesagte Teilsatz (`jkinetic`), `cold` → Vollbild ab 0,25 s, `graphic` → die stärkste Grafik des Fensters. Lässt du
+  es weg, setzt der Worker selbst eine Aussage-Grafik aus dem Gesagten.
+- Das Ende folgt dem Aufbau: `call` → `kommentar` auf dem Aufruf, `statement` → der letzte Teilsatz, `clean` → keine
+  Grafik in den letzten Sekunden (es gibt dort auch kein Fenster).
+- Den **Aufbau nicht nachbauen wie im letzten Video**: andere Szenen-Arten an den Peaks, andere Designs (siehe oben).
 - Immer „High-Ticket Sales“, nie nur „Sales“. Zielgruppe arbeitende Leute, nie Schule/Studium.
 - Nichts Scammiges: keine „Beleg“-Grafik, lieber „Kontostand“/„Dashboard“.
 - Die Grafik erscheint auf dem gesprochenen Wort: der Worker setzt die Zeiten selbst, du wählst nur Szene und Texte.

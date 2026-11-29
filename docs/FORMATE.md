@@ -18,8 +18,14 @@ Talking-Head-Takes des Creators, geschnitten wie ein Editor-Profi.
   Transkript mit Wortzeiten; den Plan als JSON schreiben und mit `LINE_PLAN_FILE=<plan.json>` rendern. Automatische
   Planung braucht einen Anthropic-Key in den NLS-Studio-Einstellungen.
 - **Regeln** (getestet in `worker/lib/refedit.test.mjs`):
-  - In den ersten 3 Sekunden immer eine Grafik (zwischen 1,2 und 3,0 s).
-  - Grafiken kurz und schnell, jede Grafik ein anderer Typ, Familien gemischt (Line-Szenen, 3D-Szenen, Joseph-Grafiken).
+  - In den ersten 3 Sekunden immer eine Grafik (zwischen 1,2 und 3,0 s; beim Kalt-Start ab 0,25 s). Harte Regel seit
+    2026-11-29, getestet in `worker/lib/structure.test.mjs`.
+  - 10–14 Grafiken pro Minute; jedes Video mit eigenem Aufbau (Einstieg, Dichte-Kurve, Rhythmus, Länge, Ende), nie wie
+    eins der letzten 5 (`nls-studio/local/RULES.md` „Aufbau“).
+  - Grafiken kurz und schnell, jede Grafik ein anderer Typ **und ein anderes Design**, Familien gemischt (Line-Szenen,
+    3D-Szenen, Design-Varianten).
+  - Passende Sounds aus dem eigenen Paket auf 50–70 % der Grafiken, nie zweimal derselbe hintereinander, unter der
+    Stimme geduckt.
   - Jeder Schlüsselmoment auf dem gesprochenen Wort, nie davor.
   - Die Kamera fährt in jede Grafik hinein (1 → 1,12), nie länger als 4,5 s ohne Kamera-Ereignis.
   - Farben aus dem Footage (zwei Haupttöne, gedämpft), nicht Schwarz-Gold („zu scammy“).
@@ -35,6 +41,9 @@ Voiceover + B-Roll-Clips, erzählend.
 - **Look**: Eriks Video 1:1, clean (Kundenfeedback: „muss einfach nur clean sein“). Eriks Schnitte,
   Inserts, Untertitel, Sounds; keine NLS-Overlays, keine Kamerabewegung. Grafiken erscheinen, während das Wort
   gesagt wird, nie vorher. „Beleg“ wirkt scammy → „Kontostand“/„Dashboard“.
+- **Motion Graphics (seit 2026-11-29)**: ein Teil seiner Einblendungen wird zu gestalteten Grafiken desselben Inhalts
+  (Zahl, Absage, Schritte, Vergleich, Aufruf, Aussage), mit eigenem Theme, eigenem Aufbau und jedem Mal anderen Designs;
+  nie dasselbe Muster wie im letzten Video (`nls-studio/worker/lib/storymg.mjs`, `STORY_MG=off` = nur seine).
 - **Code**: `nls-studio/worker/lib/erik.mjs` ruft `tiktok-videos/erik-editor` (Python) auf. `STORY_LAYER=nls` schaltet
   unsere alte Ebene wieder dazu.
 - **Anleitung, Stilguide, Vorlagen**: `storytelling-pipeline/` (MASTERPROMPT.md, docs/style_guide.md).

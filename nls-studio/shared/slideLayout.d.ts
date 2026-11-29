@@ -10,13 +10,13 @@ export const SLIDE_LAYOUT: { size: number; pitch: number; maxWidth: number; stro
 export const SLIDE_POSITIONS: Record<"top" | "middle" | "bottom", number>
 export function slideLines(text: string): string[]
 export function wrapBalanced(ctx: Ctx, text: string, maxWidth: number): string[]
-export function layoutText(ctx: Ctx, text: string, W: number, H: number, start?: number): { rows: string[]; size: number; pitch: number; height: number }
+export function layoutText(ctx: Ctx, text: string, W: number, H: number, start?: number, styleId?: string): { rows: string[]; size: number; pitch: number; height: number }
 export function coverRect(iw: number, ih: number, W: number, H: number): { s: number; x: number; y: number; w: number; h: number }
 export function placeBlock(blockH: number, H: number, faces?: FaceBox[], prefer?: number): number
 export function drawViralSlide(
   ctx: CanvasRenderingContext2D,
   text: string,
   img: CanvasImageSource | null,
-  opts: { W: number; H: number; dim?: number; faces?: FaceBox[]; position?: SlidePosition; size?: number },
+  opts: { W: number; H: number; dim?: number; faces?: FaceBox[]; position?: SlidePosition; size?: number; style?: string; info?: Record<string, unknown> },
 ): number
 export function lintViral(slides: string[]): string[]

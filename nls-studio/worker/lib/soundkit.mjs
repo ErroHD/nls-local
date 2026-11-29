@@ -50,7 +50,7 @@ export const SOUND_KITS = {
 export const KIT_NAMES = Object.keys(SOUND_KITS)
 
 /** The kit for this video: another one than the last two. */
-export const pickKit = (seed, recent = []) => pickFresh(KIT_NAMES, recent, seed ^ 0x50d, 2)
+export const pickKit = (seed, recent = []) => pickFresh(KIT_NAMES, recent, seed ^ 0x50d, 2, 'soundKit')
 
 /**
  * The planned sounds played by the kit (new list): same moment, same role, the kit's file at the measured level.

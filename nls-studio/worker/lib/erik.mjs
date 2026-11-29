@@ -29,6 +29,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rng } from './broll.mjs'
 import { parseAmount } from './scenes.mjs'
+import { storyGraphics } from './storymg.mjs'
 import { topicOf } from './topics.mjs'
 import { erikInk, erikStacks, inkStacks, pickStackLook, sampleWarmth, warmShare } from './keystack.mjs'
 
@@ -729,9 +730,16 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
       if (!(c?.tags ?? []).includes('gesicht')) return
       for (let t = e.row[0]; t < (edl[j + 1]?.row[0] ?? dur); t += 0.5) faces.push({ t: r2(t), cx: 0.5, cy: c.faceY ?? 0.38, w: 0.34 })
     })
-    const ks = stacks ? erikStacks(chunks, { inserts, dur, seed, faces }) : { inserts: [], hide: [] }
+    // designed motion graphics in storytelling (owner 2026-11-29: "nicht immer die gleichen Motion Graphics"): a share of
+    // his insert moments becomes one of our designed graphics, by this video's structure template, theme and designs
+    // (lib/storymg.mjs); they are laid over his render afterwards (worker renderStoryErik). STORY_MG=off: his inserts only
+    const smg = process.env.STORY_MG === 'off' ? null : storyGraphics({ inserts, cues, hideCaps, words, dur, seed, history })
+    const ins0 = smg ? smg.inserts : inserts
+    // the slot roll belongs to his opening number: gone when that moment became ours
+    const slot0 = smg && slot && !ins0.some((i) => i.kind === 'SlotNumber' || (i.kind === 'BalanceCard' && i.t0 === 0)) ? null : slot
+    const ks = stacks ? erikStacks(chunks, { inserts: ins0, dur, seed, faces }) : { inserts: [], hide: [] }
     return {
-      cinema: { scenes: [], sfx: [], hide: [], erik11: true, openKind, ...(slot ? { slot } : {}) },
+      cinema: { scenes: [], sfx: [], hide: [], erik11: true, openKind, ...(slot0 ? { slot: slot0 } : {}), ...(smg ? { hf: smg.hf, structure: smg.names.structure, storyDesign: smg.names.design, storyTheme: smg.names.theme, structureInfo: smg.structure } : {}) },
       project: {
         voice,
         voice_ss: 0.0,
@@ -739,9 +747,9 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
         style,
         hook: { end: 0.1, impacts: [], cuts: [], zoom: 0 },
         edl: edl.map((e) => e.row),
-        inserts: [...inserts, ...ks.inserts],
-        hide_caps: [...hideCaps, ...ks.hide],
-        cues: softenCues(cues),
+        inserts: [...ins0, ...ks.inserts],
+        hide_caps: [...(smg ? smg.hideCaps : hideCaps), ...ks.hide],
+        cues: softenCues(smg ? smg.cues : cues),
       },
       files: [...new Set(edl.map((e) => e.file))],
     }
@@ -799,7 +807,7 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
   // CAP_LOOK (env) forces one look by name, for re-rendering a video in the look it had
   const capLook0 = [...CAP_LOOKS, ...STORY_VARIANTS].find((l) => l.name === process.env.CAP_LOOK) ?? pickStoryLook(seed, history.capLooks ?? [])
   // one of the 10 caption entrances, another than the last two videos (user 2026-11-13)
-  const capAnim = pickFresh(Object.keys(CAP_ANIMS), history.capAnims ?? [], seed ^ 0x3c1)
+  const capAnim = pickFresh(Object.keys(CAP_ANIMS), history.capAnims ?? [], seed ^ 0x3c1, 2, 'capAnim')
   const capLook = { ...capLook0, ...CAP_ANIMS[capAnim] }
   cinema.capAnim = capAnim
   // nothing flickers (user 2026-11-10: "manchmal ist so Flackern da"): no strobe-in or shouting strobe on cards
@@ -843,9 +851,9 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
   if (slot) cinema.slot = slot
   cinema.profile = profileName(profile)
   // Erik's graphics in one of 6 designs, and one of 6 cut effects, each another than the last two videos
-  const design = pickFresh(Object.keys(ERIK_DESIGNS), history.erikDesigns ?? [], seed ^ 0x5d2)
+  const design = pickFresh(Object.keys(ERIK_DESIGNS), history.erikDesigns ?? [], seed ^ 0x5d2, 2, 'erikDesign')
   cinema.erikDesign = design
-  cinema.cutFxName = pickFresh(CUT_FX, history.cutFx ?? [], seed ^ 0x7e3)
+  cinema.cutFxName = pickFresh(CUT_FX, history.cutFx ?? [], seed ^ 0x7e3, 2, 'cutFx')
   cinema.cutFx = cutFxOptions(cinema.cutFxName, edl.map((e) => e.row[0]))
   cinema.fxScale = PROFILE_AXES.fx[profile.fx]
   // money moments (his BalanceCard / SlotNumber) become moneyShow scenes in one of ~72,000 looks, another
@@ -932,7 +940,7 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
   spreadStyles(cinema.scenes, seed)
   // one design pack for all cards / pills / toasts of this video, another than the last two (user 2026-11-14:
   // "die Motion Graphics sind halt alle immer noch gleich")
-  cinema.mgPack = pickFresh(MG_PACKS, history.mgPacks ?? [], seed ^ 0x9ac, 2)
+  cinema.mgPack = pickFresh(MG_PACKS, history.mgPacks ?? [], seed ^ 0x9ac, 2, 'mgPack')
   // the pack brings its own type on the cards (big titles keep theirs: their widths are measured per face)
   const packFace = { block: 'anton', editorial: 'serif', tech: 'mono', capsule: 'round' }[cinema.mgPack]
   for (const x of cinema.scenes) {
