@@ -24,6 +24,9 @@ Umgebung (alle optional):
 | `NLS_WORKERS` | 1 | 2 = zwei Videos gleichzeitig (ab ~16 GB RAM und 8 Kernen; auch `workers` in `settings.json`) |
 | `NLS_PRIORITY` | `niedrig` | `normal` = Renders nicht auf „unter normal“ setzen |
 | `ANTHROPIC_API_KEY` | – | wie der Schlüssel auf der Einstellungsseite |
+| `NLS_ONE_PASS` | an | `0` = Just Cut wieder in fünf getrennten Durchgängen (Zoom, Untertitel, Grafiken, UI-Karten, Übergänge) statt einem |
+| `STUDIO_WHISPER_PARTS` | 1 pro Kern, höchstens 4 | Teile, in denen eine Aufnahme gleichzeitig transkribiert wird; `1` = ein Durchgang |
+| `NLS_FAST_INTERMEDIATES` / `STUDIO_FAST_FINAL` | an | `0` = Zwischenstände wieder mit den langsamen x264-Presets (gemessen gleiche Qualität, doppelte Zeit) |
 
 Programme: Node.js ≥ 22, ffmpeg 8 **mit whisper-Filter** (`ffmpeg -filters` zeigt `whisper`) + ffprobe im PATH,
 Python 3.11. Chrome für die Grafiken kommt mit `npm ci` (puppeteer). HyperFrames (Grafik-Szenen von Just Cut) läuft über

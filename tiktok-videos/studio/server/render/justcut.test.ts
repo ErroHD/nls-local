@@ -7,6 +7,7 @@ import type { JobControl } from '../jobs/queue'
 import { canDecode, probe } from '../media/probe'
 import { emptySfxLibrary } from '../media/sfxLibrary'
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { makeClip, makeImage, makeTone, tempRoot } from '../test/media'
 import { detectEncoder } from './encoder'
@@ -143,8 +144,28 @@ describe('renderJustCut', () => {
     const info = await probe(out)
     expect(info).toMatchObject({ width: 540, height: 960, hasAudio: true })
     expect(Math.abs(info.duration - total)).toBeLessThan(0.2)
-    // seed 1: the second of the two kept segments (frames 62–125) punches in
-    expect(await readFile(path.join(work, 'take-0.txt'), 'utf8')).toContain("zoompan=z='if(between(on" + String.raw`\,62\,125)\,1.08\,1)'`)
+    // no punch-in on any kept segment (rule 29: no punch-ins; it was 108 % on every second one)
+    expect(await readFile(path.join(work, 'take-0.txt'), 'utf8')).not.toContain('zoompan')
+  })
+
+  it('a final render hands out its soundtrack before the picture, and the video carries exactly that sound', async () => {
+    const dir = await tempRoot()
+    const files: Record<string, string> = { t1: await makeClip(dir, 'take.mp4', { w: 640, h: 360, dur: 4, audio: 'speechy' }) }
+    const base = project()
+    const p: Project = {
+      ...base,
+      justcut: { ...base.justcut, takeIds: ['t1'] },
+      analysis: { ...base.analysis!, takes: [{ id: 't1', duration: 4, keeps: [r(0, 1.5), r(2, 4)], hdr: false }] },
+      sentences: [row('t1:0', 't1', 0, 1.5, 'Eins zwei'), row('t1:1', 't1', 2, 4, 'Drei vier')],
+    }
+    const out = path.join(dir, 'final.mp4')
+    const seen: { file: string; videoThere: boolean }[] = []
+    const c: JobControl = { ...ctl(), audio: (file) => seen.push({ file, videoThere: existsSync(out) }) }
+    const deps = { item: () => null, pathOf: async (id: string) => files[id], probe, canDecode, still: async (f: string) => f, musicPath: async () => null, encoder: await detectEncoder() }
+    await renderJustCut(p, 'final', deps, c, await mkdtemp(path.join(dir, 'job-')), out)
+    expect(seen).toEqual([{ file: path.join(dir, 'final.sound.mp4'), videoThere: false }])
+    const md5 = async (f: string) => (await run('ffmpeg', ['-v', 'error', '-i', f, '-map', '0:a', '-f', 'md5', '-'], { windowsHide: true })).stdout.trim()
+    expect(await md5(out)).toBe(await md5(seen[0].file))
   })
 
   it('mixes the chosen music under the take, audible where the take is quiet', async () => {
@@ -250,7 +271,7 @@ describe('renderJustCut', () => {
     expect(await exists(path.join(dir, 'off.cards.json'))).toBe(false)
   })
 
-  it('renders 16:9 when the project is landscape: punch-in, B-roll, captions and cards in 960×540', async () => {
+  it('renders 16:9 when the project is landscape: B-roll, captions and cards in 960×540', async () => {
     const dir = await tempRoot()
     const files: Record<string, string> = {
       t1: await makeClip(dir, 'take.mp4', { w: 1280, h: 720, dur: 6, audio: 'speechy' }),
@@ -270,7 +291,7 @@ describe('renderJustCut', () => {
     const deps = { item: () => null, pathOf: async (id: string) => files[id], probe, canDecode, still: async (f: string) => f, musicPath: async () => null, encoder: await detectEncoder() }
     await renderJustCut(p, 'preview', deps, ctl(), work, out)
     expect(await probe(out)).toMatchObject({ width: 960, height: 540, hasAudio: true })
-    expect(await readFile(path.join(work, 'take-0.txt'), 'utf8')).toContain('s=960x540')
+    expect(await readFile(path.join(work, 'take-0.txt'), 'utf8')).toContain('crop=960:540')
     expect(await readFile(path.join(work, 'compose.txt'), 'utf8')).toContain('crop=960:540')
     const subs = await readFile(path.join(work, 'subs.ass'), 'utf8')
     expect(subs).toContain('PlayResX: 1920\nPlayResY: 1080\n')

@@ -33,10 +33,11 @@ export function venvPython(root, platform = process.platform, env = process.env)
  * NLS_FAST_INTERMEDIATES=1 (render server) trades their slow preset for veryfast at a CRF four steps lower.
  * Measured 2026-11-23 on a 54 s Just cut, three generations then the 20 MB two-pass, against the source:
  * fast14/medium16/medium16 SSIM 0.98693, PSNR 44.21 dB, 172 s; veryfast CRF-2 0.98643 / 43.90 dB, 90 s;
- * veryfast CRF-4 0.98688 / 44.11 dB, 92 s. Without the switch the given preset and CRF stay as they were.
+ * veryfast CRF-4 0.98688 / 44.11 dB, 92 s. On by default since 2026-11-28 (NLS Local speed work); NLS_FAST_INTERMEDIATES=0
+ * keeps the given preset and CRF.
  */
 export function midEncode(preset, crf, env = process.env) {
-  return env.NLS_FAST_INTERMEDIATES === '1'
+  return env.NLS_FAST_INTERMEDIATES !== '0'
     ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf - 4)]
     : ['-c:v', 'libx264', '-preset', preset, '-crf', String(crf)]
 }

@@ -1,6 +1,6 @@
-import { writeFile } from 'node:fs/promises'
+import { copyFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { projectOrientation, projectSeed } from '../../shared/project'
+import { projectOrientation } from '../../shared/project'
 import type { Project, Quality, Range, Word } from '../../shared/types'
 import type { MediaDeps } from '../analyze/run'
 import { remapInterval, subtractRanges, totalLength } from '../analyze/cutlist'
@@ -9,7 +9,7 @@ import { splitWords } from '../captions/words'
 import type { JobControl } from '../jobs/queue'
 import { audioArgs, COMMON_VIDEO, frameSize, videoArgs, type Encoder } from './encoder'
 import { concatCopy, runFfmpeg } from './ffmpeg'
-import { betweenExpr, fitChain, HALF_FRAME, punchChain, punchPlan, snapToFrames } from './filters'
+import { betweenExpr, fitChain, HALF_FRAME, snapToFrames } from './filters'
 import { loudnormFilter, measureLoudness } from './loudness'
 import { LEAD, mixAudio } from './mix'
 import { justCutCues, pastClip, projectSfx } from './sfxPlan'
@@ -36,6 +36,11 @@ export interface TakePlan {
 }
 
 const MIN_PIECE = 0.25
+
+/** The finished soundtrack of a final render, written next to it before its picture: `<video>.sound.mp4`. */
+export function soundFileFor(outFile: string): string {
+  return outFile.replace(/\.mp4$/i, '') + '.sound.mp4'
+}
 
 export function cutPlan(p: Project): { takes: TakePlan[]; total: number } {
   const a = p.analysis
@@ -117,44 +122,68 @@ export async function renderJustCut(
   const { w, h } = frameSize(quality, projectOrientation(p))
 
   ctl.phase('schneiden')
-  const parts: string[] = []
-  const punched = punchPlan(plan.takes.map((t) => t.keeps.length), projectSeed(p))
+  // The sound first (seconds: no picture to decode), then the picture: the finished soundtrack is out before the
+  // picture is cut, so the worker can listen to it while the Studio renders (ctl.audio). Same filters and encoder
+  // settings as when sound and picture came out of one pass, so the sound is the same.
+  // Audio: aselect drops nothing in ffmpeg 8.0.1, so trim each span and concat — audio frames are small, the asplit
+  // buffering is harmless.
+  const audioParts: string[] = []
   for (const [i, t] of plan.takes.entries()) {
     const src = await deps.pathOf(t.id)
-    // Video: select() works and streams. Audio: aselect drops nothing in ffmpeg 8.0.1, so trim
-    // each span and concat — audio frames are small, the asplit buffering is harmless.
-    const sel = betweenExpr(t.keeps.map((r) => ({ start: r.start - HALF_FRAME, end: r.end - HALF_FRAME })))
     const n = t.keeps.length
-    // Alternate segments punch in to 108 % so jump cuts read as edits; B-roll overlays stay as they are.
-    const punch = punchChain(w, h, t.keeps, punched[i])
     const graph = [
-      `[0:v]fps=30,select='${sel}',setpts=N/30/TB,${fitChain(w, h, t.hdr)}${punch ? `,${punch}` : ''}[v]`,
       `[0:a]asplit=${n}${t.keeps.map((_, k) => `[s${k}]`).join('')}`,
       // a 10 ms fade at both ends of every piece: hard joins clicked and clipped word endings (user 2026-11-15)
       ...t.keeps.map((r, k) => `[s${k}]atrim=start=${r.start.toFixed(4)}:end=${r.end.toFixed(4)},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, r.end - r.start - 0.01).toFixed(4)}:d=0.01[c${k}]`),
       `${t.keeps.map((_, k) => `[c${k}]`).join('')}concat=n=${n}:v=0:a=1,aresample=48000[a]`,
     ].join(';')
-    await writeFile(path.join(work, `take-${i}.txt`), graph)
-    const out = `take-${i}.mp4`
-    await runFfmpeg(
-      ['-i', src, '-/filter_complex', `take-${i}.txt`, '-map', '[v]', '-map', '[a]', ...videoArgs(deps.encoder, 'intermediate'), ...COMMON_VIDEO, ...audioArgs('final'), out],
-      { cwd: work, duration: t.length, signal: ctl.signal, onProgress: (f) => ctl.progress((i + f) / plan.takes.length) },
-    )
-    parts.push(out)
+    await writeFile(path.join(work, `take-${i}-a.txt`), graph)
+    await runFfmpeg(['-vn', '-i', src, '-/filter_complex', `take-${i}-a.txt`, '-map', '[a]', ...audioArgs('final'), `take-${i}-a.mp4`], { cwd: work, signal: ctl.signal })
+    audioParts.push(`take-${i}-a.mp4`)
   }
-  await concatCopy(work, parts, 'cut.mp4')
+  await concatCopy(work, audioParts, 'cut-a.mp4')
 
-  ctl.phase('rendern')
   const spoken = captionWords(p, plan)
   const words = p.captions.enabled ? spoken : []
   const spans = sentenceSpans(p, plan)
   const cards = justCutCards(p, plan)
-  await writeFile(path.join(work, 'subs.ass'), buildAss(words, subtitleOptions(p, cards, deps.fontsDir)))
   const music = p.music ? await deps.musicPath(p.music) : null
   const overlays = brollOverlays(p, plan)
   const isPast = pastClip(p, deps.item)
   const sfx = await projectSfx(p, deps.sfx, justCutCues({ overlays: overlays.map((o) => ({ ...o, past: isPast(o.sourceId) })), sentences: spans }))
-  await mixAudio({ cwd: work, voice: 'cut.mp4', voiceStart: 0, voiceDuration: plan.total, lead: 0, tail: 0, music, sfx, out: 'mix.wav' })
+  await mixAudio({ cwd: work, voice: 'cut-a.mp4', voiceStart: 0, voiceDuration: plan.total, lead: 0, tail: 0, music, sfx, out: 'mix.wav' })
+  const loud = quality === 'final' ? `${loudnormFilter(await measureLoudness('mix.wav', work))},` : ''
+  await runFfmpeg(['-i', 'mix.wav', '-af', `${loud}aresample=48000`, ...audioArgs(quality), 'sound.mp4'], { cwd: work, signal: ctl.signal })
+  // next to the video, so it outlives this job's work folder; whoever takes the video removes it
+  if (quality === 'final' && ctl.audio) {
+    const early = soundFileFor(outFile)
+    await copyFile(path.join(work, 'sound.mp4'), early)
+    ctl.audio(early)
+  }
+
+  const videoParts: string[] = []
+  for (const [i, t] of plan.takes.entries()) {
+    const src = await deps.pathOf(t.id)
+    // Video: select() works and streams.
+    const sel = betweenExpr(t.keeps.map((r) => ({ start: r.start - HALF_FRAME, end: r.end - HALF_FRAME })))
+    // No punch-in on alternate segments any more (it was 108 % on every second jump cut): rule 29, Benya 2026-11-25
+    // "er zoomt zu krass", no punch-ins anywhere. B-roll overlays stay as they are.
+    await writeFile(path.join(work, `take-${i}.txt`), `[0:v]fps=30,select='${sel}',setpts=N/30/TB,${fitChain(w, h, t.hdr)}[v]`)
+    const picture = `take-${i}-v.mp4`
+    await runFfmpeg(
+      ['-an', '-i', src, '-/filter_complex', `take-${i}.txt`, '-map', '[v]', ...videoArgs(deps.encoder, 'intermediate'), ...COMMON_VIDEO, picture],
+      { cwd: work, duration: t.length, signal: ctl.signal, onProgress: (f) => ctl.progress((i + f) / plan.takes.length) },
+    )
+    // picture and sound in one file again, as the one pass wrote it: the join below then sets the picture behind the
+    // sound's encoder delay exactly as before (the first frame held one frame), so the cut is frame for frame the same
+    const out = `take-${i}.mp4`
+    await runFfmpeg(['-i', picture, '-i', `take-${i}-a.mp4`, '-map', '0:v', '-map', '1:a', '-c', 'copy', out], { cwd: work, signal: ctl.signal })
+    videoParts.push(out)
+  }
+  await concatCopy(work, videoParts, 'cut.mp4')
+
+  ctl.phase('rendern')
+  await writeFile(path.join(work, 'subs.ass'), buildAss(words, subtitleOptions(p, cards, deps.fontsDir)))
   const inputs = ['-i', 'cut.mp4']
   const chains: string[] = []
   let base = '0:v'
@@ -170,13 +199,12 @@ export async function renderJustCut(
     base = `b${j}`
   }
   chains.push(`[${base}]${assFilter(work, deps.fontsDir)}[v]`)
-  const mixIndex = inputs.filter((x) => x === '-i').length
-  inputs.push('-i', 'mix.wav')
-  const loud = quality === 'final' ? `${loudnormFilter(await measureLoudness('mix.wav', work))},` : ''
-  chains.push(`[${mixIndex}:a]${loud}aresample=48000[a]`)
+  // the soundtrack encoded above goes in as it is
+  const soundIndex = inputs.filter((x) => x === '-i').length
+  inputs.push('-i', 'sound.mp4')
   await writeFile(path.join(work, 'compose.txt'), chains.join(';'))
   await runFfmpeg(
-    [...inputs, '-/filter_complex', 'compose.txt', '-map', '[v]', '-map', '[a]', ...videoArgs(deps.encoder, quality), ...COMMON_VIDEO, ...audioArgs(quality), '-movflags', '+faststart', outFile],
+    [...inputs, '-/filter_complex', 'compose.txt', '-map', '[v]', '-map', `${soundIndex}:a`, ...videoArgs(deps.encoder, quality), ...COMMON_VIDEO, '-c:a', 'copy', '-movflags', '+faststart', outFile],
     { cwd: work, duration: plan.total, signal: ctl.signal, onProgress: (f) => ctl.progress(f) },
   )
   await exportCards(p, cards, outFile, { duration: plan.total, width: w, height: h, sentences: spans, words: spoken, sfx })

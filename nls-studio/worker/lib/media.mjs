@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { rm, stat } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import path from 'node:path'
 import { UserError } from './select.mjs'
 
@@ -75,4 +76,36 @@ export async function shrink(input, duration, workDir, tag) {
     for (const suffix of ['-0.log', '-0.log.mbtree', '-0.log.temp', '-0.log.mbtree.temp']) await rm(`${passlog}${suffix}`, { force: true })
   }
   return out
+}
+
+/**
+ * The delivery encode in one pass (owner 2026-11-29: Just Cut in the cloud "VIEL zu lange"): the two-pass `slow` encode
+ * above took 83-91 s for a 63 s video on the cloud box's 4 cores. One pass at the same average bitrate with a capped peak
+ * (x264 `preset`), measured against the master (WORKER_KEEP_MASTER). Used on small machines only (fastFinal); a result
+ * over the cap is thrown away and the caller falls back to shrink().
+ */
+export async function shrinkFast(input, duration, workDir, tag, { preset = FAST_FINAL_PRESET } = {}) {
+  const out = path.join(workDir, `${tag}-klein1.mp4`)
+  const bv = videoBitrate(duration)
+  try {
+    await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', input, '-c:v', 'libx264', '-preset', preset, '-b:v', String(bv), '-maxrate', String(Math.round(bv * 1.5)), '-bufsize', String(bv * 2), '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], workDir)
+  } catch (err) {
+    await rm(out, { force: true })
+    throw err
+  }
+  return out
+}
+// measured on the 4-core cloud box against the master (63 s Just Cut, 2.19 Mbit/s): two-pass slow 91 s SSIM 0.98973,
+// one-pass faster 42 s 0.98900, one-pass veryfast 31 s 0.98908 (18.0-18.1 MB each)
+export const FAST_FINAL_PRESET = 'veryfast'
+
+/**
+ * One-pass delivery encode? NLS_FAST_FINAL=1 / 0 forces it; else on when this worker plans with 4 cores or fewer (the
+ * Claude cloud: ~4 CPUs, no GPU; the worker's encodes are libx264 everywhere, so the core count decides).
+ */
+export function fastFinal(env = process.env, cores = undefined) {
+  if (env.NLS_FAST_FINAL === '1') return true
+  if (env.NLS_FAST_FINAL === '0') return false
+  const n = Number(env.WORKER_CPUS) > 0 ? Number(env.WORKER_CPUS) : cores ?? availableParallelism()
+  return n <= 4
 }

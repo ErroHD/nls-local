@@ -16,13 +16,14 @@ import { pipeline } from 'node:stream/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from './lib/env.mjs'
-import { CAP_BYTES, finalEncodeArgs, HARD_LIMIT, MB, probeDuration, shrink, sizeOf } from './lib/media.mjs'
+import { CAP_BYTES, fastFinal, FAST_FINAL_PRESET, finalEncodeArgs, HARD_LIMIT, MB, probeDuration, shrink, shrinkFast, sizeOf } from './lib/media.mjs'
 import { driveTime, pickJustcut, pickStorytelling, usageCounts, UserError } from './lib/select.mjs'
 import { comboKey, comboRow, isComboClash, isMissingTable, legacyRows, othersOf, withUsed } from './lib/unique.mjs'
 import { createStudio, ensureStudio, studioBuilt } from './lib/studio.mjs'
 import { createSupabase } from './lib/supabase.mjs'
 import { createLocalDb, lineDump, localEnv, waitForPlan } from './lib/localdb.mjs'
-import { venvPython } from './lib/cpu.mjs'
+import { cpuBudget, midEncode, venvPython } from './lib/cpu.mjs'
+import { finishGraph, onePass, renderLayers, twice as twiceLayer, zoomBase } from './lib/onepass.mjs'
 import { profileRoot, sweepChromes } from './lib/chrome.mjs'
 import { GB, diskReady } from './lib/disk.mjs'
 import { createHeartbeat } from './lib/heartbeat.mjs'
@@ -80,7 +81,7 @@ import { TIKTOK_DIR } from './lib/paths.mjs'
 import { readCards, renderMotion } from './lib/motion.mjs'
 import { captionStacks, inkStacks, pickStackLook, sampleWarmth, warmShare } from './lib/keystack.mjs'
 import { heicToJpg, isHeif } from './lib/heic.mjs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
 
 const WORKER_DIR = path.dirname(fileURLToPath(import.meta.url))
 // NLS Local (nls-studio/local/server.mjs starts this worker with NLS_LOCAL=1): the queue is the local server, every
@@ -136,6 +137,8 @@ const outputDir = env.studioRoot ? path.join(env.studioRoot, 'output') : path.re
 const CHROME_PROFILES = profileRoot(TMP, WORKER_NAME)
 // The owner's sound pack (copied next to the Studio; STUDIO_SFX_DIR overrides, like in the Studio).
 const SFX_DIR = process.env.STUDIO_SFX_DIR || path.resolve(outputDir, '..', 'sfx-nls')
+// caches that outlive a job (heard transcripts); NLS Local keeps them in the customer's folder
+const WORKER_CACHE = process.env.WORKER_CACHE_DIR || path.join(WORKER_DIR, 'cache')
 const HISTORY_FILE = process.env.WORKER_HISTORY_FILE || path.join(WORKER_DIR, 'cache', 'history.json')
 // Erik's storytelling editor (owner: "use it for storytelling videos"); portrait only.
 const ERIK_ROOT = process.env.ERIK_ROOT || path.resolve(outputDir, '..', 'erik-editor')
@@ -357,7 +360,8 @@ const JC_RENDER_MAP = {
 }
 const JC_STEP = { render: 42, check: 58, heard: 60, plan: 66, waitPlan: 68, zoom: 72, captions: 78, graphics: 84, finish: 92, shrink: 94, upload: 97 }
 
-async function waitStudioJob(jobId, map, timeoutMs, report) {
+/** Waits for a Studio job; `onAudio(path)` once, when its finished soundtrack is on disk before the picture (Just cut). */
+async function waitStudioJob(jobId, map, timeoutMs, report, onAudio = null) {
   const until = Date.now() + timeoutMs
   let missing = 0
   let offline = 0
@@ -377,6 +381,10 @@ async function waitStudioJob(jobId, map, timeoutMs, report) {
       if (++missing > 3) throw new UserError('Studio-Auftrag verschwunden (Studio neu gestartet?)')
     } else {
       missing = 0
+      if (j.audio && onAudio) {
+        onAudio(j.audio)
+        onAudio = null
+      }
       if (j.status === 'error') throw new UserError(j.message || 'Studio-Auftrag fehlgeschlagen')
       if (j.status === 'done') return j
       const [from, to, msg] = map[j.phase] ?? [null, null, null]
@@ -558,6 +566,14 @@ async function faceTrack(file) {
   }
 }
 
+/** The HyperFrames scenes' variables: length, accent, number, the video's theme; the UI cards in Joseph's skin. */
+function prepHf(hfIns, plan, uiIns, refT) {
+  hfIns.forEach((x, i) => (x.vars = { ...x.vars, dur: Math.round((x.end - x.start) * 100) / 100, accent: x.vars?.accent ?? boostAccent(plan.hfAccent), n: x.vars?.n ?? String(i + 1).padStart(2, '0') }))
+  // the theme reaches every scene: colours where a scene takes them, fonts / stroke / glow through lib/mgtheme.mjs
+  if (plan.mgVars) hfIns.forEach((x) => (x.vars = { ...x.vars, ...plan.mgVars, ...(String(x.comp).startsWith('l') || x.comp === 'jkinetic' ? {} : { accent: plan.mgVars.accent }) }))
+  if (refT?.look === 'joseph') for (const x of uiIns) if (x.comp === 'uicard') x.vars = { ...x.vars, skin: 'joseph' }
+}
+
 async function addMotion(file, projectId, temps, tag, report, job) {
   try {
     const cardsFile = (await studio.getProject(projectId))?.renders?.[0]?.cardsFile
@@ -565,10 +581,14 @@ async function addMotion(file, projectId, temps, tag, report, job) {
     if (!cards) return file
     // Just cut: every caption, card and graphic is timed by what is really heard in the rendered file, and a
     // silent start is cut off (the Studio's word times are estimates: captions ran 4.5 s ahead of the voice)
+    // the face track does not wait for the transcription: measured beside it on the same file (used when no silence
+    // is cut off the start, else measured again on the trimmed file)
+    const early = job?.format === 'justcut' && (REF_EDIT || cards.orientation === 'landscape' || cards.width > cards.height) ? { file, faces: faceTrack(file) } : null
     if (job?.format === 'justcut' && Array.isArray(cards.sentences) && cards.sentences.length) {
       try {
         report.set(JC_STEP.heard, 'Wörter werden gehört', true)
-        const heard = await heardWords(file, { erikRoot: ERIK_ROOT, tmpDir: TMP })
+        if (job.earlyHeard) await job.earlyHeard
+        const heard = await heardWords(file, { erikRoot: ERIK_ROOT, tmpDir: TMP, cacheDir: path.join(WORKER_CACHE, 'heard') })
         if (heard?.length) {
           cards = { ...retime(cards, heard), heard }
           const cut = leadSilence(heard)
@@ -679,7 +699,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         // Flacker-Effekten manchmal"): the side without the face, at the height of the face; the key word of a strong
         // phrase flickers in about every 8 s
         plan.capSystem = 'stack'
-        const faces = landscape || REF_EDIT ? await faceTrack(file) : []
+        const faces = landscape || REF_EDIT ? await (early?.file === file ? early.faces : faceTrack(file)) : []
         jcFaces = faces
         let lastStrobe = -10
         let prevLeft = null
@@ -779,7 +799,11 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           const sides = ins.filter((x) => x.comp === 'sidehead')
           // no push-ins on his face any more (rule 29, Benya 2026-11-25 "er zoomt zu krass"; the old track went to 1.32x):
           // now and then one slow light zoom of <= 1.03 over 2.4-3.2 s, at most one per 15 s, never under a full-screen scene
-          const track = lightZooms({ dur: cards.duration, seed, avoid: [...full, ...sides].map((x) => [x.start, x.end]), faces: jcFaces })
+          // on 4 cores or fewer (the Claude cloud) the camera stands still: the zoom filter (a per-frame perspective warp of
+          // the whole video) was the costliest part of the one-pass finish there, for three barely visible 1.03x zooms.
+          // NLS_LIGHT_ZOOMS=on|off forces it (rule 29 allows light zooms, it does not ask for them)
+          const zoomsOn = process.env.NLS_LIGHT_ZOOMS === 'on' || (process.env.NLS_LIGHT_ZOOMS !== 'off' && cpuBudget() > 4)
+          const track = zoomsOn ? lightZooms({ dur: cards.duration, seed, avoid: [...full, ...sides].map((x) => [x.start, x.end]), faces: jcFaces }) : []
           const frames = []
           const blurs = josephBlurs([...full, ...sides])
           const tileTimes = ins.flatMap((x) => x.comp === 'sidehead' ? (x.vars.tiles ?? []).map((t) => x.start + t[1]) : x.comp === 'uicard' ? [x.start + Number(x.vars?.keyAt ?? 0.25)] : x.comp === 'jpills' ? (x.vars.items ?? []).map((it) => x.start + Number(it[1] ?? 0)) : x.comp === 'jcircles' ? Array.from({ length: Number(x.vars.count ?? 3) }, (_, i) => x.start + 0.1 + i * 0.2) : [])
@@ -961,25 +985,79 @@ async function addMotion(file, projectId, temps, tag, report, job) {
       // the HyperFrames scenes are laid over the finished video afterwards, the overlay engine does not draw them
       const hfIns = plan.scenes.filter((x) => x.type === 'hfInsert')
       plan.scenes = plan.scenes.filter((x) => x.type !== 'hfInsert')
-      // reference edit: the three zooms on the person go onto the footage first; the flashes, the invert and the black end
-      // frames go over the finished picture last
+      // reference edit: the zooms on the person go onto the footage first; the flashes, the invert and the blur cuts
+      // go over the finished picture last
       let base = file
       const fps = Number(cards.fps) || 30
+      // the camera on the footage (rule 29: no zoom over 1.04, none faster than 2 s, at most one per 15 s): the line /
+      // Joseph look opens with a plain blur-in (no scale) and only moves on its light zooms; recorded for the QA gate
+      const footage = ref ? { open: refT.look === 'joseph' ? 'blur' : refT.style.open, landings: refT.look === 'joseph' ? [] : hfIns.filter((x) => x.comp !== 'uicard').map((x) => x.end), closeAt: refT.closeAt, punches: refT.punches ?? [], frames: refT.frames ?? [], track: refT.track ?? [] } : null
+      if (footage) job.zoomPlan = { dur: cards.duration, footage, fly: 0, scenes: [] }
+      const stillCam = !footage || (footage.open === 'blur' && !footage.landings.length && footage.closeAt == null && !footage.punches.length && !footage.frames.length && !footage.track.some((g) => g.z0 !== 1 || g.z1 !== 1))
+      const zoomLog = () => (stillCam ? 'keine Zooms (ruhige Kamera)' : `${footage.track.filter((g) => g.z0 !== g.z1).length} leichte Zooms (höchstens ${Math.max(1, ...footage.track.map((g) => g.z1))}x), ${footage.landings.length} Landungen, Close-up ${footage.closeAt ?? '-'}`)
+      if (jc && ref && !hfIns.length) {
+        (job.mgIssues ??= []).push('keine Motion Graphics geplant (der Plan hatte keine Szene)')
+        log('  WARNUNG: keine Motion Graphics geplant, das Video hat nur Untertitel')
+      }
+      /** What the graphics layers brought (both paths): shown count, the gate's scene windows and the scenes' cameras. */
+      const shownLayer = (ins) => {
+        job.mgShown = (job.mgShown ?? 0) + ins.length
+        job.qaScenes = [...(job.qaScenes ?? []), ...ins.map((x) => ({ start: x.start, end: x.end }))]
+        if (job.zoomPlan) job.zoomPlan.scenes = [...job.zoomPlan.scenes, ...ins.map((x) => ({ comp: x.comp, start: x.start, calm: !!x.calm, zmax: x.vars?.zmax }))]
+      }
+      // one pass (lib/onepass.mjs): zoom, captions, 3D scenes, UI cards and transitions in one ffmpeg run, the scenes
+      // rendered while Chrome captures the captions; NLS_ONE_PASS=0 = the separate passes below
+      if (ref && onePass() && !filters.finalFilter && !filters.baseFilter) {
+        const uiIns = hfIns.filter((x) => x.comp === 'uicard' || JOSEPH_OVER.has(x.comp))
+        prepHf(hfIns, plan, uiIns, refT)
+        const fullIns = hfIns.filter((x) => !uiIns.includes(x))
+        const tOne = performance.now()
+        // the scenes render while Chrome captures the captions. Measured on the 4-core cloud box (2026-11-29, 63 s video, 6
+        // scenes): side by side captions 67 s + scenes 64 s overlapping, one pass 168 s; scenes after the capture 52 + 52 s
+        // in a row, one pass 206 s. So side by side stays the default; NLS_LAYERS=serial starts them after the capture
+        const serial = process.env.NLS_LAYERS === 'serial'
+        let layersP = null
+        const startLayers = () => (layersP ??= renderLayers({ fullIns, uiIns, width: cards.width, height: cards.height, tmpDir: TMP, tag, log, temps }))
+        if (!serial) startLayers()
+        if (jc) report.set(JC_STEP.captions, 'Untertitel, Grafiken und Sounds', true)
+        const post = { fps, burns: refT.burns, trans: refT.trans, closeAt: refT.closeAt, blurs: refT.blurs, blurIn: refT.look === 'joseph' }
+        r = await renderMotionRetry({
+          cards: { scenes: plan.scenes, look: plan.look, seed: seed % 1_000_000 },
+          video: file,
+          out,
+          tmpDir: TMP,
+          log,
+          sfx: existsSync(SFX_DIR) ? plan.sfx : [],
+          sfxDir: SFX_DIR,
+          master: true,
+          baseFilter: zoomBase(stillCam ? null : { fps, ...footage }),
+          // the only encode before the delivery encode: as good as the last of the five passes it replaces
+          encode: [...midEncode('medium', 16), '-pix_fmt', 'yuv420p'],
+          layers: async () => {
+            if (jc) report.set(JC_STEP.graphics, 'Motion Graphics', true)
+            return finishGraph({ layers: await startLayers(), width: cards.width, height: cards.height, hard: true, post, grain: lift ? lift.replace(/,$/, '') : 'null' })
+          },
+        })
+        const layers = (await layersP) ?? { full: null, ui: null, issues: [] } // never left running (it never throws; a layer that failed twice is in .issues)
+        if (layers.issues.length) (job.mgIssues ??= []).push(...layers.issues)
+        if (r && layers.full) shownLayer(layers.full.inserts)
+        if (r && layers.ui) shownLayer(layers.ui.inserts)
+        log(`  Ein Durchgang: ${zoomLog()}, Untertitel, ${(layers.full?.inserts.length ?? 0) + (layers.ui?.inserts.length ?? 0)} von ${hfIns.length} Grafiken, Übergänge (${refT.burns.length} Film-Burns${refT.closeAt != null ? ', 1 Invert' : ''}) ⏱ ${((performance.now() - tOne) / 1000).toFixed(1)} s`)
+        await remember(job.owner_email, { ...plan, captionStyle: job.captionStyle }).catch(() => undefined)
+        if (!r) return file
+        temps.push(out)
+        return out
+      }
       if (ref) {
         const zf = path.join(TMP, `${tag}-zoom.mp4`)
         if (jc) report.set(JC_STEP.zoom, 'Kamera-Zooms', true)
         const tZ = performance.now()
-        // the camera on the footage (rule 29: no zoom over 1.04, none faster than 2 s, at most one per 15 s): the line /
-        // Joseph look opens with a plain blur-in (no scale) and only moves on its light zooms
-        const footage = { open: refT.look === 'joseph' ? 'blur' : refT.style.open, landings: refT.look === 'joseph' ? [] : hfIns.filter((x) => x.comp !== 'uicard').map((x) => x.end), closeAt: refT.closeAt, punches: refT.punches ?? [], frames: refT.frames ?? [], track: refT.track ?? [] }
-        job.zoomPlan = { dur: cards.duration, footage, fly: 0, scenes: [] }
-        const still = footage.open === 'blur' && !footage.landings.length && footage.closeAt == null && !footage.punches.length && !footage.frames.length && !footage.track.some((g) => g.z0 !== 1 || g.z1 !== 1)
-        if (!still) {
+        if (!stillCam) {
           await refZoom({ video: file, out: zf, fps, ...footage })
           temps.push(zf)
           base = zf
         }
-        log(`  Zooms: ${still ? 'keiner (ruhige Kamera)' : `${footage.track.filter((g) => g.z0 !== g.z1).length} leichte, ${footage.landings.length} Landungen, Close-up ${footage.closeAt ?? '-'}`} ⏱ ${((performance.now() - tZ) / 1000).toFixed(1)} s`)
+        log(`  Zooms: ${zoomLog()} ⏱ ${((performance.now() - tZ) / 1000).toFixed(1)} s`)
       }
       const refFinish = async (v) => {
         if (jc) report.set(JC_STEP.finish, 'Übergänge', true)
@@ -991,34 +1069,16 @@ async function addMotion(file, projectId, temps, tag, report, job) {
       }
       if (jc) report.set(JC_STEP.captions, 'Untertitel und Sounds', true)
       r = await renderMotionRetry({ cards: { scenes: plan.scenes, look: plan.look, seed: seed % 1_000_000 }, video: base, out, tmpDir: TMP, log, sfx: existsSync(SFX_DIR) ? plan.sfx : [], sfxDir: SFX_DIR, master: true, ...filters, ...(story ? {} : { finalFilter: jcFinal }) })
-      if (jc && ref && !hfIns.length) {
-        (job.mgIssues ??= []).push('keine Motion Graphics geplant (der Plan hatte keine Szene)')
-        log('  WARNUNG: keine Motion Graphics geplant, das Video hat nur Untertitel')
-      }
       if (r && hfIns.length) {
-        hfIns.forEach((x, i) => (x.vars = { ...x.vars, dur: Math.round((x.end - x.start) * 100) / 100, accent: x.vars?.accent ?? boostAccent(plan.hfAccent), n: x.vars?.n ?? String(i + 1).padStart(2, '0') }))
-        // the theme reaches every scene: colours where a scene takes them, fonts / stroke / glow through lib/mgtheme.mjs
-        if (plan.mgVars) hfIns.forEach((x) => (x.vars = { ...x.vars, ...plan.mgVars, ...(String(x.comp).startsWith('l') || x.comp === 'jkinetic' ? {} : { accent: plan.mgVars.accent }) }))
         // the on-screen UI cards render with alpha and go over the speaker after the full-screen scenes
         const uiIns = ref ? hfIns.filter((x) => x.comp === 'uicard' || JOSEPH_OVER.has(x.comp)) : []
-        if (refT?.look === 'joseph') for (const x of uiIns) if (x.comp === 'uicard') x.vars = { ...x.vars, skin: 'joseph' }
+        prepHf(hfIns, plan, uiIns, refT)
         const fullIns = hfIns.filter((x) => !uiIns.includes(x))
         let cur = out
         // a pass that fails is tried once more (a browser that crashed, a slow first start of HyperFrames); a pass that
         // fails twice is never dropped silently: the job log and the delivery message say the video has no graphics
         // (cloud Just Cut 2026-11-28 went out without any graphics and nobody was told)
-        const twice = async (what, fn) => {
-          for (let i = 1; i <= 2; i++) {
-            try {
-              return await fn()
-            } catch (e) {
-              const why = String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300)
-              log(`  ${what} fehlgeschlagen (Versuch ${i} von 2): ${why}`)
-              if (i === 2) { (job.mgIssues ??= []).push(`${what}: ${why.slice(0, 160)}`); return null }
-              await new Promise((res) => setTimeout(res, 3000))
-            }
-          }
-        }
+        const twice = (what, fn) => twiceLayer(what, fn, { log, issues: (job.mgIssues ??= []) })
         const tH = performance.now()
         if (jc) report.set(JC_STEP.graphics, 'Motion Graphics', true)
         if (fullIns.length) {
@@ -1036,10 +1096,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           if (withHf) {
             temps.push(cur, withHf)
             cur = withHf
-            job.mgShown = (job.mgShown ?? 0) + fullIns.length
-            job.qaScenes = [...(job.qaScenes ?? []), ...fullIns.map((x) => ({ start: x.start, end: x.end }))]
-            // the scenes' own cameras for the gate's zoom check (rule 29: every scene rendered with the calm camera)
-            if (job.zoomPlan) job.zoomPlan.scenes = [...job.zoomPlan.scenes, ...fullIns.map((x) => ({ comp: x.comp, start: x.start, calm: !!x.calm, zmax: x.vars?.zmax }))]
+            shownLayer(fullIns)
             log(`  3D-Grafiken: ${fullIns.map((x) => `${x.comp}@${x.start}`).join(', ')} ⏱ ${((performance.now() - tH) / 1000).toFixed(1)} s`)
           }
         }
@@ -1055,7 +1112,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           if (withUi) {
             temps.push(cur, withUi)
             cur = withUi
-            job.mgShown = (job.mgShown ?? 0) + uiIns.length
+            shownLayer(uiIns)
             log(`  UI-Karten: ${uiIns.map((x) => `${x.vars?.mode}@${x.start}`).join(', ')} ⏱ ${((performance.now() - tU) / 1000).toFixed(1)} s`)
           }
         }
@@ -1227,7 +1284,14 @@ async function processJob(job) {
     if (job.format === 'storytelling') await placeStory(job, project.id, counts, sources, report)
     report.set(jcJob ? JC_STEP.render : 40, 'Rendern', true)
     const render = await studio.render(project.id)
-    const rendered = await waitStudioJob(render.id, jcJob ? JC_RENDER_MAP : RENDER_MAP, RENDER_TIMEOUT_MS, report)
+    // Just cut: the Studio writes the soundtrack before the picture; its words are heard while the picture renders
+    // (cached by the sound's content: addMotion finds them when the video's sound is that same sound)
+    const onAudio = (audio) => {
+      temps.push(audio)
+      log('  Ton fertig vor dem Bild: Wörter werden schon gehört')
+      job.earlyHeard = heardWords(audio, { erikRoot: ERIK_ROOT, tmpDir: TMP, cacheDir: path.join(WORKER_CACHE, 'heard') }).catch((e) => log(`  Ton vorab nicht gehört (${String(e.message).slice(0, 80)})`))
+    }
+    const rendered = await waitStudioJob(render.id, jcJob ? JC_RENDER_MAP : RENDER_MAP, RENDER_TIMEOUT_MS, report, jcJob ? onAudio : null)
 
     report.set(jcJob ? JC_STEP.check : 90, 'Video wird geprüft', true)
     file = await locateOutput(rendered, project.id, temps, short)
@@ -1236,14 +1300,27 @@ async function processJob(job) {
     // the finished picture checked before delivery: black, flashes, odd single frames, the zoom budget (lib/qagate.mjs)
     if (job.format === 'justcut') file = await qaDeliver(job, file, { temps, short })
     const duration = await probeDuration(file)
+    // quality checks: WORKER_KEEP_MASTER=<folder> keeps a copy of the video before the delivery encode
+    if (process.env.WORKER_KEEP_MASTER) {
+      mkdirSync(process.env.WORKER_KEEP_MASTER, { recursive: true })
+      await copyFile(file, path.join(process.env.WORKER_KEEP_MASTER, `${short}-master${path.extname(file)}`)).catch(() => undefined)
+    }
     let size = await sizeOf(file)
     // a file already encoded at the target bitrate is as small as shrink() would make it
     if (size > CAP_BYTES && !(atTarget.has(file) && size < HARD_LIMIT)) {
       log(`  ${(size / MB).toFixed(1)} MB > ${CAP_BYTES / MB} MB, komprimiere …`)
       report.set(job.format === 'justcut' ? JC_STEP.shrink : 91, 'Komprimieren', true)
       const tShrink = performance.now()
-      file = await shrink(file, duration, TMP, short)
-      log(`  ⏱ Komprimieren ${((performance.now() - tShrink) / 1000).toFixed(1)} s`)
+      // small machines (the Claude cloud, 4 cores): one pass at the same bitrate; over the cap it is done in two passes
+      let small = fastFinal() ? await shrinkFast(file, duration, TMP, short).catch((e) => (log(`  Ein-Pass-Kodierung fehlgeschlagen: ${String(e.message).slice(0, 120)}`), null)) : null
+      if (small && (await sizeOf(small)) > CAP_BYTES) {
+        log(`  Ein-Pass-Kodierung ${((await sizeOf(small)) / MB).toFixed(1)} MB über der Grenze, zwei Durchgänge`)
+        temps.push(small)
+        small = null
+      }
+      const how = small ? `ein Durchgang (${FAST_FINAL_PRESET})` : 'zwei Durchgänge'
+      file = small ?? (await shrink(file, duration, TMP, short))
+      log(`  ⏱ Komprimieren ${((performance.now() - tShrink) / 1000).toFixed(1)} s, ${how}`)
       temps.push(file)
       size = await sizeOf(file)
       log(`  komprimiert auf ${(size / MB).toFixed(1)} MB`)

@@ -104,8 +104,9 @@ nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat
 | Viral | `viral` | Clip-Pool + Viral-Sounds (Paket) |
 | KI-Story | `ki` | KI-Stimmen (Paket) + Clip-Pool |
 
-Dauer: ein Just Cut brauchte auf einem Test-PC 16 Minuten samt Planung, Storytelling ist ähnlich; Slideshows gehen in
-Sekunden. In der Cloud-Sitzung (4 Kerne) ist es nicht gemessen: sag 20-45 Minuten pro Video. Sag das dem Kunden vorher,
+Dauer: Just Cut auf einem 4-Kern-Linux (wie die Cloud-Sitzung) 510 s statt früher 878 s, mit schon vorhandenem
+Transkript ca. 300 s: sag dem Kunden ca. 8–10 Minuten. Slideshows gehen in Sekunden bis wenige Minuten. Storytelling,
+Viral und KI-Story sind in der Cloud nicht neu gemessen: sag bis ca. 20 Minuten. Sag das dem Kunden vorher,
 und plane in der Cloud nicht mehr als 2-3 große Videos pro Sitzung.
 
 **Slideshows sind kein Video:** Ergebnis ist eine ZIP mit den Bildern, `caption.txt` (Text zum Posten) und `sound.txt`

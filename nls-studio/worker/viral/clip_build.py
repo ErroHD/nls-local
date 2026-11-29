@@ -34,7 +34,33 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from demo_build import load_sound, snap  # noqa: E402
-from measure import detect_cuts  # noqa: E402
+from measure import detect_cuts as _detect_cuts  # noqa: E402
+
+
+def detect_cuts(src, fps):
+    """measure.detect_cuts, remembered per clip file (path, size, time): it decodes the whole clip, and the same
+    pool clips come back in every video (NLS speed-up 2026-11-28). WORKER_CACHE_DIR, else worker/cache."""
+    import hashlib, os
+    try:
+        st = os.stat(src)
+        key = hashlib.sha1(f"{os.path.abspath(src)}|{st.st_size}|{st.st_mtime_ns}|{fps}".encode()).hexdigest()[:20]
+        d = Path(os.environ.get("WORKER_CACHE_DIR") or Path(__file__).resolve().parent.parent / "cache") / "viral-cuts"
+        f = d / f"{key}.json"
+        if f.exists():
+            cuts, n = json.loads(f.read_text())
+            return cuts, n
+    except (OSError, ValueError):
+        f = None
+    cuts, n = _detect_cuts(src, fps)
+    if f is not None:
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            tmp = f.with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps([[float(x) for x in cuts], n]))
+            os.replace(tmp, f)
+        except OSError:
+            pass
+    return cuts, n
 
 HERE = Path(__file__).resolve().parent.parent
 import sounds as _sounds  # noqa: E402  (sound root + catalogue of the worker)
@@ -293,7 +319,8 @@ def build(job_path: Path):
             mid = [i for i in range(1, n) if 0.3 * end <= bounds[i] <= 0.6 * end] or [n // 2]
             wende_i = max(mid, key=lambda i: max([st for t, st in onsets if abs(t - bounds[i]) < 0.04] or [0.0]))
         shots, parts = [], []
-        for i in range(n):
+
+        def make_shot(i):
             c = clips[i]
             src = Path(c["file"]).expanduser() if c.get("still") else clip_dir / c["file"]
             frames = round((bounds[i + 1] - bounds[i]) * FPS)
@@ -314,6 +341,18 @@ def build(job_path: Path):
             out = td / f"s{i:02d}.mp4"
             render_shot(src, t_in, frames, out, still=c.get("still", False),
                         punch=mode == "drop" and i == wende_i and job.get("punch", True))
+            return out, t_in
+
+        # NLS speed-up (2026-11-28): the shots are independent (cut search in their clip, HDR tone map, encode), so
+        # they run side by side, one per two cores of the worker's budget; same commands, same files, same order
+        import os
+        from concurrent.futures import ThreadPoolExecutor
+        budget = int(os.environ.get("WORKER_CPUS") or 0) or os.cpu_count() or 2
+        with ThreadPoolExecutor(max_workers=max(1, min(n, budget // 2))) as pool:
+            made = list(pool.map(make_shot, range(n)))
+        for i in range(n):
+            c = clips[i]
+            out, t_in = made[i]
             parts.append(out)
             if mode == "slideshow":
                 text = texts[i]

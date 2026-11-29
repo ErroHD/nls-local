@@ -4,7 +4,7 @@
 // du die Untertitel ein ... du musst darauf hören, was gesagt wird"). So the rendered audio is transcribed
 // with word timestamps (Erik's faster-whisper tool) and every caption, card and graphic is timed by that.
 import { execFile } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { threadEnv, venvPython } from './cpu.mjs'
@@ -12,13 +12,47 @@ import { threadEnv, venvPython } from './cpu.mjs'
 const execFileP = promisify(execFile)
 const norm = (x) => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
-/** Words as they are heard in the file: [{ text, start, end }], or null when the tool is not there. */
-export async function heardWords(videoFile, { erikRoot, tmpDir, model = 'medium' }) {
+/**
+ * MD5 of the decoded sound of a file (ffmpeg's md5 muxer over the PCM), or null. The same take cut the same way
+ * gives the same sound whatever b-roll lies over it, so this names a transcript independent of the picture.
+ */
+export async function audioHash(file) {
+  try {
+    const { stdout } = await execFileP('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:a:0', '-f', 'md5', '-'], { maxBuffer: 1024 * 1024, timeout: 120_000, windowsHide: true })
+    const m = /MD5=([0-9a-f]{32})/i.exec(stdout)
+    return m ? m[1].toLowerCase() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Words as they are heard in the file: [{ text, start, end }], or null when the tool is not there. `cacheDir`: one
+ * transcript per sound content and model (faster-whisper gives the same words for the same sound; measured
+ * 2026-11-28: 126 s for a 90 s Just cut on the 8-core PC, more threads did not help), so a second video from the
+ * same take skips it.
+ */
+export async function heardWords(videoFile, { erikRoot, tmpDir, model = 'medium', cacheDir = null }) {
   const py = venvPython(erikRoot)
   const tool = path.join(erikRoot, 'tools', 'transcribe_whisper.py')
   if (!existsSync(py) || !existsSync(tool)) return null
+  const hash = cacheDir ? await audioHash(videoFile) : null
+  const cached = hash ? path.join(cacheDir, `${hash}-${model}.json`) : null
   const out = path.join(tmpDir, `heard-${path.basename(videoFile, path.extname(videoFile))}.json`)
-  await execFileP(py, [tool, videoFile, out, model], { env: { ...process.env, ...threadEnv(), PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000 })
+  if (cached && existsSync(cached)) copyFileSync(cached, out)
+  else {
+    await execFileP(py, [tool, videoFile, out, model], { env: { ...process.env, ...threadEnv(), PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }, maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000 })
+    if (cached) {
+      try {
+        mkdirSync(cacheDir, { recursive: true })
+        // written aside and renamed: a second worker never reads half a file
+        copyFileSync(out, `${cached}.tmp`)
+        renameSync(`${cached}.tmp`, cached)
+      } catch {
+        /* no cache this time */
+      }
+    }
+  }
   const words = JSON.parse(readFileSync(out, 'utf8')).map((w) => ({ text: String(w.w), start: Number(w.s), end: Number(w.e) }))
   rmSync(out, { force: true })
   return words.filter((w) => norm(w.text) && w.end > w.start)

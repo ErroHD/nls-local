@@ -167,6 +167,8 @@ export interface JobState {
   message: string | null
   log: string[]
   output: string | null
+  /** The finished soundtrack, on disk before the picture (Just cut final renders; removed by whoever takes the video). */
+  audio?: string | null
   createdAt: string
 }
 

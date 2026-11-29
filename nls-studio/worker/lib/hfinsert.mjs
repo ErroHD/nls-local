@@ -89,12 +89,12 @@ export function findWeek(sentences, parseAmount) {
 export function findAmount(sentences, parseAmount, until = 20) {
   for (const x of sentences) {
     if (x.s > until) break
-    if (/^\s*(nicht|kein\w*|ohne)/i.test(x.text) || /(kein\w*|nicht|nie|ohne)\s+(\S+\s+){0,2}\d/i.test(x.text)) continue
+    if (/^\s*(nicht|kein\w*|ohne)\b/i.test(x.text) || /\b(kein\w*|nicht|nie|ohne)\s+(\S+\s+){0,2}\d/i.test(x.text)) continue
     const a = parseAmount(x.text)
     if (!a || a.value < 500) continue
     const w = x.words.find((y) => /\d/.test(y.w))
     if (!w) continue
-    const per = x.text.match(/in\s+(?:den\s+letzten\s+)?(\d+)\s+(Stunden|Tagen)/i)?.[0]?.replace(/den\s+letzten\s+/i, '') ?? (/im\s+Monat/i.test(x.text) ? 'im Monat' : /heute/i.test(x.text) ? 'heute' : /(in\s+(einer|der)\s+Woche|pro\s+Woche)/i.test(x.text) ? 'diese Woche' : '')
+    const per = x.text.match(/in\s+(?:den\s+letzten\s+)?(\d+)\s+(Stunden|Tagen)/i)?.[0]?.replace(/den\s+letzten\s+/i, '') ?? (/\bim\s+Monat\b/i.test(x.text) ? 'im Monat' : /\bheute\b/i.test(x.text) ? 'heute' : /\b(in\s+(einer|der)\s+Woche|pro\s+Woche)\b/i.test(x.text) ? 'diese Woche' : '')
     const last = [...x.words].reverse().find((y) => /\d/.test(y.w)) ?? w
     return { value: a.value, at: last.s, label: per ? `Umsatz · ${per}` : 'Umsatz' }
   }
@@ -589,14 +589,19 @@ export function splitRect(width, height, side = 'left') {
   return { x: Math.round((side === 'right' ? 0.5 : 0.04) * width), y: Math.round(0.5 * height - 0.1295 * width), w, h }
 }
 
-export function hfOverlayFilter(inserts, { width, height, hard = false, maskInput = 2, fly: fly0 = 0 }) {
+
+/**
+ * `video` / `clip` / `maskInput` name the inputs (defaults: a pass of its own, [0:v] video, [1:v] clip, [2:v] mask);
+ * `prefix` and `out` let the same graph sit inside a larger one (the one-pass finish, lib/onepass.mjs).
+ */
+export function hfOverlayFilter(inserts, { width, height, hard = false, maskInput = 2, video = '0:v', clip = 1, prefix = '', out = 'vout', fly: fly0 = 0 }) {
   const n = inserts.length
   const splits = inserts.map((x, i) => [x, i]).filter(([x]) => x.comp === 'splitword')
-  const parts = [`[1:v]scale=${width}:${height},setsar=1,split=${n}${inserts.map((_, i) => `[h${i}]`).join('')}`]
-  let last = '0:v'
+  const parts = [`[${clip}:v]scale=${width}:${height},setsar=1,split=${n}${inserts.map((_, i) => `[h${i}]`).join('')}`]
+  let last = video
   if (splits.length) {
     // the speaker footage feeds the windows too
-    parts.push(`[0:v]split=${splits.length + 1}[base]${splits.map(([, i]) => `[sv${i}]`).join('')}`)
+    parts.push(`[${video}]split=${splits.length + 1}[base]${splits.map(([, i]) => `[sv${i}]`).join('')}`)
     parts.push(`[${maskInput}:v]split=${splits.length}${splits.map(([, i]) => `[mk${i}]`).join('')}`)
     last = 'base'
   }
@@ -630,7 +635,13 @@ export function hfOverlayFilter(inserts, { width, height, hard = false, maskInpu
     parts.push(`[${last}][g${i}]overlay=0:0:enable='between(t,${x.start},${r2(x.start + d - 0.001)})':eof_action=pass[${next}]`)
     last = next
   })
-  return parts.join(';')
+  return relabel(parts.join(';'), prefix, out, [video])
+}
+
+/** Every internal [label] of a filter graph gets `prefix` (inputs like [0:v] and the names in `keep` stay), [vout] becomes [out]. */
+export function relabel(graph, prefix = '', out = 'vout', keep = []) {
+  if (!prefix && out === 'vout') return graph
+  return graph.replace(/\[([A-Za-z_][\w]*)\]/g, (m, l) => (keep.includes(l) ? m : l === 'vout' ? `[${out}]` : `[${prefix}${l}]`))
 }
 
 /** A rounded-rectangle mask (white inside) for the split window. */
@@ -643,11 +654,11 @@ export async function splitMask(file, { width, height }) {
 }
 
 /** The on-screen UI pass: the speaker stays, the lower part of the picture blurs and darkens under the card. */
-export function uiOverlayFilter(inserts, { width, height }) {
+export function uiOverlayFilter(inserts, { width, height, video = '0:v', clip = 1, grad = 2, prefix = '', out = 'vout' }) {
   const n = inserts.length
   const h0 = Math.round(height * 0.6) & ~1
   const y0 = height - h0
-  const parts = [`[0:v]split=${n + 1}[base]${inserts.map((_, i) => `[b${i}]`).join('')}`, `[1:v]scale=${width}:${height},split=${n}${inserts.map((_, i) => `[u${i}]`).join('')}`, `[2:v]split=${n}${inserts.map((_, i) => `[gm${i}]`).join('')}`]
+  const parts = [`[${video}]split=${n + 1}[base]${inserts.map((_, i) => `[b${i}]`).join('')}`, `[${clip}:v]scale=${width}:${height},split=${n}${inserts.map((_, i) => `[u${i}]`).join('')}`, `[${grad}:v]split=${n}${inserts.map((_, i) => `[gm${i}]`).join('')}`]
   let last = 'base'
   inserts.forEach((x, i) => {
     const d = r2(x.end - x.start)
@@ -662,7 +673,7 @@ export function uiOverlayFilter(inserts, { width, height }) {
     parts.push(`[m${i}][uc${i}]overlay=0:0:enable='${en}':eof_action=pass[${next}]`)
     last = next
   })
-  return parts.join(';')
+  return relabel(parts.join(';'), prefix, out, [video])
 }
 
 export async function overlayUi({ video, clip, inserts, out, width, height }) {

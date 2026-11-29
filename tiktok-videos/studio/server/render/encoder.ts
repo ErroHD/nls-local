@@ -24,10 +24,10 @@ export function videoArgs(enc: Encoder, q: EncodeQuality): string[] {
     if (q === 'intermediate') return ['-c:v', 'h264_amf', '-quality', 'balanced', '-rc', 'cqp', '-qp_i', '16', '-qp_p', '16']
     return ['-c:v', 'h264_amf', '-quality', 'speed', '-rc', 'cqp', '-qp_i', '26', '-qp_p', '28']
   }
-  // On the render server the worker encodes this file five more times and delivers a two-pass at 20 MB:
-  // STUDIO_FAST_FINAL=1 writes it at veryfast and four CRF steps finer: about half the time, the same
-  // delivered quality (see midEncode in nls-studio/worker/lib/cpu.mjs for the measurement).
-  if (q === 'final' && process.env.STUDIO_FAST_FINAL === '1') return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16']
+  // The worker encodes this file again and delivers a two-pass at 20 MB: by default it is written at veryfast and
+  // four CRF steps finer: about half the time, the same delivered quality (see midEncode in
+  // nls-studio/worker/lib/cpu.mjs for the measurement). STUDIO_FAST_FINAL=0 = medium CRF 20 as before.
+  if (q === 'final' && process.env.STUDIO_FAST_FINAL !== '0') return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16']
   if (q === 'final') return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20']
   if (q === 'intermediate') return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16']
   return ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26']

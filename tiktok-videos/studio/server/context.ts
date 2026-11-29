@@ -49,6 +49,8 @@ export async function createContext(dirs: Dirs = makeDirs()) {
         vadPath: path.join(dirs.models, VAD_MODEL.file),
         duration,
         onProgress,
+        // long takes are transcribed in parts at their long pauses, side by side (analyze/transcribe.ts)
+        silences: (minSilence) => detectSilence(file, duration, { noiseDb: NOISE_DB, minSilence }),
       }),
     detectSilence: (file, duration, minSilence) => detectSilence(file, duration, { noiseDb: NOISE_DB, minSilence }),
     ensureModels: (onProgress) => ensureModels(dirs.models, onProgress),

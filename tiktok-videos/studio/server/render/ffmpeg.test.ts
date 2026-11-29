@@ -38,7 +38,14 @@ describe('encoder', () => {
     expect(frameSize('final', 'portrait')).toEqual({ w: 1080, h: 1920 })
     expect(frameSize('final', 'landscape')).toEqual({ w: 1920, h: 1080 })
     expect(frameSize('preview', 'landscape')).toEqual({ w: 960, h: 540 })
+    // the worker encodes the final again: veryfast four CRF steps finer by default, STUDIO_FAST_FINAL=0 = as before
+    const was = process.env.STUDIO_FAST_FINAL
+    delete process.env.STUDIO_FAST_FINAL
+    expect(videoArgs('x264', 'final')).toEqual(['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16'])
+    process.env.STUDIO_FAST_FINAL = '0'
     expect(videoArgs('x264', 'final')).toEqual(['-c:v', 'libx264', '-preset', 'medium', '-crf', '20'])
+    if (was === undefined) delete process.env.STUDIO_FAST_FINAL
+    else process.env.STUDIO_FAST_FINAL = was
     expect(videoArgs('amf', 'preview')[1]).toBe('h264_amf')
   })
 })

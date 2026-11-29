@@ -80,7 +80,8 @@ function seed(dirs, dst) {
   return n
 }
 seed([L.a.erikWords, path.join(ERIK_ROOT, 'data-nls', 'words'), path.join(ERIK_ROOT, 'data-nls', 'data-nls', 'words')], path.join(L.erikData, 'words'))
-seed([L.a.kiWords], path.join(L.workerCache, 'ki-words'))
+// the KI voices' transcripts ship with the program (worker/data/ki-words): the first KI-Story skips faster-whisper
+seed([L.a.kiWords, path.join(WORKER_DIR, 'data', 'ki-words')], path.join(L.workerCache, 'ki-words'))
 
 // ---------------------------------------------------------------- child processes (Studio, worker) ---
 

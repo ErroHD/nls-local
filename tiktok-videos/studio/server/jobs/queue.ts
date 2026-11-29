@@ -6,6 +6,8 @@ export interface JobControl {
   phase(p: Phase): void
   skip(p: Phase): void
   progress(fraction: number): void
+  /** A file of the job that is ready before the job ends (Just cut: its finished soundtrack, JobState.audio). */
+  audio?(file: string): void
   readonly signal: AbortSignal
 }
 
@@ -75,6 +77,10 @@ export function createQueue(onUpdate: (job: JobState) => void, now = () => Date.
       },
       skip(p) {
         job.phases[p] = 'skip'
+        emit(job, true)
+      },
+      audio(file) {
+        job.audio = file
         emit(job, true)
       },
       progress(f) {

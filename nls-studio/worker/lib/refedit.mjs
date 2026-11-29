@@ -611,9 +611,14 @@ export function refZoomExpr({ fps, landings = [], closeAt = null, base = 1.03, o
 }
 
 /** The zoom pass on the speaker footage (before captions and graphics are laid on). */
-export async function refZoom({ video, out, fps = 30, landings, closeAt, open = 'out', punches = [], frames = [], track = [] }) {
+/** The zoom pass as one filter (a pass of its own in refZoom, or the base of the one-pass finish, lib/onepass.mjs). */
+export function refZoomFilter({ fps = 30, landings = [], closeAt = null, open = 'out', punches = [], frames = [], track = [] }) {
   const c = refZoomExpr({ fps, landings, closeAt, open, punches, frames, track })
-  const vf = `perspective=${Object.entries(c).map(([k, v]) => `${k}='${v}'`).join(':')}:interpolation=cubic:eval=frame`
+  return `perspective=${Object.entries(c).map(([k, v]) => `${k}='${v}'`).join(':')}:interpolation=cubic:eval=frame`
+}
+
+export async function refZoom({ video, out, fps = 30, landings, closeAt, open = 'out', punches = [], frames = [], track = [] }) {
+  const vf = refZoomFilter({ fps, landings, closeAt, open, punches, frames, track })
   const vfFile = out.replace(/\.mp4$/, '-vf.txt')
   writeFileSync(vfFile, vf)
   await execFileP('ffmpeg', ['-v', 'error', '-y', '-i', video, '-/vf', vfFile, ...midEncode('fast', 14), '-pix_fmt', 'yuv420p', '-c:a', 'copy', out], { maxBuffer: 64 * 1024 * 1024 })

@@ -40,7 +40,7 @@ export function parseRate(r) {
 }
 
 /** ffmpeg arguments: one PNG-sequence input per segment, each shifted to its start time. */
-export function compositeArgs({ video, segments, fps, out, progress = null, sfx = [], sfxDir = '', master = false, baseFilter = null, finalFilter = null, extraInputs = [], encode = null }) {
+export function compositeArgs({ video, segments, fps, out, progress = null, sfx = [], sfxDir = '', master = false, baseFilter = null, finalFilter = null, extraInputs = [], encode = null, audioPad = 0 }) {
   const args = ['-v', 'error', '-y', '-i', video]
   const parts = []
   let last = '0:v'
@@ -90,7 +90,11 @@ export function compositeArgs({ video, segments, fps, out, progress = null, sfx 
     if (labels.length) parts.push(`[voice]${labels.join('')}amix=inputs=${labels.length + 1}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.89:level=false[mixed]`)
     else parts.push('[voice]anull[mixed]')
     const tp = 'aresample=192000,alimiter=limit=0.708:attack=0.5:release=50:level=false,aresample=48000' // 4x oversampled, -3 dB: hard clicks (shutter + slam) came out at +0.5 dBTP after AAC at -2 dB (2026-11-15)
-    parts.push(master ? `[mixed]loudnorm=I=-14:TP=-1.5:LRA=11,${tp}[aout]` : `[mixed]${tp}[aout]`) // 4x oversampled limiter: true peak stays under -1 dBTP after AAC
+    parts.push(master ? `[mixed]loudnorm=I=-14:TP=-1.5:LRA=11,${tp}${audioPad > 0 ? `,apad=pad_dur=${audioPad.toFixed(4)}` : ''}[aout]` : `[mixed]${tp}${audioPad > 0 ? `,apad=pad_dur=${audioPad.toFixed(4)}` : ''}[aout]`) // 4x oversampled limiter: true peak stays under -1 dBTP after AAC
+    audio = '[aout]'
+  } else if (audioPad > 0) {
+    // the finish adds black frames at the end: the sound is padded by as much (refPost did -af apad)
+    parts.push(`[0:a]apad=pad_dur=${audioPad.toFixed(4)}[aout]`)
     audio = '[aout]'
   }
   for (const x of extraInputs) args.push(...(Array.isArray(x) ? x : ['-i', x]))
@@ -176,7 +180,7 @@ export function pagesFor(env = process.env, cores = cpuBudget(env)) {
   return Number.isInteger(n) && n > 0 ? n : Math.max(1, Math.min(8, Math.floor(cores / 2)))
 }
 
-export async function renderMotion({ cards, video, out, tmpDir, log = () => {}, launch, profileRoot = '', sfx = [], sfxDir = '', master = false, baseFilter = null, finalFilter = null, extraInputs = [], encode = null }) {
+export async function renderMotion({ cards, video, out, tmpDir, log = () => {}, launch, profileRoot = '', sfx = [], sfxDir = '', master = false, baseFilter = null, finalFilter = null, extraInputs = [], encode = null, layers = null }) {
   const info = await probeVideo(video)
   const duration = info.duration || cards.duration || 0
   const planned = Array.isArray(cards.scenes)
@@ -281,7 +285,18 @@ export async function renderMotion({ cards, video, out, tmpDir, log = () => {}, 
   const tMix = performance.now()
   const progress = bar ? { color: 'white@0.85', width: info.width, height: Math.max(6, Math.round(8 * k)), duration } : null
   try {
-    await ffmpeg(compositeArgs({ video, segments, fps: info.fps, out, progress, sfx, sfxDir, master, baseFilter, finalFilter, extraInputs, encode }))
+    // the layers of the one-pass finish (lib/onepass.mjs) render while the captions were captured; they are awaited
+    // only now
+    const more = layers ? await layers() : {}
+    const args = compositeArgs({ video, segments, fps: info.fps, out, progress, sfx, sfxDir, master, baseFilter, finalFilter, extraInputs, encode, ...more })
+    // a long graph (the zoom track's expressions) goes into a file: Windows ends a command line at 32k characters
+    const fc = args.indexOf('-filter_complex')
+    if (fc >= 0 && args[fc + 1].length > 8000) {
+      const gf = path.join(dir, 'graph.txt')
+      await writeFile(gf, args[fc + 1])
+      args.splice(fc, 2, '-/filter_complex', gf)
+    }
+    await ffmpeg(args)
     log(`  ⏱ Zusammensetzen ${((performance.now() - tMix) / 1000).toFixed(1)} s`)
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined)

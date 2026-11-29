@@ -21,8 +21,9 @@ test('venvPython picks the interpreter of the platform', () => {
   expect(venvPython('C:/e', 'win32')).toBe(path.join('C:/e', '.venv', 'Scripts', 'python.exe'))
 })
 
-test('midEncode keeps preset and CRF unless fast intermediates are switched on', async () => {
+test('midEncode is veryfast four CRF steps finer unless fast intermediates are switched off', async () => {
   const { midEncode } = await import('./cpu.mjs')
-  expect(midEncode('medium', 16, {})).toEqual(['-c:v', 'libx264', '-preset', 'medium', '-crf', '16'])
+  expect(midEncode('medium', 16, { NLS_FAST_INTERMEDIATES: '0' })).toEqual(['-c:v', 'libx264', '-preset', 'medium', '-crf', '16'])
+  expect(midEncode('medium', 16, {})).toEqual(['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12'])
   expect(midEncode('medium', 16, { NLS_FAST_INTERMEDIATES: '1' })).toEqual(['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12'])
 })
