@@ -240,7 +240,7 @@ export function readPlan(file) {
  * (local/skills/plan-video.md tells Claude Code how to write it). Returns its scenes, or null after
  * NLS_PLAN_WAIT_MIN minutes (default 20): the worker then plans by its rules.
  */
-export async function waitForPlan({ dir, job, windows, sentences, db, report, log = () => {}, isStopping = () => false, waitMin = Number(process.env.NLS_PLAN_WAIT_MIN) || 20, pollMs = 2000, dur = null, progressAt = 68, variety = null }) {
+export async function waitForPlan({ dir, job, windows, sentences, db, report, log = () => {}, isStopping = () => false, waitMin = Number(process.env.NLS_PLAN_WAIT_MIN) || 20, pollMs = 500, dur = null, progressAt = 68, variety = null }) {
   const short = String(job.id).slice(0, 8)
   mkdirSync(dir, { recursive: true })
   const dumpFile = path.join(dir, `${short}.dump.json`)

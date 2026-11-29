@@ -16,7 +16,7 @@ import { pipeline } from 'node:stream/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from './lib/env.mjs'
-import { CAP_BYTES, fastFinal, FAST_FINAL_PRESET, finalEncodeArgs, HARD_LIMIT, MB, probeDuration, shrink, shrinkFast, sizeOf } from './lib/media.mjs'
+import { CAP_BYTES, fastFinal, fastFinalPreset, finalEncodeArgs, HARD_LIMIT, MB, probeDuration, shrink, shrinkFast, sizeOf } from './lib/media.mjs'
 import { driveTime, pickJustcut, pickStorytelling, usageCounts, UserError } from './lib/select.mjs'
 import { comboKey, comboRow, isComboClash, isMissingTable, legacyRows, othersOf, withUsed } from './lib/unique.mjs'
 import { createStudio, ensureStudio, studioBuilt } from './lib/studio.mjs'
@@ -33,6 +33,10 @@ import { stillOf } from '../shared/stills.js'
 import { berlinDay, isDue } from './lib/timer.mjs'
 import { brollEdits, rng, seedOf, storyEdits } from './lib/broll.mjs'
 import { applyCapLook, capSystem, enhanceCaptions, flyInSfx, pickCapLook, pickCapSystem, pickFontSet, pickStoryLook } from './lib/caption-fx.mjs'
+import { capLookOf, pickCapVariant } from './lib/capvariants.mjs'
+import { pickVariant as pickTextVariant, setDnaWeight, variantWeight } from '../shared/textvariants.js'
+// the install's style DNA (variety branch) weights the text-style variants when it is there
+import('./lib/styledna.mjs').then((m) => m.dnaWeight && setDnaWeight((axis, name) => m.dnaWeight(axis, name))).catch(() => undefined)
 import { planKfx } from './lib/kfx.mjs'
 import { heardWords, leadSilence, retime, shiftCards, soundOnset } from './lib/heard.mjs'
 import { overlayStock, planPunches, planWordStock } from './lib/wordstock.mjs'
@@ -47,6 +51,8 @@ import { parseAmount } from './lib/scenes.mjs'
 import { footagePalette } from './lib/palette.mjs'
 import { pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
 import { mixScenes } from './lib/scenemix.mjs'
+import { buildSequences } from './lib/mgseq.mjs'
+import { familyKey, familyVars, loadLibrary, mixLibrary, pickFamily, readHistory as readLibHistory, summary as libSummary, writeHistory as writeLibHistory } from './lib/mglib.mjs'
 import { applyDesigns, available as designsOf, designKey, designName, KIND_NAMES as DESIGN_KINDS, kindOf as designKindOf, parseDesign, pickDesigns, rankDesigns } from './lib/mgdesign.mjs'
 import { loadStyleDna, mixSeed } from './lib/styledna.mjs'
 import { describeStructure, ensureFirstGraphic, graphicByStart, JC_FIRST_BY, pickStructure, shapeWindows, structureKey } from './lib/structure.mjs'
@@ -78,7 +84,9 @@ import { categoriesOf, loadCatalog } from './lib/catalog.mjs'
 import { createPexels } from './lib/pexels.mjs'
 import { topicOf } from './lib/topics.mjs'
 import { pickPhotos, pickSlideText, renderSlides, zipSlides } from './lib/slideshow.mjs'
-import { pickSlideStyle, SLIDE_STYLES } from '../shared/slideStyles.js'
+import { SLIDE_STYLES } from '../shared/slideStyles.js'
+import { A_AXES, A_BACKGROUND, slideVariantById, slideVariants, TOP_TREATS } from '../shared/slideVariants.js'
+import { loadEigene } from './lib/eigene.mjs'
 import { makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
 import { enough, gridFor, loadSounds, makeJob, offFace, pickClips, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
 import { comboIds, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
@@ -378,6 +386,13 @@ async function waitStudioJob(jobId, map, timeoutMs, report, onAudio = null) {
   const until = Date.now() + timeoutMs
   let missing = 0
   let offline = 0
+  // stage timings: how long each Studio phase (laden, transkribieren, schneiden, rendern ...) takes, logged when it ends
+  let phase = null
+  let phaseSince = performance.now()
+  const endPhase = () => {
+    if (phase) log(`  ⏱ Studio ${phase} ${((performance.now() - phaseSince) / 1000).toFixed(1)} s`)
+    phaseSince = performance.now()
+  }
   while (Date.now() < until) {
     if (stopping) throw new UserError('Worker gestoppt')
     let list
@@ -398,8 +413,15 @@ async function waitStudioJob(jobId, map, timeoutMs, report, onAudio = null) {
         onAudio(j.audio)
         onAudio = null
       }
+      if (j.phase !== phase && j.status !== 'queued') {
+        endPhase()
+        phase = j.status === 'done' ? null : j.phase
+      }
       if (j.status === 'error') throw new UserError(j.message || 'Studio-Auftrag fehlgeschlagen')
-      if (j.status === 'done') return j
+      if (j.status === 'done') {
+        endPhase()
+        return j
+      }
       const [from, to, msg] = map[j.phase] ?? [null, null, null]
       if (from !== null && j.status === 'running') report.set(from + ((to - from) * (j.percent ?? 0)) / 100, msg)
     }
@@ -480,6 +502,8 @@ async function remember(owner, plan) {
     push('fonts', plan.look.fonts)
   }
   if (plan.captionStyle) push('captions', plan.captionStyle)
+  // generated caption variants: kept long, a variant comes back only when most of the pool has been used
+  if (plan.capVariant) h.capVariants = [...(h.capVariants ?? []), plan.capVariant].slice(-2400)
   if (plan.erikStyle) push('styles', plan.erikStyle)
   if (plan.hook) push('hooks', plan.hook)
   if (plan.fontSet) push('fontSets', plan.fontSet)
@@ -507,6 +531,10 @@ async function remember(owner, plan) {
   if (plan.storyDesign) push('storyDesigns', plan.storyDesign)
   if (plan.storyTheme) push('storyThemes', plan.storyTheme)
   if (plan.jcCaps) push('jcCaps', plan.jcCaps)
+  // the library ids and the look family this customer was shown (NLS_HOME/mglib-history.json, lib/mglib.mjs)
+  if (plan.mgLib?.length || plan.mgFamily) {
+    try { writeLibHistory(owner, { ids: plan.mgLib ?? [], family: plan.mgFamily, seqs: plan.mgSeqs ?? [] }) } catch (e) { log(`  Bibliothek-Verlauf nicht gespeichert: ${e.message}`) }
+  }
   // how many videos this customer has, and the designs the last ones showed (variation status for the customer's Claude)
   h.videos = (Number(h.videos) || 0) + 1
   if (plan.mgShownComps?.length) h.shownComps = [...(h.shownComps ?? []), plan.mgShownComps].slice(-5)
@@ -707,14 +735,23 @@ async function addMotion(file, projectId, temps, tag, report, job) {
       // storytelling: a different caption look per video (landscape keeps its place beside the speaker)
       // portrait Just cut (user 2026-11-12): the approved K1 caption variants of storytelling, on the chest
       // under his face (the K band sits across the eyes of a talking head); y is a share of that band
-      const capLook = story ? pickCapLook(seed, hist.capLooks ?? []) : { ...pickStoryLook(seed, hist.capLooks ?? []), motion: 'cut', anim: 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085 } : { size: 0.03, keySize: 0.07, y: 1.1 }) }
+      // captions2: one generated caption variant per video (lib/capvariants.mjs, family C) instead of the hand-made
+      // looks; Just cut keeps its K1 stack beside the head and its sizes. CAP_VARIANTS=off: the hand-made looks.
+      const cv = process.env.CAP_VARIANTS === 'off' ? null : pickCapVariant(seed, hist.capVariants ?? [], { story: !story })
+      const cvLook = cv ? capLookOf(cv) : null
+      const capLook = cvLook
+        ? story
+          ? cvLook.look
+          : { ...cvLook.look, motion: 'cut', anim: cvLook.look.anim ?? 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085, y: undefined } : { size: 0.03, keySize: 0.07, y: 1.1 }) }
+        : story ? pickCapLook(seed, hist.capLooks ?? []) : { ...pickStoryLook(seed, hist.capLooks ?? []), motion: 'cut', anim: 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085 } : { size: 0.03, keySize: 0.07, y: 1.1 }) }
       if (capLook) plan.capLook = capLook.name
+      if (cv) plan.capVariant = cv.id
       const caps = story || capLook
         ? applyCapLook((dir ? applyCaptionPlan(captions, dir.d, capWords) : captions).map((c) => ({ ...c, fontSet, strobe: undefined, blockOut: undefined, karaoke: undefined, accent: undefined })), landscape && story ? { ...capLook, y: undefined } : capLook).map((c) => (c.y === undefined ? (({ y, ...r }) => r)(c) : c))
         : dir ? applyCaptionPlan(captions, dir.d, capWords) : enhanceCaptions(captions, { fontSet })
       plan.fontSet = fontSet
       // Just cut: the caption systems of storytelling (stack / box / serif / punch), another than the last two videos
-      let capsSet = caps
+      let capsSet = story && cvLook && cvLook.system !== 'stack' ? capSystem(caps, cvLook.system) : caps
       let jcFaces = []
       if (!story) {
         // the storytelling stack beside the head (user 2026-11-15: "wie bei Storytelling ... neben dem Kopf ... mit
@@ -788,6 +825,17 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             plan.mgVars = themeVars(theme)
             log(`  Grafik-Theme: ${plan.mgTheme}`)
           }
+          // the motion-graphics library (owner 2026-11-29, lib/mglib.mjs): per video one look family; the owner's reference
+          // families (clean UI, cinematic gradient) bring their own theme, which then dresses every graphic of the video
+          const libOn = LOOK === 'line' && process.env.MG_LIB !== 'off' && cards.height > cards.width && loadLibrary().length > 0
+          const libHist = libOn ? readLibHistory(job.owner_email) : null
+          const mgFamily = libOn ? pickFamily(seed, libHist.families, { only: process.env.MG_LIB_FAMILY || null }) : null
+          if (mgFamily) {
+            const fv = familyVars(mgFamily)
+            if (fv) { plan.mgTheme = fv.key; plan.mgVars = fv.vars }
+            plan.mgFamily = familyKey(mgFamily)
+            log(`  Grafik-Familie: ${plan.mgFamily}${fv ? ` (Theme ${fv.key})` : ''} · Bibliothek ${libSummary().total} Grafiken`)
+          }
           const palette = LOOK === 'line' ? (plan.mgVars ? { ...plan.mgVars, hues: [] } : await footagePalette(file, cards.duration).catch(() => null)) : null
           if (palette) {
             // Claude plans which line scene shows each moment and writes the labels; the rule mapping is the fallback
@@ -804,6 +852,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
               designs: Object.fromEntries(DESIGN_KINDS.map((k) => [k, ranked?.[k] ?? designsOf(k)])),
               zuletzt_gezeigt: Object.fromEntries(DESIGN_KINDS.map((k) => [k, [...new Set(recentDesigns.slice(-3).map((d) => d[k]))]])),
               theme: plan.mgTheme ?? null,
+              bibliothek: plan.mgFamily ? `Familie ${plan.mgFamily}: ein Teil der Grafiken kommt aus der Motion-Graphics-Bibliothek (mograph/library), passend zum Satz` : null,
             }
             // a hand-written plan (LINE_PLAN_FILE) or a dump of the windows for one (LINE_DUMP)
             if (process.env.LINE_DUMP) {
@@ -835,6 +884,14 @@ async function addMotion(file, projectId, temps, tag, report, job) {
               plan.mgDesign = designKey(designs)
               log(`  Grafik-Designs: ${Object.entries(designs).map(([k, d]) => `${k}=${designName(d)}`).join(', ')} | im Video: ${ins.map((x) => designName(x.comp)).join(', ')}`)
             }
+            // the library: a share of the graphics become library graphics of the video's family (topic, DNA, the customer's
+            // history: no id again before 80 % of the matching pool was shown; no archetype twice in a row, >= 3 motions)
+            if (mgFamily) {
+              const res = mixLibrary(ins, { seed, used: libHist.used, family: mgFamily, palette: plan.mgVars ?? palette, words: refSents.flatMap((x) => x.words) })
+              ins = res.inserts
+              plan.mgLib = res.picked
+              log(`  Bibliothek: ${res.picked.length} von ${ins.length} Grafiken (${res.log.join(', ') || '-'}) · ${res.motions?.length ?? 0} Bewegungen`)
+            }
             // the hard rule: a designed graphic has started by 3 s (owner 2026-11-29); the planner's or the rules' first
             // window may have been left out, then the clause said there becomes a statement graphic in the theme
             if (LOOK === 'line' && process.env.NLS_FIRST_GRAPHIC !== 'off' && !graphicByStart(ins, JC_FIRST_BY)) {
@@ -849,6 +906,14 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             if (LOOK === 'line' && process.env.MG_SFX !== 'off') {
               plan.mgSfx = graphicSfx(ins, { dir: SFX_DIR, seed, exists: existsSync })
               log(`  Grafik-Sounds: ${plan.mgSfx.length} von ${ins.length} Grafiken (${plan.mgSfx.map((f) => `${f.family}@${f.t}`).join(', ')})`)
+            }
+            // the sequence camera (owner 2026-11-29: "Kamerafahrten wie in den 4 Videos"): consecutive library graphics
+            // become one sequence on a shared 3D canvas with a camera path the customer's recent sequences did not have
+            if (mgFamily && process.env.MG_SEQ !== 'off') {
+              const sq = buildSequences(ins, { seed, recent: libHist.seqs ?? [] })
+              ins = sq.inserts
+              plan.mgSeqs = sq.paths
+              if (sq.paths.length) log(`  Kamerafahrten: ${sq.paths.length} Sequenzen (${sq.paths.join(' · ')})`)
             }
             plan.mgShownComps = ins.map((x) => x.comp)
             plan.scenes = plan.scenes.filter((x) => x.type !== 'hfInsert')
@@ -1326,7 +1391,10 @@ async function processJob(job) {
     log(`  ${sources.length} Quelle(n) gewählt`)
 
     report.set(3, 'Material wird geladen', true)
+    const tStage = performance.now()
+    const stage = (what) => log(`  ⏱ ${what} ${((performance.now() - tStage) / 1000).toFixed(0)} s seit Materialstart`)
     await downloadAll(sources, report)
+    stage('Material geladen')
 
     // No background music (owner, 2026-11-06): voice, sound effects and motion graphics only.
     // Just cut: none of the Studio's own sounds in the base video (measured 2026-11-12: a cinematic impact at
@@ -1344,8 +1412,10 @@ async function processJob(job) {
     const analyze = await studio.analyze(project.id)
     await waitStudioJob(analyze.id, jcJob ? JC_ANALYZE_MAP : ANALYZE_MAP, ANALYZE_TIMEOUT_MS, report)
     // landscape: the stock goes in later, on the spoken word (lib/wordstock.mjs), not per sentence
+    stage('Analyse')
     if (job.format === 'justcut' && job.orientation !== 'landscape') await placeBroll(job, project.id, counts, sources, report)
     if (job.format === 'storytelling') await placeStory(job, project.id, counts, sources, report)
+    stage('B-Roll gesetzt')
     report.set(jcJob ? JC_STEP.render : 40, 'Rendern', true)
     const render = await studio.render(project.id)
     // Just cut: the Studio writes the soundtrack before the picture; its words are heard while the picture renders
@@ -1357,6 +1427,7 @@ async function processJob(job) {
     }
     const rendered = await waitStudioJob(render.id, jcJob ? JC_RENDER_MAP : RENDER_MAP, RENDER_TIMEOUT_MS, report, jcJob ? onAudio : null)
 
+    stage('Studio-Render')
     report.set(jcJob ? JC_STEP.check : 90, 'Video wird geprüft', true)
     file = await locateOutput(rendered, project.id, temps, short)
     file = await addMotion(file, project.id, temps, short, report, job)
@@ -1382,7 +1453,7 @@ async function processJob(job) {
         temps.push(small)
         small = null
       }
-      const how = small ? `ein Durchgang (${FAST_FINAL_PRESET})` : 'zwei Durchgänge'
+      const how = small ? `ein Durchgang (${fastFinalPreset()})` : 'zwei Durchgänge'
       file = small ?? (await shrink(file, duration, TMP, short))
       log(`  ⏱ Komprimieren ${((performance.now() - tShrink) / 1000).toFixed(1)} s, ${how}`)
       temps.push(file)
@@ -1725,13 +1796,18 @@ async function processSlideshow(job, counts, report, temps, short) {
   report.set(60, 'Slides werden gestaltet', true)
   // the text style (shared/slideStyles.js): never one of this customer's last two slideshows, else by the job's seed
   const hist = await loadHistory()
-  const style = process.env.SLIDE_STYLE && SLIDE_STYLES[process.env.SLIDE_STYLE] ? process.env.SLIDE_STYLE : pickSlideStyle(hist[job.owner_email]?.slideStyles ?? [], seed)
+  // captions2: the five hand-made styles plus the generated pool (shared/slideVariants.js, family A); a style comes
+  // back only when most of the pool has been used; SLIDE_STYLE forces one (an id like A0123 or a hand-made name)
+  const eigenA = loadEigene('A', A_AXES, { log })
+  // the hand-made white-box style is out (owner 2026-11-29: never a background behind text)
+  const slidePool = [...Object.keys(SLIDE_STYLES).filter((id) => SLIDE_STYLES[id].treat !== 'box').map((id) => ({ id })), ...slideVariants(), ...eigenA.filter((v) => !A_BACKGROUND.has(v.treat))]
+  const style = process.env.SLIDE_STYLE && (SLIDE_STYLES[process.env.SLIDE_STYLE] || slideVariantById(process.env.SLIDE_STYLE)) ? process.env.SLIDE_STYLE : pickTextVariant(slidePool, hist[job.owner_email]?.slideStyles ?? [], seed, (v) => variantWeight('A')(v) * (TOP_TREATS.has(v.treat) ? 6 : SLIDE_STYLES[v.id] ? 0.2 : 1)).id
   const info = []
-  const pngs = await renderSlides(text.slides, photos, { faces, size: text.size, style, info })
+  const pngs = await renderSlides(text.slides, photos, { faces, size: text.size, style: eigenA.find((v) => v.id === style) ?? style, info })
   const fell = info.filter((x) => x.treatment?.fellBack).length
-  log(`  Schrift ${SLIDE_STYLES[style].label}${fell ? ` (${fell} Slide(s) mit Kontur statt Schatten: Foto zu hell)` : ''}`)
+  log(`  Schrift ${SLIDE_STYLES[style]?.label ?? `Variante ${style}`}${fell ? ` (${fell} Slide(s) mit Kontur statt Schatten: Foto zu hell)` : ''}`)
   const fresh = await loadHistory()
-  fresh[job.owner_email] = { ...(fresh[job.owner_email] ?? {}), slideStyles: [...(fresh[job.owner_email]?.slideStyles ?? []), style].slice(-6) }
+  fresh[job.owner_email] = { ...(fresh[job.owner_email] ?? {}), slideStyles: [...(fresh[job.owner_email]?.slideStyles ?? []), style].slice(-2400) }
   mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
   await writeFile(HISTORY_FILE, JSON.stringify(fresh))
   const zipFile = path.join(TMP, `${short}-slides.zip`)
@@ -1829,7 +1905,7 @@ async function renderStoryErik(job, counts, report, short) {
   // with 16+ clips from a big pool, but then the video is not delivered rather than handed out twice
   const cutIds = [...new Set((project?.edl ?? []).map((r) => (Array.isArray(r) ? r[1] : null)).filter((x) => x != null).map((x) => `erik:${x}`))]
   if (!(await claimCombo(job, counts, [voiceoverId, ...cutIds]))) throw new UserError('Dieses Video hätte jemand anderes schon: bitte nochmal starten')
-  await remember(owner, { erikStyle: project.style, fontSet: cinema?.fontSet, capLook: cinema?.capLook, capAnim: cinema?.capAnim, erikDesign: cinema?.erikDesign, cutFxName: cinema?.cutFxName, moneyLook: cinema?.moneyLook, openFlash: cinema?.openFlash, hookFams: cinema?.hookFams, verdict: cinema?.verdict, cta: cinema?.cta, opener: cinema?.opener, openKind: cinema?.openKind, profile: cinema?.profile, soundKit: cinema?.soundKit, mgPack: cinema?.mgPack, capSystem: cinema?.capSystem, stackLook: cinema?.stackLook, structure: cinema?.structure, storyDesign: cinema?.storyDesign, storyTheme: cinema?.storyTheme, mgShownComps: cinema?.hf?.map((x) => x.comp) }).catch(() => undefined)
+  await remember(owner, { erikStyle: project.style, fontSet: cinema?.fontSet, capLook: cinema?.capLook, capAnim: cinema?.capAnim, erikDesign: cinema?.erikDesign, cutFxName: cinema?.cutFxName, moneyLook: cinema?.moneyLook, openFlash: cinema?.openFlash, hookFams: cinema?.hookFams, verdict: cinema?.verdict, cta: cinema?.cta, opener: cinema?.opener, openKind: cinema?.openKind, profile: cinema?.profile, soundKit: cinema?.soundKit, mgPack: cinema?.mgPack, capSystem: cinema?.capSystem, stackLook: cinema?.stackLook, structure: cinema?.structure, storyDesign: cinema?.storyDesign, storyTheme: cinema?.storyTheme, mgShownComps: cinema?.hf?.map((x) => x.comp), capVariant: cinema?.capVariant }).catch(() => undefined)
   if (cinema?.profile) log(`  Profil: ${cinema.profile} · Untertitel ${cinema.capSystem}:${cinema.capLook} / ${cinema.capAnim} · Sound ${cinema.soundKit} · Pack ${cinema.mgPack} · Grafik ${cinema.erikDesign} · Effekt ${cinema.cutFxName}`)
   // our designed graphics over his render (lib/storymg.mjs), with their matched sounds; a failed pass is reported, the
   // video keeps his own inserts for the other moments

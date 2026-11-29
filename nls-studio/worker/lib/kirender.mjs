@@ -8,7 +8,23 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { bandStats, buildKitAss, clipStats, cutColours } from './kicaps.mjs'
+import { bandStats, buildKitAss, capFontKey, CAP_FONTS, clipStats, cutColours } from './kicaps.mjs'
+import { createRequire } from 'node:module'
+import { fontFile, TEXT_FONTS } from '../../shared/textvariants.js'
+import { ensureTtf } from './woff.mjs'
+import { EDEL_FONTS, edelFontFile } from './kiedel.mjs'
+
+const requireMod = createRequire(import.meta.url)
+/** A variant's face as TTF in the render's fonts folder (libass opens no WOFF): made from the bundled @fontsource .woff. */
+export function ensureEdelFonts(dir) {
+  for (const id of Object.keys(EDEL_FONTS)) ensureTtf(requireMod.resolve(edelFontFile(id)), path.join(dir, `te-${id}.ttf`))
+  ensureVariantFont('pop9', dir) // the title card face
+}
+export function ensureVariantFont(font, dir) {
+  const key = capFontKey(font)
+  if (!TEXT_FONTS[font] || !key.startsWith('tv-')) return null
+  return ensureTtf(requireMod.resolve(fontFile(font, 'latin', 'woff')), path.join(dir, CAP_FONTS[key].file))
+}
 import { buildAss, CAP_MAX_W, CAP_X, cropFrac, envelopeHoles, faceStandIns, facesInside, finalArgs, voiceArgs, FPS, H_FULL, otherIns, segmentArgs, sourceNeed, spliceWords, SQ, W, wantsFace, wordGaps, yearSpans } from './kistory.mjs'
 
 const execFileP = promisify(execFile)
@@ -253,7 +269,9 @@ export async function renderKi({ plan, words, dur, voice, variant, fontsDir, wor
     const cols = []
     segs.forEach((s, i) => cols.push({ t0: s.t0, ...cutColours(stats[i], variant.palette, cols[i - 1] ?? null) }))
     const colours = (t) => [...cols].reverse().find((c) => c.t0 <= t + 0.08) ?? cols[0]
-    ass = buildKitAss({ words, dur, look: { kit: variant.capKit, palette: variant.palette, font: String(variant.capStyle).replace('special-', '') }, layout: variant.layout, years: yearSpans(plan), colours, cutStarts: plan.map((s) => s.t0), fontsDir: path.join(workDir, 'fonts') })
+    if (variant.capLook?.font) ensureVariantFont(variant.capLook.font, path.join(workDir, 'fonts'))
+    if (variant.capLook?.kit === 'edel') ensureEdelFonts(path.join(workDir, 'fonts'))
+    ass = buildKitAss({ words, dur, look: variant.capLook ?? { kit: variant.capKit, palette: variant.palette, font: String(variant.capStyle).replace('special-', '') }, layout: variant.layout, years: yearSpans(plan), colours, cutStarts: plan.map((s) => s.t0), fontsDir: path.join(workDir, 'fonts') })
     const plated = cols.filter((c) => c.back.plate).length
     const thick = cols.filter((c) => c.back.bord > 1 && !c.back.plate).length
     log(`  Untertitel-Kit ${variant.capKit}, Palette ${variant.palette}: ${cols.map((c) => c.hi).join(' ')}; Absicherung: ${plated}/${cols.length} Schnitte mit Platte, ${thick} mit dicker Kontur`)

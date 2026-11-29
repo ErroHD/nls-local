@@ -18,7 +18,10 @@
 // The first key word lands in the first second. Every highlight reaches 4.5:1 against the black outline and against
 // the dark text on a box. Text is laid out with the real font metrics (libass sizes a font by winAscent + winDescent,
 // checked against a render 2026-11-29), and every word stays inside the caption zone (x 180-900, kistory SAFE).
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { distinctPool, TEXT_FONTS } from '../../shared/textvariants.js'
+import { POOL } from '../../shared/textvariants-pool.js'
+import { EDEL_FONTS, edelEvents, edelVariantsAll } from './kiedel.mjs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { ABBR, assTime, CAP_MAX_W, CAP_X, CAP_Y, CAP_Y_SPECIAL, DISPLAY, isKeyword, SAFE, YEAR_STYLE } from './kistory.mjs'
@@ -182,11 +185,11 @@ export function backstopFor(band) {
   const p50 = Math.max(0, Math.min(p90, band?.p50 ?? 0))
   const plain = (1 + 0.05) / (p90 + 0.05)
   if (plain >= MIN_CONTRAST) return { bord: 1, shadow: 1, plate: 0, contrast: plain }
-  if ((1 + 0.05) / (p50 + 0.05) >= PLATE_BELOW) return { bord: 1.7, shadow: 1.6, plate: 0, contrast: Math.max(plain, (p90 + 0.05) / 0.05) }
-  // white on the plate over the brightest part: (1.05) / ((1 - a) * p90 + 0.05) >= 4.5 (a little margin)
-  const need = 1 - (1.05 / (MIN_CONTRAST + 0.15) - 0.05) / p90
-  const plate = Math.min(0.85, Math.max(0.35, need))
-  return { bord: 1.7, shadow: 1.6, plate, contrast: 1.05 / ((1 - plate) * p90 + 0.05) }
+  // owner 2026-11-29: "niemals Hintergrund auf Schrift" - no plate ever; a really bright cut gets an even stronger
+  // outline and shadow. The black outline reaches >= 4.5:1 against any light this bright (p90 >= 0.18).
+  const outlineC = (p90 + 0.05) / 0.05
+  if ((1 + 0.05) / (p50 + 0.05) >= PLATE_BELOW) return { bord: 1.7, shadow: 1.6, plate: 0, contrast: Math.max(plain, outlineC) }
+  return { bord: 2.2, shadow: 2, plate: 0, contrast: Math.max(plain, outlineC) }
 }
 
 export function cutColours(stats, palette, prev = null) {
@@ -206,7 +209,11 @@ export function cutColours(stats, palette, prev = null) {
 
 /** Phrase kits (standard captions) and the special one. */
 export const CAP_KITS = ['karaoke', 'pop', 'swap', 'boxword']
-export const ALL_KITS = [...CAP_KITS, 'single']
+/** Kits of the generated variants on top (captions2): bounce (drops in), rise (slides up), type (plain word by word),
+ *  static (the whole phrase at once, only the accents coloured). */
+export const MORE_KITS = ['bounce', 'rise', 'type', 'static']
+/** edel: the owner's favourite look (lib/kiedel.mjs), weighted high in picking */
+export const ALL_KITS = [...CAP_KITS, 'single', ...MORE_KITS, 'edel']
 
 /**
  * Kit and palette of the next video from the owner's history ({kits, palettes}, oldest first). special (the existing
@@ -224,6 +231,52 @@ export function pickCapLook(hist = {}, rand = Math.random, special = false) {
   return { kit, palette }
 }
 
+// ---------- generated variants (captions2) ---------------------------------------------------------------------------
+
+/**
+ * Family B: KI-Story caption variants (shared/textvariants.js). Axes: the face (14 OFL faces), case, the kit
+ * (animation: karaoke, pop, swap, boxword, single, bounce, rise, type, static), grouping (1 word / 2-3 / phrase),
+ * position band, emphasis rule (key words / dense / numbers only), treatment (outline / heavy outline / soft
+ * shadow box); the palette is the colour axis and stays the per-video palette rotation. The contrast backstop,
+ * the minimum sizes (KIT_EM, x 1.25 since the review) and the caption zone hold for every variant.
+ */
+export const KI_AXES = {
+  font: Object.keys(TEXT_FONTS),
+  case: ['asis', 'upper'],
+  kit: [...CAP_KITS, 'single', ...MORE_KITS],
+  group: ['word', 'short', 'phrase'],
+  band: ['high', 'mid', 'low'],
+  emph: ['key', 'dense', 'numbers'],
+  // + the owner's references of 2026-11-29: minimal (no outline on dark cuts, soft shadow, words blur in, one red
+  // accent), blackbox (accents on a black box), band (a dark strip behind every phrase), hook (bigger first phrase,
+  // accents on a black box)
+  treat: ['outline', 'heavy', 'shadowbox', 'minimal', 'blackbox', 'band', 'hook'],
+  track: [0, 3, 7], // letter spacing in px (ASS \fsp)
+}
+const kiValid = (v) => {
+  if (TEXT_FONTS[v.font].caps && v.case === 'asis') return false
+  if (v.kit === 'single' && v.group !== 'word') return false // the single kit IS one word at a time
+  if (v.kit !== 'single' && v.group === 'word' && !['pop', 'bounce', 'type'].includes(v.kit)) return false // a phrase kit needs a phrase
+  if (v.kit === 'boxword' && v.group === 'word') return false
+  return true
+}
+/** Every structurally distinct KI variant, before the perceptual check. */
+export const kiVariantsAll = () => [...distinctPool(KI_AXES, { seed: 0xb0b, cap: 2400, valid: kiValid, prefix: 'B' }), ...edelVariantsAll()]
+/** Picking weight of the edel look against one generated variant (owner 2026-11-29: "THE look they like"). */
+export const EDEL_WEIGHT = 5
+let kiPoolCache = null
+export function kiVariants() {
+  if (kiPoolCache) return kiPoolCache
+  const all = kiVariantsAll()
+  const ok = POOL.B ? new Set(POOL.B) : null
+  kiPoolCache = (ok ? all.filter((v) => ok.has(v.id)) : all).filter((v) => !hasBackgroundKI(v))
+  return kiPoolCache
+}
+export const kiVariantById = (id) => kiVariants().find((v) => v.id === id) ?? null
+/** Treatments and kits that put a background behind text: never in the pool (owner 2026-11-29). */
+export const KI_BACKGROUND = { treat: new Set(['shadowbox', 'band', 'blackbox']), kit: new Set(['boxword']) }
+export const hasBackgroundKI = (v) => KI_BACKGROUND.treat.has(v.treat) || KI_BACKGROUND.kit.has(v.kit) || v.title === 'hook' // the bokeh title card is a background too
+
 // ---------- fonts ----------------------------------------------------------------------------------------------------
 
 /** The three caption fonts (ki-story/material/fonts): file, ASS name, bold flag, base size, capitals, letter spacing. */
@@ -237,11 +290,13 @@ export const CAP_FONTS = {
  * old 26 px; raised 1.25x on review, they read small on a phone), and per font a factor so the condensed faces read
  * as big as Poppins.
  */
-export const KIT_EM = { karaoke: 52, pop: 62, swap: 58, boxword: 58, single: 75 } // x 1.25 after review 2026-11-29: phone size
+export const KIT_EM = { karaoke: 52, pop: 62, swap: 58, boxword: 58, single: 75, bounce: 60, rise: 58, type: 54, static: 56, edel: 73 } // edel 1.4x after the lead's review: it read tiny on a phone // x 1.25 after review 2026-11-29: phone size
 export const FONT_EM = { poppins: 1, barlow: 1.18, anton: 1.04 }
 /** Largest scale a word reaches while animating (layout keeps that inside the zone). */
-export const KIT_POP = { karaoke: 1, pop: 1.14, swap: 1.08, boxword: 1, single: 1.25 }
-export const KIT_WORDS = { karaoke: 5, pop: 4, swap: 4, boxword: 3, single: 1 }
+export const KIT_POP = { karaoke: 1, pop: 1.14, swap: 1.08, boxword: 1, single: 1.25, bounce: 1, rise: 1, type: 1, static: 1 }
+export const KIT_WORDS = { karaoke: 5, pop: 4, swap: 4, boxword: 3, single: 1, bounce: 3, rise: 4, type: 5, static: 4 }
+/** Words per phrase of a variant's grouping axis (overrides the kit's own). */
+export const GROUP_WORDS = { word: 1, short: 3, phrase: 5 }
 /** Lines a phrase may take before its type shrinks (the bigger type wraps more, the size stays). */
 export const MAX_LINES = 3
 /** Box around a word: padding as a share of the ASS font size. */
@@ -271,6 +326,35 @@ const measurers = new Map()
  * a font so that winAscent + winDescent equal the ASS size (render check 2026-11-29: canvas prediction within 1 %).
  * Also the vertical metrics for the boxes.
  */
+/** Full name (name id 4) of a TTF: what libass matches a Fontname against. */
+export function ttfFullName(file) {
+  const b = readFileSync(file)
+  const n = b.readUInt16BE(4)
+  let name = 0
+  for (let i = 0; i < n; i++) if (b.toString('latin1', 12 + i * 16, 16 + i * 16) === 'name') name = b.readUInt32BE(20 + i * 16)
+  const count = b.readUInt16BE(name + 2)
+  const strings = name + b.readUInt16BE(name + 4)
+  let best = null
+  for (let i = 0; i < count; i++) {
+    const r = name + 6 + i * 12
+    const [pid, , , nid, len, off] = [0, 2, 4, 6, 8, 10].map((o) => b.readUInt16BE(r + o))
+    if (nid !== 4) continue
+    const raw = b.subarray(strings + off, strings + off + len)
+    const txt = pid === 3 || pid === 0 ? Buffer.from(raw).swap16().toString('utf16le') : raw.toString('latin1')
+    if (!best || pid === 3) best = txt
+  }
+  return best
+}
+
+/** The TEXT_FONTS faces as caption fonts: tv-<id>.ttf in the fonts folder (kirender ensureVariantFonts writes them). */
+for (const [id, t] of Object.entries(TEXT_FONTS)) CAP_FONTS[`tv-${id}`] = { file: `tv-${id}.ttf`, name: null, bold: 0, size: 46, upper: !!t.caps, spacing: 0, kind: t.kind }
+for (const id of Object.keys(EDEL_FONTS)) CAP_FONTS[`te-${id}`] = { file: `te-${id}.ttf`, name: null, bold: 0, size: 46, upper: false, spacing: 0, kind: 'sans' }
+/** The caption-font key of a variant's face (Anton is the same file as the base Anton). */
+export const capFontKey = (font) => (font === 'anton' || CAP_FONTS[font]?.file?.startsWith('Anton') ? 'anton' : TEXT_FONTS[font] ? `tv-${font}` : font)
+{
+  for (const [id, t] of Object.entries(TEXT_FONTS)) FONT_EM[`tv-${id}`] = { sans: 1, geo: 0.96, condensed: 1.2, heavy: 0.92, serif: 1.04 }[t.kind] ?? 1
+}
+
 export function fontMeasurer(fontsDir) {
   if (measurers.has(fontsDir)) return measurers.get(fontsDir)
   const { createCanvas, GlobalFonts } = require('@napi-rs/canvas')
@@ -278,12 +362,15 @@ export function fontMeasurer(fontsDir) {
   const info = {}
   for (const [key, f] of Object.entries(CAP_FONTS)) {
     const file = path.join(fontsDir, f.file)
+    if (!existsSync(file)) continue // a variant face that this render does not use
+    if (!f.name) f.name = ttfFullName(file)
     const m = ttfMetrics(file)
     const alias = `KICap ${key}`
     GlobalFonts.registerFromPath(file, alias)
     info[key] = { ...m, alias, cell: m.winAscent + m.winDescent }
   }
   const api = {
+    has: (key) => !!info[key],
     width(key, text, size) {
       const m = info[key]
       ctx.font = `${(size * m.upem) / m.cell}px "${m.alias}"`
@@ -333,14 +420,16 @@ export function wordScore(words, i) {
   return { score: b.length >= 4 ? 1 : 0.5, level: 1 }
 }
 
-export function pickEmphasis(words, phrases) {
+export function pickEmphasis(words, phrases, rule = 'key') {
   const level = new Array(words.length).fill(0)
   for (const [pi, p] of phrases.entries()) {
     const idx = []
     for (let i = p.from; i <= p.to; i++) idx.push(i)
     const scored = idx.map((i) => ({ i, ...wordScore(words, i) })).sort((a, b) => b.score - a.score)
     // the first phrase always, a phrase of 3+ words with any real word (catchier: colour in almost every phrase)
-    const min = pi === 0 ? 0.5 : p.to - p.from >= 2 ? 1 : 3
+    let min = pi === 0 ? 0.5 : p.to - p.from >= 2 ? 1 : 3
+    if (rule === 'dense' && pi > 0) min = 0.5 // every phrase carries a colour
+    if (rule === 'numbers' && pi > 0) min = 8 // only numbers, amounts and the known keywords
     const take = scored.filter((x) => x.score >= min).slice(0, p.to - p.from + 1 >= 5 && scored[1]?.score >= 8 ? 2 : 1)
     for (const x of take) level[x.i] = Math.max(1, x.level)
   }
@@ -367,8 +456,8 @@ export function shownWord(w, { upper, single }) {
  * Words into phrases: a new phrase after a sentence end, after a comma once it has 2+ words, before a pause over
  * 0.5 s, on a cut (cutStarts: cut start times, so a new clip brings a new caption), and at the kit's word limit.
  */
-export function makePhrases(words, kit, cutStarts = []) {
-  const max = KIT_WORDS[kit] ?? 4
+export function makePhrases(words, kit, cutStarts = [], maxWords = null) {
+  const max = maxWords ?? KIT_WORDS[kit] ?? 4
   const cuts = [...cutStarts].sort((a, b) => a - b)
   const out = []
   let from = 0
@@ -402,7 +491,10 @@ export function layoutPhrase(texts, { font, kit, size, measure, y, maxW = CAP_MA
     const pad = boxed ? 2 * BOX_PAD.x * s : 0
     const limit = maxW / pop - pad
     const sp = measure.width(font, ' ', s)
-    const ws = texts.map((t) => measure.width(font, t, s))
+    // a word wider than the line on its own shrinks alone; the rest of the phrase keeps the full size
+    const raw = texts.map((t) => measure.width(font, t, s))
+    const own = raw.map((w) => (w > limit ? limit / w : 1))
+    const ws = raw.map((w, i) => w * own[i])
     const lines = []
     let cur = []
     let curW = 0
@@ -433,7 +525,7 @@ export function layoutPhrase(texts, { font, kit, size, measure, y, maxW = CAP_MA
         const ly = y + (li - (lines.length - 1) / 2) * pitch
         let x = CAP_X - l.w / 2
         for (const i of l.idx) {
-          placed[i] = { x: x + ws[i] / 2, y: ly, w: ws[i] }
+          placed[i] = { x: x + ws[i] / 2, y: ly, w: ws[i], ws: own[i] }
           x += ws[i] + sp
         }
       })
@@ -464,13 +556,24 @@ function boxDrawing(w, h, r) {
  */
 export function buildKitAss({ words, dur, look, layout, years = [], colours, cutStarts = [], fontsDir }) {
   const kit = ALL_KITS.includes(look.kit) ? look.kit : 'karaoke'
-  const fontKey = CAP_FONTS[look.font] ? look.font : 'poppins'
+  const measure = fontMeasurer(fontsDir)
+  if (kit === 'edel') return buildEdelAss({ words, dur, look, layout, years, colours, cutStarts, measure })
+  const want = capFontKey(look.font)
+  const fontKey = CAP_FONTS[want] && measure.has(want) ? want : 'poppins'
   const f = CAP_FONTS[fontKey]
   const single = kit === 'single'
-  const measure = fontMeasurer(fontsDir)
-  const size = measure.assSize(fontKey, (KIT_EM[kit] ?? 44) * FONT_EM[fontKey])
+  const size = measure.assSize(fontKey, (KIT_EM[kit] ?? 44) * (FONT_EM[fontKey] ?? 1))
   const colourAt = colours ?? (() => cutColours(null, look.palette))
-  const y = single ? CAP_Y_SPECIAL : CAP_Y
+  // a variant's position band moves the whole caption block (always inside SAFE, see insideZone)
+  const y = (single ? CAP_Y_SPECIAL : CAP_Y) + ({ high: -80, mid: 0, low: 70 }[look.band] ?? 0)
+  const upperAll = f.upper || single || look.case === 'upper'
+  const track = Number(look.track ?? 0)
+  const fsp = track ? `\fsp${track}` : ''
+  // the variant's letter spacing widens every word: the layout measures it too
+  const measureT = track ? { ...measure, width: (key, t, px) => measure.width(key, t, px) + track * [...t].length } : measure
+  const heavy = look.treat === 'heavy' ? 1.5 : 1
+  const minimal = look.treat === 'minimal'
+  const onBox = 'ACCENT' // a word that used to sit on a box: drawn in its accent colour with the normal edge
   const outline = Math.max(2, Math.round(size * 0.055 * 10) / 10)
   const lines = [
     '[Script Info]',
@@ -489,10 +592,10 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
   ]
-  const phrases = makePhrases(words, kit, cutStarts)
+  const phrases = makePhrases(words, kit, cutStarts, single ? 1 : GROUP_WORDS[look.group] ?? null)
   // emphasis is chosen on karaoke-sized phrases in every kit: the same density whether words come alone or in groups
-  const emphasis = pickEmphasis(words, makePhrases(words, 'karaoke', cutStarts))
-  const texts = words.map((x) => shownWord(x.w, { upper: f.upper || single, single }))
+  const emphasis = pickEmphasis(words, makePhrases(words, 'karaoke', cutStarts), look.emph ?? 'key')
+  const texts = words.map((x) => shownWord(x.w, { upper: upperAll, single }))
   const events = []
   const plates = []
   const dlg = (layer, s, e, style, body) => `Dialogue: ${layer},${assTime(s)},${assTime(e)},${style},,0,0,0,,${body}`
@@ -507,22 +610,38 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
     if (pi === phrases.length - 1) pe = dur - 0.05
     const ps = ws[0].s
     if (pe - ps < 0.08) pe = ps + 0.08
-    const c = colourAt(ps)
-    const L = layoutPhrase(texts.slice(p.from, p.to + 1), { font: fontKey, kit, size, measure, y })
+    const c0 = colourAt(ps)
+    // minimal: the one accent is the reference's red (>= 4.5:1 against black, the backstop outline on bright cuts)
+    const c = minimal ? { ...c0, hi: '#F84824', hi2: '#F84824' } : c0
+    // STYLE-SPEC C03: black box + white text (blackbox), white box + black text (the hook)
+    const boxFill = (lvl) => (lvl === 2 ? c.hi2 : c.hi)
+    // hook: the first phrase is the title, 1.25x bigger
+    const L = layoutPhrase(texts.slice(p.from, p.to + 1), { font: fontKey, kit, size: look.treat === 'hook' && pi === 0 ? Math.round(size * 1.25) : size, measure: measureT, y })
     const sz = L.size
     const sc = Math.round((sz / size) * 100) // shrink of a long phrase, as \fscx/\fscy
     const v = measure.vertical(fontKey, sz)
     // the box hugs caps and descenders: from a bit above the cap line to a bit under the baseline
     const boxTop = v.baseline - v.cap - BOX_PAD.y * sz - sz * 0.04
-    const boxBottom = v.baseline + v.em * (f.upper || single ? 0.1 : 0.26) + BOX_PAD.y * sz
+    const boxBottom = v.baseline + v.em * (upperAll ? 0.1 : 0.26) + BOX_PAD.y * sz
     const boxH = boxBottom - boxTop
     const boxDy = (boxTop + boxBottom) / 2 - sz / 2 // box centre relative to the line centre
     const at = (k) => L.words[k - p.from]
     const colOf = (k, onBox = false) => (onBox ? BOX_TEXT : emphasis[k] === 2 ? c.hi2 : emphasis[k] ? c.hi : '#FFFFFF')
-    const back = c.back ?? backstopFor(null)
-    const edge = `\\bord${Math.round(size * BORD * back.bord * 10) / 10}\\shad${Math.round(size * SHAD * back.shadow * 10) / 10}${back.plate ? '\\4a&H20&' : ''}`
-    const word = (layer, s, e, k, colour, extra = '') =>
-      out.push(dlg(layer, s, e, 'S', `{\\an5\\pos(${Math.round(at(k).x)},${Math.round(at(k).y)})\\fscx${sc}\\fscy${sc}${edge}\\1c${assColour(colour)}${extra}}${texts[k]}`))
+    const back0 = c.back ?? backstopFor(null)
+    // the shadow-box treatment: a soft dark plate behind every phrase (at least 55 %), the backstop may raise it
+    const back = back0 // no plates, no bands (owner 2026-11-29)
+    // minimal and band: no outline while the cut is dark enough (the backstop brings it back on bright cuts)
+    const noEdge = (minimal || look.treat === 'band') && back.bord === 1
+    const edge = noEdge ? `\\bord0\\shad${Math.round(size * SHAD * 1.6 * 10) / 10}\\4a&H50&\\blur1` : `\\bord${Math.round(size * BORD * back.bord * heavy * 10) / 10}\\shad${Math.round(size * SHAD * back.shadow * 10) / 10}${back.plate ? '\\4a&H20&' : ''}`
+    const scOf = (k) => Math.round(sc * (at(k).ws ?? 1))
+    const word = (layer, s, e, k, colour0, extra0 = '') => {
+      const accentNow = colour0 === 'ACCENT'
+      const colour = accentNow ? boxFill(emphasis[k] || 1) : colour0
+      const extra = accentNow ? extra0.replace('\\bord0\\shad0', '') : extra0
+      out.push(dlg(layer, s, e, 'S', `{\\an5\\pos(${Math.round(at(k).x)},${Math.round(at(k).y)})\\fscx${scOf(k)}\\fscy${scOf(k)}${edge}${fsp}\\1c${assColour(colour)}${extra}}${texts[k]}`))
+    }
+    // per-word kits: the plate comes once the last word has landed (never an empty plate before the words)
+    const plateFrom = ['pop', 'bounce', 'rise', 'type'].includes(kit) ? Math.min(pe - 0.05, words[p.to].s) : ps
     if (back.plate) {
       // a soft dark plate behind the whole phrase: white reaches 4.5:1 even over the brightest part of this cut
       const xs = L.words.map((w) => [w.x - w.w / 2, w.x + w.w / 2])
@@ -533,10 +652,12 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
       const top = Math.min(...ys) - L.pitch * 0.62
       const bottom = Math.max(...ys) + L.pitch * 0.62
       const alpha = Math.round((1 - back.plate) * 255).toString(16).padStart(2, '0').toUpperCase()
-      out.push(dlg(0, ps, pe, 'B', `{\\an5\\pos(${Math.round((x0 + x1) / 2)},${Math.round((top + bottom) / 2)})\\bord0\\shad0\\blur6\\1c&H000000&\\1a&H${alpha}&\\p1}${boxDrawing(x1 - x0, bottom - top, sz * 0.35)}{\\p0}`))
-      plates.push({ s: ps, e: pe, x0, x1, top, bottom, alpha: back.plate })
+      out.push(dlg(0, plateFrom, pe, 'B', `{\\an5\\pos(${Math.round((x0 + x1) / 2)},${Math.round((top + bottom) / 2)})\\bord0\\shad0\\blur6\\1c&H000000&\\1a&H${alpha}&\\p1}${boxDrawing(x1 - x0, bottom - top, sz * 0.35)}{\\p0}`))
+      plates.push({ s: plateFrom, e: pe, x0, x1, top, bottom, alpha: back.plate })
     }
-    const box = (layer, s, e, k, colour, extra = '') => {
+    // owner 2026-11-29: never a background behind text. A boxed accent becomes the accent colour on the word itself.
+    const box = () => {}
+    const boxDisabled = (layer, s, e, k, colour, extra = '') => {
       const a = at(k)
       out.push(dlg(layer, s, e, 'B', `{\\an5\\pos(${Math.round(a.x)},${Math.round(a.y + boxDy)})\\bord0\\shad0\\1c${assColour(colour)}${extra}\\p1}${boxDrawing(a.w + 2 * BOX_PAD.x * sz, boxH, sz * 0.18)}{\\p0}`))
     }
@@ -546,14 +667,14 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
       const a = at(k)
       const boxed = (kit === 'karaoke' && emphasis[k]) || kit === 'boxword' || (single && emphasis[k])
       const grow = KIT_POP[kit] ?? 1
-      events.push({ s: kit === 'pop' || single ? startOf(k) : ps, e: pe, text: texts[k], x: a.x, y: a.y, w: (a.w + (boxed ? 2 * BOX_PAD.x * sz : 0)) * grow, h: (boxed ? boxH : sz) * grow, scale: grow, box: !!boxed, emphasis: emphasis[k], colour: colOf(k), em: v.em, back: c.back ?? backstopFor(null) })
+      events.push({ s: ['pop', 'bounce', 'rise', 'type'].includes(kit) || single ? startOf(k) : ps, e: pe, text: texts[k], x: a.x, y: a.y, w: (a.w + (boxed ? 2 * BOX_PAD.x * sz : 0)) * grow, h: (boxed ? boxH : sz) * grow, scale: grow, box: !!boxed, emphasis: emphasis[k], colour: colOf(k), em: v.em * (a.ws ?? 1), back: c.back ?? backstopFor(null) })
     }
     if (kit === 'karaoke') {
       for (let k = p.from; k <= p.to; k++) {
         if (emphasis[k]) {
-          const bc = emphasis[k] === 2 ? c.hi2 : c.hi
+          const bc = boxFill(emphasis[k])
           box(1, ps, pe, k, bc, '')
-          word(2, ps, pe, k, BOX_TEXT, '\\bord0\\shad0')
+          word(2, ps, pe, k, onBox, '\\bord0\\shad0')
         } else {
           if (startOf(k) > ps + 0.01) word(2, ps, startOf(k), k, c.tint, '')
           word(2, Math.max(ps, startOf(k)), pe, k, '#FFFFFF', '')
@@ -583,10 +704,21 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
         const e = endOf(k)
         const plain = emphasis[k] ? colOf(k) : '#FFFFFF'
         if (s > ps + 0.01) word(2, ps, s, k, plain, '')
-        box(1, s, e, k, emphasis[k] === 2 ? c.hi2 : c.hi)
-        word(2, s, e, k, BOX_TEXT, '\\bord0\\shad0')
+        box(1, s, e, k, boxFill(emphasis[k]))
+        word(2, s, e, k, onBox, '\\bord0\\shad0')
         if (e < pe - 0.01) word(2, e, pe, k, plain)
       }
+    } else if (kit === 'bounce' || kit === 'rise' || kit === 'type') {
+      // bounce drops each word in from above, rise slides it up from below, type just sets it when it is spoken
+      for (let k = p.from; k <= p.to; k++) {
+        const a = at(k)
+        const dy = kit === 'bounce' ? -Math.round(sz * 0.45) : kit === 'rise' ? Math.round(sz * 0.4) : 0
+        const mv = dy ? `\\move(${Math.round(a.x)},${Math.round(a.y) + dy},${Math.round(a.x)},${Math.round(a.y)},0,${kit === 'bounce' ? 110 : 140})` : ''
+        out.push(dlg(2, startOf(k), pe, 'S', `{\\an5${mv || `\\pos(${Math.round(a.x)},${Math.round(a.y)})`}\\fscx${scOf(k)}\\fscy${scOf(k)}${edge}${fsp}${minimal ? '\\blur6\\t(0,220,\\blur0)' : ''}\\1c${assColour(colOf(k))}}${texts[k]}`))
+      }
+    } else if (kit === 'static') {
+      // the whole phrase at once, only the accents in colour
+      for (let k = p.from; k <= p.to; k++) word(2, ps, pe, k, colOf(k))
     } else {
       // single: one word, 125 -> 100 %, key words boxed in the highlight colour, numbers in the second colour
       const k = p.from
@@ -594,16 +726,38 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
       const pop = Math.round(fit * KIT_POP.single)
       const anim = `\\fscx${pop}\\fscy${pop}\\t(0,120,\\fscx${fit}\\fscy${fit})`
       if (emphasis[k]) {
-        const bc = emphasis[k] === 2 ? c.hi2 : c.hi
+        const bc = boxFill(emphasis[k])
         const a = at(k)
-        out.push(dlg(1, ps, pe, 'B', `{\\an5\\pos(${Math.round(a.x)},${Math.round(a.y + boxDy)})\\bord0\\shad0\\1c${assColour(bc)}${anim}\\p1}${boxDrawing(a.w + 2 * BOX_PAD.x * sz, boxH, sz * 0.18)}{\\p0}`))
-        word(2, ps, pe, k, BOX_TEXT, `\\bord0\\shad0${anim}`)
+        if (false) out.push(dlg(1, ps, pe, 'B', `{\\an5\\pos(${Math.round(a.x)},${Math.round(a.y + boxDy)})\\bord0\\shad0\\1c${assColour(bc)}${anim}\\p1}${boxDrawing(a.w + 2 * BOX_PAD.x * sz, boxH, sz * 0.18)}{\\p0}`))
+        word(2, ps, pe, k, onBox, `\\bord0\\shad0${anim}`)
       } else word(2, ps, pe, k, '#FFFFFF', anim)
     }
   })
   const yy = layout === 'sq' ? 448 : 250
   for (const [a, b] of years) out.push(dlg(3, a, b, 'Y', `{\\pos(70,${yy})\\fad(200,200)}2024`))
   return { text: [...lines, ...out].join('\n') + '\n', events, plates, phrases, emphasis, y, yearY: yy, size, kit }
+}
+
+/** The edel look (lib/kiedel.mjs) as a caption file: its faces as styles S (sans), I (italic serif), X (script), T (title). */
+function buildEdelAss({ words, dur, look, layout, years, colours, cutStarts, measure }) {
+  const keyOf = (id) => (measure.has(`te-${id}`) ? `te-${id}` : 'poppins')
+  const keys = { sans: keyOf(look.sans), serif: keyOf(look.serif), script: keyOf('script'), title: measure.has('tv-pop9') ? 'tv-pop9' : 'poppins' }
+  const size = measure.assSize(keys.sans, KIT_EM.edel)
+  const st = (name, key, px) => `Style: ${name},${CAP_FONTS[key].name},${Math.round(px)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,0,2,5,0,0,0,1`
+  const em = measure.vertical(keys.sans, size).em
+  // phrases of up to 7 words, set as two balanced lines like the reference ("Du könnt diese / eine Person sein.")
+  const phrases = makePhrases(words, 'karaoke', cutStarts, 7)
+  const emphasis = pickEmphasis(words, phrases, 'key')
+  const texts = words.map((x) => shownWord(x.w, { upper: false, single: false }))
+  const colourAt = colours ?? (() => cutColours(null, 'sunny'))
+  const r = edelEvents({ words, phrases, emphasis, texts, dur, look, colourAt, backstopFor, measure, keys, size, CAP_X, maxW: CAP_MAX_W })
+  const yy = layout === 'sq' ? 448 : 250
+  const head = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', 'WrapStyle: 2', 'ScaledBorderAndShadow: yes', '', '[V4+ Styles]',
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+    st('S', keys.sans, size), st('I', keys.serif, measure.assSize(keys.serif, em * look.ascale)), st('X', keys.script, measure.assSize(keys.script, em * 2.6)), st('T', keys.title, measure.assSize(keys.title, 92)), st('B', keys.sans, size), YEAR_STYLE, '', '[Events]',
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
+  const yl = years.map(([a, b]) => `Dialogue: 3,${assTime(a)},${assTime(b)},Y,,0,0,0,,{\\pos(70,${yy})\\fad(200,200)}2024`)
+  return { text: [...head, ...r.lines, ...yl].join('\n') + '\n', events: r.events, plates: [], phrases, emphasis, y: CAP_Y, yearY: yy, size, kit: 'edel' }
 }
 
 /** Every word's biggest moment inside the caption zone (x 180-900 around CAP_X, SAFE top/bottom). */

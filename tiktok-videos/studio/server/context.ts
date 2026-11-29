@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { warmProxy } from './render/proxy'
 import { ensureModels, VAD_MODEL, WHISPER_MODEL } from './analyze/models'
 import type { AnalyzeDeps, MediaDeps } from './analyze/run'
 import { detectSilence } from './analyze/silence'
@@ -26,10 +27,28 @@ export async function createContext(dirs: Dirs = makeDirs()) {
   const library = createLibrary(
     dirs,
     // Stock clips are local from the start and never download, so they never raise this event.
-    { onLocal: (it) => it.folder !== 'stock' && hub.send({ type: 'download', id: it.id, folder: it.folder, local: it.local }) },
+    {
+      onLocal: (it) => {
+        if (it.folder === 'justcut') void warmJustCut(it.id)
+        if (it.folder !== 'stock') hub.send({ type: 'download', id: it.id, folder: it.folder, local: it.local })
+      },
+    },
     fetch,
     { reserve: (bytes) => assertDiskSpace(dirs.root, MIN_FREE_BYTES + bytes), localDirs: parseLocalDirs(process.env.STUDIO_LOCAL_LIBRARY) },
   )
+  // a Just Cut take that arrives (or is found at start) gets its 1080p / 30 fps proxy in idle time (render/proxy.ts); STUDIO_PROXY=0 = off
+  async function warmJustCut(id: string): Promise<void> {
+    if (process.env.STUDIO_PROXY === '0') return
+    try {
+      const file = await library.pathOf(id)
+      const info = await probe(file)
+      if (!info.hasVideo || info.isImage) return
+      const [w, h] = info.width > info.height ? [1920, 1080] : [1080, 1920]
+      warmProxy(file, { dir: path.join(dirs.cache, 'proxy'), w, h, hdr: info.hdr })
+    } catch {
+      /* no proxy: the job makes it, or cuts from the original */
+    }
+  }
   const store = createStore(dirs.projects)
   const queue = createQueue((job) => hub.send({ type: 'job', job }))
   const encoder = await detectEncoder()
@@ -59,6 +78,8 @@ export async function createContext(dirs: Dirs = makeDirs()) {
     if (hub.size()) void freeBytes(dirs.root).then((free) => hub.send({ type: 'disk', free }))
   }, DISK_EVERY_MS)
   diskTimer.unref()
+  // takes already on disk at start
+  void library.list('justcut').then((items) => items.filter((i) => i.local?.state === 'local').forEach((i) => void warmJustCut(i.id))).catch(() => undefined)
   return { dirs, hub, library, store, queue, encoder, media, analyzeDeps }
 }
 

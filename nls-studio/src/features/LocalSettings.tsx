@@ -23,7 +23,7 @@ type Settings = {
   python: string
 }
 type Check = { ok: boolean; items: { key: string; ok: boolean; level: "fehler" | "warnung" | "info"; text: string; hint?: string }[] }
-type Status = { worker: { running: boolean; lastSeen: string | null }; studio: { running: boolean }; waiting: number; running?: number; plans: { id: string; dump: string; plan: string; until?: string }[]; fresh?: boolean }
+type Status = { worker: { running: boolean; lastSeen: string | null }; studio: { running: boolean }; waiting: number; running?: number; clips?: { done: number; total: number; warming: boolean }; plans: { id: string; dump: string; plan: string; until?: string }[]; fresh?: boolean }
 
 export function LocalSettings() {
   const toast = useToast()
@@ -199,6 +199,7 @@ function StatusPanel() {
             <Badge tone={st.worker.running && fresh ? "ok" : st.worker.running ? "warn" : "alert"}>Worker {st.worker.running ? (fresh ? "bereit" : "startet") : "aus"}</Badge>
             <Badge tone={st.studio.running ? "ok" : "alert"}>Studio {st.studio.running ? "läuft" : "aus"}</Badge>
             {/* the queue is what renders now plus what waits (it said "0" while a video rendered) */}
+            {st.clips && st.clips.total > 0 && <Badge tone="muted">Clips vorbereitet: {st.clips.done}/{st.clips.total}{st.clips.warming ? " …" : ""}</Badge>}
             <Badge tone="muted">{(st.running ?? 0) > 0 ? `${st.running} in Arbeit, ${st.waiting} wartend` : `${st.waiting} in der Warteschlange`}</Badge>
           </div>
           {st.plans.map((p) => (

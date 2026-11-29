@@ -4,16 +4,17 @@ import { mkdtempSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { fastFinal, shrinkFast, videoBitrate } from './media.mjs'
+import { fastFinal, fastFinalPreset, shrinkFast, videoBitrate } from './media.mjs'
 
 describe('one-pass delivery encode', () => {
-  it('on 4 cores or fewer, never on a bigger machine; NLS_FAST_FINAL forces it either way', () => {
+  it('on by default on every machine; NLS_FAST_FINAL=0 forces the two passes; the preset follows the cores', () => {
     expect(fastFinal({}, 4)).toBe(true)
-    expect(fastFinal({}, 2)).toBe(true)
-    expect(fastFinal({}, 16)).toBe(false)
-    expect(fastFinal({ WORKER_CPUS: '4' }, 16)).toBe(true)
+    expect(fastFinal({}, 16)).toBe(true)
     expect(fastFinal({ NLS_FAST_FINAL: '0' }, 4)).toBe(false)
     expect(fastFinal({ NLS_FAST_FINAL: '1' }, 16)).toBe(true)
+    expect(fastFinalPreset({}, 4)).toBe('veryfast')
+    expect(fastFinalPreset({}, 16)).toBe('faster')
+    expect(fastFinalPreset({ WORKER_CPUS: '4' }, 16)).toBe('veryfast')
   })
   it('hits the average bitrate of the two-pass encode', async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'ff-'))

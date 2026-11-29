@@ -84,7 +84,7 @@ export async function shrink(input, duration, workDir, tag) {
  * (x264 `preset`), measured against the master (WORKER_KEEP_MASTER). Used on small machines only (fastFinal); a result
  * over the cap is thrown away and the caller falls back to shrink().
  */
-export async function shrinkFast(input, duration, workDir, tag, { preset = FAST_FINAL_PRESET } = {}) {
+export async function shrinkFast(input, duration, workDir, tag, { preset = fastFinalPreset() } = {}) {
   const out = path.join(workDir, `${tag}-klein1.mp4`)
   const bv = videoBitrate(duration)
   try {
@@ -98,14 +98,20 @@ export async function shrinkFast(input, duration, workDir, tag, { preset = FAST_
 // measured on the 4-core cloud box against the master (63 s Just Cut, 2.19 Mbit/s): two-pass slow 91 s SSIM 0.98973,
 // one-pass faster 42 s 0.98900, one-pass veryfast 31 s 0.98908 (18.0-18.1 MB each)
 export const FAST_FINAL_PRESET = 'veryfast'
+// a PC (more than 4 cores) takes `faster`: same measured SSIM (0.98900), a little finer motion search, still ~3x quicker
+// than the two passes at `slow` there (Just Cut 89 s on 8 cores: 62 s two-pass)
+export const FAST_FINAL_PRESET_PC = 'faster'
+export function fastFinalPreset(env = process.env, cores = undefined) {
+  const n = Number(env.WORKER_CPUS) > 0 ? Number(env.WORKER_CPUS) : cores ?? availableParallelism()
+  return n <= 4 ? FAST_FINAL_PRESET : FAST_FINAL_PRESET_PC
+}
 
 /**
- * One-pass delivery encode? NLS_FAST_FINAL=1 / 0 forces it; else on when this worker plans with 4 cores or fewer (the
- * Claude cloud: ~4 CPUs, no GPU; the worker's encodes are libx264 everywhere, so the core count decides).
+ * One-pass delivery encode? On everywhere now (owner: "viel schneller"; SSIM 0.9890 against 0.9897 for the two passes,
+ * not visible); NLS_FAST_FINAL=0 brings the two passes back. A result over the cap still falls back to them.
  */
 export function fastFinal(env = process.env, cores = undefined) {
   if (env.NLS_FAST_FINAL === '1') return true
   if (env.NLS_FAST_FINAL === '0') return false
-  const n = Number(env.WORKER_CPUS) > 0 ? Number(env.WORKER_CPUS) : cores ?? availableParallelism()
-  return n <= 4
+  return true
 }

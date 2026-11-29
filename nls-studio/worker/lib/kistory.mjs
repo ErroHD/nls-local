@@ -9,7 +9,9 @@ import { REPO_ROOT } from './paths.mjs'
 import { rng } from './broll.mjs'
 import { isParty, sceneOf } from './clip-match.mjs'
 import { fixWords } from './wordfix.mjs'
-import { pickCapLook } from './kicaps.mjs'
+import { EDEL_WEIGHT, hasBackgroundKI, KI_AXES, kiVariantById, kiVariants, pickCapLook } from './kicaps.mjs'
+import { loadEigene } from './eigene.mjs'
+import { pickVariant as pickTextVariant, variantWeight } from '../../shared/textvariants.js'
 
 export const FPS = 60
 export const W = 1080
@@ -356,6 +358,7 @@ export function remember(hist = {}, v, audioId, clipIds = []) {
     caps: keep(hist.caps, v.capStyle, 6),
     techniques: keep(hist.techniques, v.technique, 4),
     ...(v.capKit ? { kits: keep(hist.kits, v.capKit, 6), palettes: keep(hist.palettes, v.palette, 6) } : {}),
+    ...(v.capLook?.id ? { kiVariants: keep(hist.kiVariants, v.capLook.id, 3000) } : {}),
     audios: keep(hist.audios, audioId, 12),
     clips: [...(hist.clips ?? []), ...clipIds].slice(-60),
   }
@@ -909,6 +912,16 @@ export function planKi({ words, dur, pool, hist = {}, seed = 1, attempt = 0, for
     const look = pickCapLook(hist, rand, variant.special)
     variant.capKit = variant.special ? 'single' : force.capKit && force.capKit !== 'single' ? force.capKit : look.kit
     variant.palette = force.palette ?? look.palette
+    // the generated caption variant (kicaps kiVariants, family B): one per video, never one this customer had until
+    // most of the pool is used, weighted by the install's style DNA; KI_VARIANTS=off keeps the kits above
+    if (process.env.KI_VARIANTS !== 'off') {
+      const pool = [...kiVariants(), ...loadEigene('B', KI_AXES).filter((v) => !hasBackgroundKI(v))].filter((v) => (variant.special ? v.kit === 'single' : v.kit !== 'single') && (!force.capKit || v.kit === force.capKit))
+      const pick = force.capVariant ? kiVariantById(force.capVariant) : pickTextVariant(pool, hist.kiVariants ?? [], s ^ 0x7e57, (v) => variantWeight('B')(v) * (v.kit === 'edel' ? EDEL_WEIGHT : 1))
+      if (pick) {
+        variant.capLook = { ...pick, palette: variant.palette }
+        variant.capKit = pick.kit
+      }
+    }
   }
   const clips = variant.layout === 'full' ? pool.filter((c) => c.h > c.w) : pool
   const cuts = planCuts({ words, dur, technique: variant.technique, seed: s })

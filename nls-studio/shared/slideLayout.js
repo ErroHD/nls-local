@@ -8,6 +8,7 @@
 // Since 2026-11-29 the type itself is one of five styles (shared/slideStyles.js: TikTok Classic, Bold, Serif, Serif
 // with shadow, Box), picked per slideshow; the outline / shadow / box is chosen after checking the photo under the text.
 import { bgStats, DEFAULT_SLIDE_STYLE, drawStyledRows, fontOf, maxTextWidth, SLIDE_STYLES, styleOf, treatmentFor } from "./slideStyles.js"
+import { drawVariantRows, shownText, slideVariantById, variantLayoutStyle, variantMaxWidth } from "./slideVariants.js"
 
 /** 3:4 is what an iPhone shoots and what [S1] posts; 9:16 only as an option. */
 export const SLIDE_SIZES = { "3:4": { w: 1080, h: 1440 }, "9:16": { w: 1080, h: 1920 } }
@@ -72,10 +73,10 @@ export function wrapBalanced(ctx, text, maxWidth) {
  *  styleId: one of SLIDE_STYLES (default "classic"); its font, tracking, pitch and widest line apply. */
 export function layoutText(ctx, text, W, H, start, styleId = DEFAULT_SLIDE_STYLE) {
   const L = SLIDE_LAYOUT
-  const style = styleOf(styleId)
+  const style = typeof styleId === "object" && styleId ? styleId : styleOf(styleId)
   const lines = slideLines(text)
   const room = (L.bottom - L.top) * H
-  const maxW = Math.min(L.maxWidth, maxTextWidth(style)) * W
+  const maxW = Math.min(L.maxWidth, style.maxWidth ?? maxTextWidth(style)) * W
   let size = (start ?? style.size) * W
   let rows = []
   for (; size >= L.minSize * W; size -= 2) {
@@ -126,6 +127,7 @@ export function placeBlock(blockH, H, faces = [], prefer = 0.5) {
  */
 export function drawViralSlide(ctx, text, img, opts) {
   const { W, H } = opts
+  const variant = opts.style && typeof opts.style === "object" ? opts.style : slideVariantById(opts.style)
   const styleId = SLIDE_STYLES[opts.style] ? opts.style : DEFAULT_SLIDE_STYLE
   const style = styleOf(styleId)
   ctx.fillStyle = "#0d0f12"
@@ -150,7 +152,10 @@ export function drawViralSlide(ctx, text, img, opts) {
   }
   // a bigger size (the doubter slideshow) scales the style up, at most 12 %: the styles are already reference-sized
   const scale = opts.size ? Math.min(1.12, opts.size / SLIDE_LAYOUT.size) : 1
-  const { rows, size, pitch, height } = layoutText(ctx, text, W, H, style.size * scale, styleId)
+  // a generated variant (shared/slideVariants.js, ids A0001 ...) or one of the five hand-made styles
+  const vStyle = variant ? { ...variantLayoutStyle(variant), maxWidth: variantMaxWidth(variant) } : null
+  if (variant) text = shownText(variant, text)
+  const { rows, size, pitch, height } = layoutText(ctx, text, W, H, (vStyle ?? style).size * scale, vStyle ?? styleId)
   const fixed = SLIDE_POSITIONS[opts.position]
   const centre = fixed ? placeBlock(height, H, [], fixed) : placeBlock(height, H, faces)
   const y0 = centre * H - height / 2 + pitch / 2
@@ -162,6 +167,11 @@ export function drawViralSlide(ctx, text, img, opts) {
     stats = bgStats(ctx.getImageData(x0, top, Math.round(W * 0.8), Math.max(1, Math.min(H - top, Math.round(height)))).data)
   } catch {
     stats = undefined // a tainted browser canvas (photo from another origin): the safe default
+  }
+  if (variant) {
+    const r = drawVariantRows(ctx, rows, { x: W / 2, y0, pitch, size, v: variant, stats: stats ?? { p10: 1, p50: 1, p90: 1 } })
+    if (opts.info) Object.assign(opts.info, { style: variant.id, variant, treatment: { kind: variant.treat, contrast: r.contrast }, box: r.box, size, rows })
+    return centre
   }
   const t = treatmentFor(style, stats ?? { p10: 1, p50: 1, p90: 1 })
   const box = drawStyledRows(ctx, rows, { x: W / 2, y0, pitch, size, style, t })

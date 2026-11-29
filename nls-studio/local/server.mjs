@@ -16,6 +16,7 @@ import { doctor } from './lib/doctor.mjs'
 import { freePort, identity, occupiedMessage, portTaken, siteOccupant } from './lib/ports.mjs'
 import { createState } from './lib/state.mjs'
 import { ensureInstallId } from '../worker/lib/styledna.mjs'
+import { clipCounts } from '../worker/lib/mezz.mjs'
 
 const L = layout()
 const log = (m) => process.stdout.write(`[${new Date().toLocaleTimeString('de-DE')}] ${m}\n`)
@@ -212,7 +213,49 @@ function scheduleWorkerRestart() {
   tick()
 }
 
+// ---------------------------------------------------------------- idle clip warm-up ---
+// Storytelling / Viral / KI-Story cut prepared 1080p copies of the library clips (worker/lib/mezz.mjs). Preparing them in
+// the job cost 248-717 s of a Storytelling video; while the server is idle one background process prepares them, at idle
+// priority with 2 threads, most-used clips first. It pauses (is stopped) when a job waits or runs and resumes where it
+// stopped (finished clips are skipped). Machines with 4 cores or fewer keep preparing only what a job needs, as before
+// (NLS_CLIP_WARM=1 forces it on, =0 off).
+const WARM_IDLE_MS = 20_000
+const WARM_ON = process.env.NLS_CLIP_WARM === '1' || (process.env.NLS_CLIP_WARM !== '0' && os.availableParallelism() > 4)
+let warmChild = null
+let warmIdleSince = Date.now()
+let warmDone = ''
+let warmErr = 0
+function killTree(child) {
+  if (process.platform === 'win32') spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+  else child.kill()
+}
+function clipWarmTick() {
+  if (!WARM_ON || quitting) return
+  const busy = state.jobs().some((j) => j.status === 'laeuft' || j.status === 'wartet')
+  if (busy) {
+    warmIdleSince = Date.now()
+    warmDone = ''
+    if (warmChild) killTree(warmChild)
+    return
+  }
+  const left = clipCounts(L.a.anonym, L.mezz)
+  const sig = `${left.done}/${left.total}`
+  if (warmChild || left.done >= left.total || warmDone === sig || Date.now() - warmIdleSince < WARM_IDLE_MS || warmErr > 3) return
+  const child = spawn(process.execPath, [path.join(WORKER_DIR, 'warm-clips.mjs')], { cwd: WORKER_DIR, env: workerEnv(L, readSettings(L.home), findPython(L), { studioPort: procs.studioPort, studioIdent: IDENT }), stdio: 'ignore', windowsHide: true })
+  warmChild = child
+  try { os.setPriority(child.pid, os.constants.priority.PRIORITY_LOW) } catch { /* normal priority then */ }
+  child.on('exit', (code) => {
+    warmChild = null
+    const now = clipCounts(L.a.anonym, L.mezz)
+    // nothing more got prepared (all done, or the rest fails): not again until something changes
+    warmDone = `${now.done}/${now.total}`
+    warmErr = code === 0 || now.done > left.done ? 0 : warmErr + 1
+  })
+}
+setInterval(clipWarmTick, 5000).unref()
+
 function stopAll() {
+  if (warmChild) killTree(warmChild)
   quitting = true
   for (const p of [procs.studio, ...procs.workers]) {
     if (!p?.pid) continue
@@ -428,6 +471,7 @@ function status() {
     worker: { running: procs.workers.some(Boolean), count: procs.workers.filter(Boolean).length, lastSeen: beat?.at ?? null, current: beat?.current_job ?? null },
     studio: { running: Boolean(procs.studio) },
     // the queue is what waits plus what renders right now ("0 in der Warteschlange" while a video rendered, 2026-11-28)
+    clips: { ...clipCounts(L.a.anonym, L.mezz), warming: Boolean(warmChild) },
     waiting: jobs.filter((j) => j.status === 'wartet').length,
     running: jobs.filter((j) => j.status === 'laeuft').length,
     plans: jobs.filter((j) => j.status === 'laeuft' && j.plan?.state === 'wartet').map((j) => ({ id: j.id, dump: j.plan.dump, plan: j.plan.plan, until: j.plan.until })),

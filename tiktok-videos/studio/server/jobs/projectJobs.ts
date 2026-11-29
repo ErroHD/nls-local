@@ -48,7 +48,7 @@ export function startRender(ctx: AppContext, projectId: string, quality: Quality
     const name = quality === 'preview' ? `${slug(p.name)}-preview.mp4` : `${slug(p.name)}-${stamp()}.mp4`
     const outFile = path.join(ctx.dirs.output, name)
     const work = await mkdtemp(path.join(ctx.dirs.jobs, `${p.id}-`))
-    const deps = { ...ctx.media, encoder: ctx.encoder, musicPath: (name: string) => musicPath(ctx.dirs.music, name), sfx: () => loadSfxLibrary(), fontsDir: ctx.dirs.fonts }
+    const deps = { ...ctx.media, encoder: ctx.encoder, musicPath: (name: string) => musicPath(ctx.dirs.music, name), sfx: () => loadSfxLibrary(), fontsDir: ctx.dirs.fonts, proxyDir: path.join(ctx.dirs.cache, 'proxy') }
     try {
       const duration =
         p.format === 'justcut'

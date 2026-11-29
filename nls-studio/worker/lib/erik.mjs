@@ -13,6 +13,7 @@ import { applySoundKit, pickKit } from './soundkit.mjs'
 import { pauseCaptions, sfx as sfxAt, spreadStyles, varyErik } from './erikvary.mjs'
 import { ERIK_SOUNDS, gainFor } from './sfx-levels.mjs'
 import { CAP_ANIMS, CUT_FX, MG_PACKS, cutFxOptions, designInserts, ERIK_DESIGNS, pickFresh, toolTheme } from './variety.mjs'
+import { capLookOf, pickCapVariant } from './capvariants.mjs'
 import { applyCapLook, CAP_LOOKS, capSystem, pickCapSystem, enhanceCaptions, flyInSfx, pickFontSet, pickStoryLook, STORY_VARIANTS } from './caption-fx.mjs'
 import { planKfx } from './kfx.mjs'
 import { cutVoice, loadEnergy, speechSpans } from './voicecut.mjs'
@@ -808,8 +809,13 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
   const capLook0 = [...CAP_LOOKS, ...STORY_VARIANTS].find((l) => l.name === process.env.CAP_LOOK) ?? pickStoryLook(seed, history.capLooks ?? [])
   // one of the 10 caption entrances, another than the last two videos (user 2026-11-13)
   const capAnim = pickFresh(Object.keys(CAP_ANIMS), history.capAnims ?? [], seed ^ 0x3c1, 2, 'capAnim')
-  const capLook = { ...capLook0, ...CAP_ANIMS[capAnim] }
+  // captions2: one generated storytelling variant (lib/capvariants.mjs, K1 layouts only); CAP_VARIANTS=off or a
+  // forced CAP_LOOK keep the hand-made looks
+  const cv = process.env.CAP_VARIANTS === 'off' || process.env.CAP_LOOK ? null : pickCapVariant(seed, history.capVariants ?? [], { story: true })
+  const cvLook = cv ? capLookOf(cv) : null
+  const capLook = cvLook ? { ...capLook0, ...cvLook.look, ...(cvLook.look.anim ? {} : CAP_ANIMS[capAnim]) } : { ...capLook0, ...CAP_ANIMS[capAnim] }
   cinema.capAnim = capAnim
+  if (cv) cinema.capVariant = cv.id
   // nothing flickers (user 2026-11-10: "manchmal ist so Flackern da"): no strobe-in or shouting strobe on cards
   for (const x of cinema.scenes) {
     if (x.caption) continue
@@ -819,7 +825,7 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
     delete x.blockOut
   }
   // the caption system (stack / box / serif / punch), another than the last two videos
-  cinema.capSystem = process.env.CAP_SYSTEM || pickCapSystem(seed ^ 0x2b7, history.capSystems ?? [])
+  cinema.capSystem = process.env.CAP_SYSTEM || (cvLook ? cvLook.system : pickCapSystem(seed ^ 0x2b7, history.capSystems ?? []))
   const caps0 = applyCapLook((direction ? applyCaptionPlan(captions, direction, capWords) : captions).map((c) => ({ ...c, fontSet, strobe: undefined, blockOut: undefined, karaoke: undefined, accent: undefined })), capLook)
   const caps = capSystem(caps0, cinema.capSystem)
   cinema.capLook = capLook.name

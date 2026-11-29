@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import { drawViralSlide, SLIDE_SIZES } from '../../shared/slideLayout.js'
 import { rng } from './broll.mjs'
 import { othersOf } from './unique.mjs'
+import { fontFile, TEXT_FONTS } from '../../shared/textvariants.js'
 
 const require = createRequire(import.meta.url)
 let fontReady = false
@@ -17,6 +18,22 @@ export function registerSlideFonts() {
   for (const sub of ['latin', 'latin-ext']) {
     for (const w of [600, 700, 800]) GlobalFonts.registerFromPath(require.resolve(`@fontsource/tiktok-sans/files/tiktok-sans-${sub}-${w}-normal.woff2`), 'TikTok Sans')
     GlobalFonts.registerFromPath(require.resolve(`@fontsource/libre-baskerville/files/libre-baskerville-${sub}-700-normal.woff2`), 'Libre Baskerville')
+    // the italic serifs of the edel look (OFL; only the latin subset exists for some)
+    for (const [pkg, fam, w] of [['playfair-display', 'Playfair Display', 700], ['playfair-display', 'Playfair Display', 900], ['dm-serif-display', 'DM Serif Display', 400], ['instrument-serif', 'Instrument Serif', 400]]) {
+      try {
+        GlobalFonts.registerFromPath(require.resolve(`@fontsource/${pkg}/files/${pkg}-${sub}-${w}-italic.woff2`), fam)
+      } catch {
+        /* no such subset */
+      }
+    }
+    // the faces of the generated variants (shared/textvariants.js TEXT_FONTS), all OFL
+    for (const id of Object.keys(TEXT_FONTS)) {
+      try {
+        GlobalFonts.registerFromPath(require.resolve(fontFile(id, sub)), TEXT_FONTS[id].family)
+      } catch {
+        /* a face without this subset */
+      }
+    }
   }
   GlobalFonts.registerFromPath(require.resolve('@fontsource/noto-color-emoji/files/noto-color-emoji-emoji-400-normal.woff2'), 'Noto Color Emoji')
   fontReady = true

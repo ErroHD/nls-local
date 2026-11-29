@@ -9,6 +9,9 @@
 //   zoom     the camera of the plan against the zoom budget (rule 29, lib/zoom.mjs checkZoom)
 // Single bad frames are repaired with the frame before them (repairFrames); what is left is reported, never hidden.
 import { spawn } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { checkZoom } from './zoom.mjs'
 
 export const QA = { flashJump: 35, flashBack: 3, blackMin: 1 / 30, frame: { w: 48, h: 84, jump: 18, ratio: 0.45 } }
@@ -33,9 +36,8 @@ export async function videoInfo(file) {
   return { fps: fm ? Number(fm[1]) : 30, duration: dm ? Number(dm[1]) * 3600 + Number(dm[2]) * 60 + Number(dm[3]) : null }
 }
 
-/** Per-frame mean luma (YAVG) and the frame times. */
-export async function lumaTrack(file) {
-  const { out } = await ffRun(['-i', file, '-vf', 'scale=180:-2,signalstats,metadata=print:file=-', '-an', '-f', 'null', '-'])
+/** Parses signalstats' metadata print into frame times and mean luma. */
+function parseLuma(out) {
   const t = []
   const y = []
   let cur = null
@@ -46,6 +48,39 @@ export async function lumaTrack(file) {
     if (v && cur != null) { t.push(cur); y.push(Number(v[1])) }
   }
   return { t, y }
+}
+
+/** The black stretches blackdetect printed into ffmpeg's log. */
+function parseBlack(err) {
+  return [...err.matchAll(/black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)/g)].map((m) => ({ start: Number(m[1]), end: Number(m[2]), dur: Number(m[3]) }))
+}
+
+function splitGrey(buf, w, h) {
+  const n = Math.floor(buf.length / (w * h))
+  return Array.from({ length: n }, (_, i) => buf.subarray(i * w * h, (i + 1) * w * h))
+}
+
+/**
+ * Black, luma track and small grey frames of a file in ONE decode (was three parallel full-resolution decodes: the
+ * 1080p decode is what costs, the three small scalers are cheap). Same filters as lumaTrack / greyFrames / findBlack,
+ * except blackdetect looks at a 360 px wide picture (nearest-neighbour: sampled pixels, no blur) (black stays black; a 1080 px decode of it was the dearest of the three).
+ */
+export async function analyzeFile(file, { minDur = QA.blackMin, w = QA.frame.w, h = QA.frame.h } = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'qa1-'))
+  const greyFile = path.join(dir, 'grey.raw')
+  try {
+    const graph = `[0:v]split=3[a][b][c];[a]scale=180:-2,signalstats,metadata=print:file=-[l];[b]scale=360:-2:flags=neighbor,blackdetect=d=${minDur.toFixed(3)}:pic_th=0.98:pix_th=0.10[k];[c]scale=${w}:${h},format=gray[g]`
+    const { err, out } = await ffRun(['-i', file, '-filter_complex', graph, '-map', '[l]', '-an', '-f', 'null', '-', '-map', '[k]', '-an', '-f', 'null', '-', '-map', '[g]', '-an', '-f', 'rawvideo', greyFile])
+    return { luma: parseLuma(out), black: parseBlack(err), grey: splitGrey(readFileSync(greyFile), w, h) }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** Per-frame mean luma (YAVG) and the frame times. */
+export async function lumaTrack(file) {
+  const { out } = await ffRun(['-i', file, '-vf', 'scale=180:-2,signalstats,metadata=print:file=-', '-an', '-f', 'null', '-'])
+  return parseLuma(out)
 }
 
 /** Flashes: a jump > jump that comes back (opposite sign, > jump/2) within `back` frames. */
@@ -84,13 +119,12 @@ export function findOddFrames(frames, { fps = 30, jump = QA.frame.jump, ratio = 
 /** Every frame of the file as small grey pictures (QA.frame.w x QA.frame.h). */
 export async function greyFrames(file, { w = QA.frame.w, h = QA.frame.h } = {}) {
   const { out } = await ffRun(['-v', 'error', '-i', file, '-vf', `scale=${w}:${h},format=gray`, '-an', '-f', 'rawvideo', '-'], { binary: true })
-  const n = Math.floor(out.length / (w * h))
-  return Array.from({ length: n }, (_, i) => out.subarray(i * w * h, (i + 1) * w * h))
+  return splitGrey(out, w, h)
 }
 
 export async function findBlack(file, minDur = QA.blackMin) {
   const { err } = await ffRun(['-i', file, '-vf', `blackdetect=d=${minDur.toFixed(3)}:pic_th=0.98:pix_th=0.10`, '-an', '-f', 'null', '-'])
-  return [...err.matchAll(/black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)/g)].map((m) => ({ start: Number(m[1]), end: Number(m[2]), dur: Number(m[3]) }))
+  return parseBlack(err)
 }
 
 /**
@@ -99,7 +133,7 @@ export async function findBlack(file, minDur = QA.blackMin) {
  * Returns { ok, reasons[], black, flashes, odd, zoom, frames }.
  */
 export async function qaGate(file, { scenes = [], zoom = null, log = () => {} } = {}) {
-  const [info, black0, luma, grey] = await Promise.all([videoInfo(file), findBlack(file), lumaTrack(file), greyFrames(file)])
+  const [info, { black: black0, luma, grey }] = await Promise.all([videoInfo(file), analyzeFile(file)])
   const sceneWin = scenes.map((x) => [x.start, x.end])
   const black = black0.filter((b) => !sceneWin.some(([a, z]) => b.start >= a - 0.05 && b.end <= z + 0.05))
   const flashes = findFlashes(luma)

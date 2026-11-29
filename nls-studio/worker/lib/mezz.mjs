@@ -4,7 +4,7 @@
 // the 4K / HDR iPhone originals for every cut of every video. Measured: the cut step was the largest Erik
 // step (76 s of a 339 s render) on a library that is mostly 4K HEVC.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 const W = 1080
@@ -13,11 +13,12 @@ const H = 1920
 const TM = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0:param=0.35,zscale=t=bt709:m=bt709:r=tv,'
 
 /** The ffmpeg arguments for one prepared clip. `hlg` = the source is HLG (iPhone HDR). */
-export function mezzArgs(src, out, hlg) {
+export function mezzArgs(src, out, hlg, threads = 0) {
+  const th = threads > 0 ? ['-threads', String(threads)] : []
   const vf = `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=bicubic:out_range=tv,crop=${W}:${H},${hlg ? TM : ''}setsar=1,format=yuv420p`
-  return ['-v', 'error', '-y', '-i', src, '-an', '-vf', vf, '-fps_mode', 'passthrough',
+  return ['-v', 'error', '-y', ...th, '-i', src, '-an', '-vf', vf, '-fps_mode', 'passthrough',
     // near-transparent: one extra generation must not show after his own cut (CRF 17) and our final encode
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '12', '-g', '30',
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '12', '-g', '30', ...th,
     '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', out]
 }
 
@@ -38,7 +39,7 @@ function ffmpeg(args) {
  * (file -> { transfer }). Clips that fail stay unprepared: the cutter then reads the original as before.
  * Returns { made, failed }.
  */
-export async function ensureMezz(files, { clipsDir, mezzDir, info, par = 4, log = () => {} }) {
+export async function ensureMezz(files, { clipsDir, mezzDir, info, par = 4, threads = 0, log = () => {}, shouldStop = () => false }) {
   mkdirSync(mezzDir, { recursive: true })
   const todo = [...new Set(files)].filter((f) => {
     const out = mezzPath(mezzDir, f)
@@ -47,11 +48,11 @@ export async function ensureMezz(files, { clipsDir, mezzDir, info, par = 4, log 
   let made = 0
   let failed = 0
   const next = async () => {
-    for (let f = todo.shift(); f; f = todo.shift()) {
+    for (let f = todo.shift(); f && !shouldStop(); f = todo.shift()) {
       const out = mezzPath(mezzDir, f)
       const tmp = `${out}.tmp.mp4`
       try {
-        await ffmpeg(mezzArgs(path.join(clipsDir, f), tmp, info[f]?.transfer === 'arib-std-b67'))
+        await ffmpeg(mezzArgs(path.join(clipsDir, f), tmp, info[f]?.transfer === 'arib-std-b67', threads))
         renameSync(tmp, out)
         made++
       } catch (e) {
@@ -64,3 +65,26 @@ export async function ensureMezz(files, { clipsDir, mezzDir, info, par = 4, log 
   await Promise.all(Array.from({ length: Math.max(1, par) }, next))
   return { made, failed }
 }
+
+const CLIP_EXT = /\.(mp4|mov|m4v|mkv|webm)$/i
+/** Prepared clips of the library: { done, total } (the status line "Clips vorbereitet: x/y"). */
+export function clipCounts(clipsDir, mezzDir) {
+  let files = []
+  try { files = readdirSync(clipsDir).filter((f) => CLIP_EXT.test(f)) } catch { /* no library yet */ }
+  const done = files.filter((f) => { try { return statSync(mezzPath(mezzDir, f)).size > 1000 } catch { return false } }).length
+  return { done, total: files.length }
+}
+
+/** How often each clip was cut into a finished project (projects/<job>/cut.json). */
+export function usageOrder(files, projectsDir) {
+  const use = new Map()
+  try {
+    for (const d of readdirSync(projectsDir)) {
+      try {
+        for (const c of JSON.parse(readFileSync(path.join(projectsDir, d, 'cut.json'), 'utf8'))) use.set(c.file, (use.get(c.file) ?? 0) + 1)
+      } catch { /* a project without a cut */ }
+    }
+  } catch { /* no projects yet */ }
+  return [...files].sort((a, b) => (use.get(b) ?? 0) - (use.get(a) ?? 0) || a.localeCompare(b))
+}
+

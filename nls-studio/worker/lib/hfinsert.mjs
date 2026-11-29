@@ -453,7 +453,7 @@ export function findGsap({ roots = [path.join(process.env.LOCALAPPDATA ?? '', 'n
 }
 
 // every family the scenes and themes use (mograph/compositions, lib/mgtheme.mjs FONT_PAIRS), from mograph/assets/fonts
-const FACES = [
+export const FACES = [
   ['Inter', 'inter-latin-wght-normal', 'normal', '100 900'], ['Inter', 'inter-latin-wght-italic', 'italic', '100 900'],
   ['Montserrat', 'montserrat-latin-wght-normal', 'normal', '100 900'], ['Montserrat', 'montserrat-latin-wght-italic', 'italic', '100 900'],
   ['Playfair Display', 'playfair-display-latin-wght-normal', 'normal', '400 900'], ['Playfair Display', 'playfair-display-latin-wght-italic', 'italic', '400 900'],
@@ -556,7 +556,9 @@ export async function renderHf(inserts, { width, height, tmpDir, tag, log = () =
   const out = path.join(dir, alpha ? 'hf.mov' : 'hf.mp4')
   const t0 = performance.now()
   // with a core budget (several worker instances on one server) its Chrome workers stay inside it; else 'auto'
-  const workers = Number(process.env.WORKER_CPUS) > 0 ? ['-w', String(Math.max(1, Math.floor(cpuBudget() / 2)))] : []
+  // no budget set: HyperFrames' 'auto' starts one Chrome per core (16 on a PC), which only fights itself: 6 workers took 89 s
+  // against 101 s for auto on the same 38.7 s of graphics (16 threads, BelowNormal); small machines keep auto
+  const workers = Number(process.env.WORKER_CPUS) > 0 ? ['-w', String(Math.max(1, Math.floor(cpuBudget() / 2)))] : os.availableParallelism() > 8 ? ['-w', '6'] : []
   // npx is a .cmd on Windows: through cmd.exe with quoted arguments (no shell option: DEP0190, and an output path with a
   // space in the user name broke the joined command line)
   const [file, args, how] = viaCmd(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['-y', `hyperframes@${HF_VERSION}`, 'render', '-q', 'high', ...workers, ...(alpha ? ['--format', 'mov'] : []), '-o', out])

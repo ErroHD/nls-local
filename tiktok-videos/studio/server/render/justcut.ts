@@ -9,6 +9,7 @@ import { splitWords } from '../captions/words'
 import type { JobControl } from '../jobs/queue'
 import { audioArgs, COMMON_VIDEO, frameSize, videoArgs, type Encoder } from './encoder'
 import { concatCopy, runFfmpeg } from './ffmpeg'
+import { ensureProxy } from './proxy'
 import { betweenExpr, fitChain, HALF_FRAME, snapToFrames } from './filters'
 import { loudnormFilter, measureLoudness } from './loudness'
 import { LEAD, mixAudio } from './mix'
@@ -25,6 +26,8 @@ export type RenderDeps = MediaDeps & {
   sfx?: () => Promise<SfxLibrary>
   /** Folder with caption font files, handed to libass; left out = installed fonts only. */
   fontsDir?: string
+  /** Cache folder of the Just Cut proxies (1080p / 30 fps of a take); left out = cut from the original. */
+  proxyDir?: string
 }
 
 export interface TakePlan {
@@ -168,10 +171,12 @@ export async function renderJustCut(
     const sel = betweenExpr(t.keeps.map((r) => ({ start: r.start - HALF_FRAME, end: r.end - HALF_FRAME })))
     // No punch-in on alternate segments any more (it was 108 % on every second jump cut): rule 29, Benya 2026-11-25
     // "er zoomt zu krass", no punch-ins anywhere. B-roll overlays stay as they are.
-    await writeFile(path.join(work, `take-${i}.txt`), `[0:v]fps=30,select='${sel}',setpts=N/30/TB,${fitChain(w, h, t.hdr)}[v]`)
+    // the proxy already is this take at w x h / 30 fps (fps + fit chain, tone-mapped): only the cut is left to do
+    const proxy = deps.proxyDir ? await ensureProxy(src, { dir: deps.proxyDir, w, h, hdr: t.hdr, signal: ctl.signal }) : null
+    await writeFile(path.join(work, `take-${i}.txt`), proxy ? `[0:v]fps=30,select='${sel}',setpts=N/30/TB,setsar=1,format=yuv420p[v]` : `[0:v]fps=30,select='${sel}',setpts=N/30/TB,${fitChain(w, h, t.hdr)}[v]`)
     const picture = `take-${i}-v.mp4`
     await runFfmpeg(
-      ['-an', '-i', src, '-/filter_complex', `take-${i}.txt`, '-map', '[v]', ...videoArgs(deps.encoder, 'intermediate'), ...COMMON_VIDEO, picture],
+      ['-an', '-i', proxy ?? src, '-/filter_complex', `take-${i}.txt`, '-map', '[v]', ...videoArgs(deps.encoder, 'intermediate'), ...COMMON_VIDEO, picture],
       { cwd: work, duration: t.length, signal: ctl.signal, onProgress: (f) => ctl.progress((i + f) / plan.takes.length) },
     )
     // picture and sound in one file again, as the one pass wrote it: the join below then sets the picture behind the

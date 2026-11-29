@@ -10,6 +10,8 @@ import {
 import { CAP_MAX_W, fixKiWords, KI_MATERIAL, pickVariant, planCuts, remember } from './kistory.mjs'
 
 const FONTS = path.join(KI_MATERIAL, 'fonts')
+/** The three fonts in ki-story/material/fonts (the variant faces are written per render, see kivariants.test). */
+const BASE_FONTS = ['poppins', 'barlow', 'anton']
 const TEXT1 =
   'Er ist 18 Jahre alt. Und er gehört bereits zu den oberen 0 ,02 Prozent. Kein Erbe, kein Glück, kein Zufall. Der deutsche Jungunternehmer hat sich Marketing und Vertrieb selbst beigebracht, im eigenen Kinderzimmer. Heute bringt ihm sein Online-Business rund 80 .000 Euro im Monat. Kommentiert Skill.'
 const TEXT5 = 'Gleiches Alter, gleiche Schule, gleiche Chancen. Der Unterschied? Er hat mit 16 angefangen, sich High-Ticket -Sales beizubringen. Heute verdient er 80 .000 Euro im Monat. Schreibt Start in die Kommentare.'
@@ -39,8 +41,8 @@ function video(text, look, layout = 'full') {
 describe('caption kits: registration', () => {
   it('four phrase kits plus the single-word special, each builds a caption file in every font', () => {
     expect(CAP_KITS).toEqual(['karaoke', 'pop', 'swap', 'boxword'])
-    for (const kit of ALL_KITS) {
-      for (const font of Object.keys(CAP_FONTS)) {
+    for (const kit of [...CAP_KITS, 'single']) {
+      for (const font of BASE_FONTS) {
         const { ass } = video(TEXT1, { kit, palette: 'sunny', font })
         expect(ass.kit).toBe(kit)
         expect(ass.text).toContain('PlayResX: 1080')
@@ -59,8 +61,9 @@ describe('caption kits: registration', () => {
     expect(makePhrases(v.words, 'single').every((p) => p.to === p.from)).toBe(true)
   })
   it('boxes and colours are really in the file', () => {
-    expect(video(TEXT1, { kit: 'karaoke', palette: 'sunny', font: 'poppins' }).ass.text).toMatch(/\\p1\}m /)
-    expect(video(TEXT1, { kit: 'boxword', palette: 'sunny', font: 'poppins' }).ass.text).toMatch(/\\p1\}m /)
+    // no box behind any word (owner 2026-11-29): the karaoke key word is coloured instead
+    expect(video(TEXT1, { kit: 'karaoke', palette: 'sunny', font: 'poppins' }).ass.text).not.toMatch(/\\p1/)
+    expect(video(TEXT1, { kit: 'karaoke', palette: 'sunny', font: 'poppins' }).ass.text).toMatch(/\\1c&H[0-9A-F]{6}&/)
     expect(video(TEXT1, { kit: 'pop', palette: 'sunny', font: 'poppins' }).ass.text).toMatch(/\\fscx\d+\\fscy\d+\\t\(0,70,/)
   })
 })
@@ -68,7 +71,7 @@ describe('caption kits: registration', () => {
 describe('caption kits: safe area', () => {
   const long = 'Er arbeitet im Online-Business-Bereich-Hochpreisverkauf seit 2024.'
   for (const kit of ALL_KITS) {
-    for (const font of Object.keys(CAP_FONTS)) {
+    for (const font of BASE_FONTS) {
       for (const layout of ['sq', 'full']) {
         it(`${kit} ${font} ${layout}: every word at its biggest inside x 180-900 and the safe zone`, () => {
           for (const text of [TEXT1, TEXT5, long]) {
@@ -98,10 +101,10 @@ describe('caption kits: safe area', () => {
       const m = fontMeasurer(FONTS)
       const size = 100
       const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n`
-      for (const [key, f] of Object.entries(CAP_FONTS)) {
+      for (const [key, f] of Object.entries(CAP_FONTS).filter(([k]) => BASE_FONTS.includes(k))) {
         const ass = `${head}Style: S,${f.name},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,${f.bold},0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.00,S,,0,0,0,,{\\an5\\pos(540,960)}Hamburg Wellen\n`
         writeFileSync(path.join(dir, 't.ass'), ass)
-        for (const file of Object.values(CAP_FONTS).map((x) => x.file)) writeFileSync(path.join(dir, file), readFileSync(path.join(FONTS, file)))
+        for (const file of BASE_FONTS.map((k) => CAP_FONTS[k].file)) writeFileSync(path.join(dir, file), readFileSync(path.join(FONTS, file)))
         execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=black:s=1080x1920:r=1', '-vf', 'ass=t.ass:fontsdir=.', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', 'o.raw'], { cwd: dir })
         const g = readFileSync(path.join(dir, 'o.raw'))
         let x0 = 1080
@@ -165,40 +168,24 @@ describe('caption colours: contrast and the clip', () => {
 })
 
 describe('caption backstop: readable over the brightest clip', () => {
-  it('white reaches 4.5:1 over any light under the captions (plain, or with thicker outline and a plate)', () => {
+  it('white or the black outline reaches 4.5:1 over any light; never a plate (owner 2026-11-29); brighter = stronger outline', () => {
     for (let i = 0; i <= 100; i++) {
-      const b = backstopFor({ p50: i / 100, p90: i / 100 })
-      expect(b.contrast, `p90 ${i / 100}`).toBeGreaterThanOrEqual(4.5)
-      if (b.plate) {
-        expect(b.bord).toBeGreaterThan(1)
-        expect(b.plate).toBeLessThanOrEqual(0.85)
+      for (const p50 of [i / 200, i / 100]) {
+        const b = backstopFor({ p50, p90: i / 100 })
+        expect(b.contrast, `p90 ${i / 100}`).toBeGreaterThanOrEqual(4.5)
+        expect(b.plate).toBe(0)
       }
     }
-    expect(backstopFor({ p50: 0.02, p90: 0.05 }).plate).toBe(0)
-    expect(backstopFor({ p50: 0.9, p90: 0.95 }).plate).toBeGreaterThan(0.5)
-    // bright highlights over a mostly dark area: thick outline, no plate (the reference look)
-    const mid = backstopFor({ p50: 0.2, p90: 0.9 })
-    expect([mid.plate, mid.bord]).toEqual([0, 1.7])
-    expect(mid.contrast).toBeGreaterThanOrEqual(4.5)
-    // the plate exactly where white falls under 1.6:1 against the median of the caption area
-    for (let i = 0; i <= 100; i++) {
-      const p50 = i / 100
-      const b = backstopFor({ p50, p90: Math.min(1, p50 + 0.3) })
-      expect(b.plate > 0, `p50 ${p50}`).toBe(1.05 / (p50 + 0.05) < 1.6)
-      expect(b.contrast).toBeGreaterThanOrEqual(4.5)
-    }
+    expect(backstopFor({ p50: 0.02, p90: 0.05 }).bord).toBe(1)
+    expect(backstopFor({ p50: 0.2, p90: 0.9 }).bord).toBe(1.7)
+    expect(backstopFor({ p50: 0.9, p90: 0.95 }).bord).toBeGreaterThan(2)
   })
-  it('a bright cut gets the plate and the thicker outline in the file, a dark one neither', () => {
+  it('a bright cut gets the thicker outline in the file, nothing is drawn behind the text', () => {
     const { ass } = video(TEXT1, { kit: 'swap', palette: 'gold', font: 'anton' })
-    expect(ass.plates.length).toBeGreaterThan(0)
-    expect(ass.text).toMatch(/\\blur6\\1c&H000000&\\1a&H[0-9A-F]{2}&\\p1\}m /)
-    // the bright cuts' words carry the thicker outline (1.7x the base)
-    const thick = ass.events.find((e) => e.back.plate)
-    expect(thick.back.bord).toBeGreaterThan(1.5)
-    const bright = ass.events.filter((e) => e.back.plate)
-    const dark = ass.events.filter((e) => !e.back.plate)
-    expect(bright.length).toBeGreaterThan(0)
-    expect(dark.length).toBeGreaterThan(0)
+    expect(ass.plates).toHaveLength(0)
+    expect(ass.text).not.toMatch(/\\p1/)
+    expect(ass.events.filter((e) => e.back.bord > 1).length).toBeGreaterThan(0)
+    expect(ass.events.filter((e) => e.back.bord === 1).length).toBeGreaterThan(0)
   })
   it('bandStats: white is bright, black is dark', () => {
     const f = (v) => Buffer.from(new Array(300).fill(v))
@@ -212,8 +199,8 @@ describe('caption backstop: readable over the brightest clip', () => {
 
 describe('caption size: big enough on a phone', () => {
   it('ordinary sentences keep the full kit size (1.25x the first version), no shrinking', () => {
-    for (const kit of ALL_KITS) {
-      for (const font of Object.keys(CAP_FONTS)) {
+    for (const kit of ALL_KITS.filter((k) => k !== 'edel')) {
+      for (const font of BASE_FONTS) {
         for (const text of [TEXT1, TEXT5]) {
           const { ass } = video(text, { kit, palette: 'sunny', font })
           const m = fontMeasurer(FONTS)
@@ -275,7 +262,7 @@ describe('caption looks: rotation between videos', () => {
         looks.push(look)
         h = remember(h, { ...v, capKit: look.kit, palette: look.palette }, `a${i % 3}`, [])
       }
-      expect(new Set(looks.map((l) => l.kit)).size).toBe(ALL_KITS.length)
+      expect(new Set(looks.map((l) => l.kit)).size).toBe(CAP_KITS.length + 1)
       expect(new Set(looks.map((l) => l.palette)).size).toBeGreaterThanOrEqual(8)
     })
   }

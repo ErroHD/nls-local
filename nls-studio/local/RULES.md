@@ -82,6 +82,37 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - Code: `worker/lib/kicaps.mjs`, angewendet in `lib/kirender.mjs` (`sampleClipColors`). Tests:
   `worker/lib/kicaps.test.mjs`. Vergleich: `local/ki-captions-sheet.jpg` (`node local/tools/ki-captions-sheet.mjs`).
 
+## NIEMALS Hintergrund auf Schrift (Kunde, 2026-11-29, gilt vor allem anderen)
+
+> „niemals Hintergrund auf Schrift, sieht extrem kacke aus“
+
+- Keine Box, Platte, Band, Pille, Wort-Box, Hook-Box, Titelkarte hinter Text — in Slides, KI-Story und Untertiteln.
+  Betonung nur über Farbe, Strichstärke, Größe oder die kursive Serif. Die Kontrast-Absicherung ist nur noch
+  Kontur und Schatten (hell: Kontur ×1,7, sehr hell ×2,2). Geprüft in `textvariants.test.mjs` / `kicaps.test.mjs`.
+- Dadurch: A 1736 Stile, B 739, C 825 (B und C unter 1000, nicht mit Fast-Doppelten aufgefüllt).
+
+## Text-Stile: 1000+ Varianten je Familie (Kunde, 2026-11-29)
+
+> „1000+ Varianten JE Familie, alle wirklich unterschiedlich, pro Installation gemischt“
+
+- Drei Familien, je ein Pool aus Achsen (nicht Umfärbungen): **A** Slideshow-Schrift (`shared/slideVariants.js`),
+  **B** KI-Story-Untertitel (`kicaps.mjs` `KI_AXES`), **C** Untertitel allgemein (`capvariants.mjs`).
+- Jede Variante weicht von jeder anderen in ≥ 2 Achsen ab, die keine Farbe sind, und hat den Bild-Test bestanden
+  (dHash 256 Bit der Probe-Zeile, Schwelle über dem größten Abstand einer reinen Umfärbung, mindestens 6 Bit).
+  Pool und Abstände: `shared/textvariants-pool.js` (`node local/tools/text-styles-library.mjs`).
+- Dazu die vier Referenz-Behandlungen des Kunden (STYLE-SPEC): minimal (weiß, weicher Schatten, Wörter blenden
+  scharf, ein rotes Wort `#F84824`), schwarze Box (weiße Schrift), Band (dunkler Streifen), Hook (große erste Zeile,
+  Schlüsselwort in weißer Box mit schwarzer Schrift).
+- **Lieblings-Looks des Kunden (29.11.) zuerst**: KI „edel“ (weiße ruhige Sans, Schlüsselwort in warmer kursiver Serif,
+  Wörter blenden scharf ein, ab und zu ein großes Schreibschrift-Wort, optional Titelkarte; Referenz text-ref-1337),
+  Untertitel „edel“ (eine Zeile, Schlüsselwort kursiv in warmer Farbe), Slides edel / naviou / hook. Sie werden beim
+  Wählen stark bevorzugt (KI edel ×5, Untertitel edel ×25, Slides ×6; die fünf alten Slide-Stile ×0,2).
+- Ein Stil pro Video; derselbe Stil für denselben Kunden erst wieder, wenn 85 % des Pools benutzt sind
+  (`history.json`: `slideStyles`, `kiVariants`, `capVariants`); mit Stil-DNA gewichtet. Storytelling nur K1-Aufbau.
+- Lesbarkeit wie vorher: Mindestgrößen, Kontrast-Absicherung, sichere Zone, keine erzwungene Kleinschreibung.
+- Eigene Stile: `<NLS_HOME>/eigene/text-styles/<A|B|C>/*.json` (Skill `local/skills/nls-variation.md`).
+- Abschalten: `KI_VARIANTS=off`, `CAP_VARIANTS=off`; erzwingen: `SLIDE_STYLE=A0123`.
+
 ## Motion Graphics: viele Grafik-Typen pro Video (Kunde, 2026-11-28)
 
 > „die Motion Graphics sehen ja immer noch gleich aus“
@@ -218,3 +249,61 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
     `eigen-<name>`).
 - `NLS_HOME/variation.json` (vom Worker nach jedem Video geschrieben): Anzahl Videos, ob ein neuer Look fällig ist (alle
   5 Videos), was die letzten Videos zeigten, welche eigenen Looks registriert sind; `erfunden` führt Claude.
+
+## Motion-Graphics-Bibliothek: 1000+ verschiedene Grafiken (Kunde, 2026-11-29)
+
+> „Bau einen Ordner mit 1000+ Motion Graphics, die ALLE KOMPLETT unterschiedlich sind, benutze die, mische die …
+> irgendwann hat jeder die gleichen, das wollen wir nicht.“
+
+- Eine Bibliotheks-Grafik = **Archetyp** (Informations-Design: Zähler, Tacho, Ring, Balken, Linie, Fläche, Versus,
+  Checkliste, Zeitleiste, Trichter, Pyramide, Kassenzettel, Preisschild, Benachrichtigung, Chat, Kalender, Suchleiste,
+  Terminal, Karten-Pin, Laufband, Kartenstapel, Schlagzeile, Polaroid, Notizzettel, Stempel, Fluss, Venn, Zitat,
+  Rangliste, Vorher/Nachher, Kachelraster, Wortstapel, Frage, Schieberegler, Schalter, Profilkarte, Warn-Pille, Browser,
+  Lader, Punktmatrix, Mosaik, große Zahl, Foto-Zeitleiste) × **Bewegung** (20: slam, wipe, draw, flap, type, elastic,
+  flip, slide, scramble, domino, liquid, assemble, rotate, zoom, path, rise, whip, blurin, cursor, drop) × **Oberfläche**
+  (flat, outline, paper, glass, neon, halftone, duotone, extruded, brutal, soft, cine, lineart) × **Platzierung** (10: center, top,
+  left, split, tilt, low, hero, band, upper, offset) + optional ein Akzent (Unterstrich, Strahlen, Pfeil, Ecken).
+- **Verschieden heißt Struktur, nicht Farbe:** je zwei Einträge unterscheiden sich in mindestens 2 der 4 Achsen (a), und
+  ihre Graustufen-Bilder bei 30/60/90 % (dHash + pHash, 384 Bit) liegen weiter auseinander als die geeichte Schwelle für
+  offensichtliche Beinahe-Duplikate (dieselbe Grafik mit anderem Text / umgefärbt) (b). Farbe und Schrift kommen immer
+  aus dem Theme des Videos.
+- **Familien (eine pro Video):** `theme` (das Theme des Videos, 9 Oberflächen), `clean` (Clean-UI nach den Referenzen
+  des Kunden vom 2026-11-29: kühles Weiß/Grau, schwarze Grotesk, ein rotes Detail #F84824, weiche UI-Karten mit
+  geschichteten Schatten, schwarze Chips; hell und dunkel), `cine` (Verlauf Creme→Pfirsich oder Dunkelrot→Schwarz, gelbe
+  Markierung #ECC86C; hell und dunkel), `line` (dunkle warme Line-Art nach einer weiteren Referenz: Bühne #1E1915
+  mit Vignette und Bokeh, dünne weiße Linien, die sich zeichnen, Akzent #E8892B). Rezepte, Zeiten, Farben: `C:\Users\ErroHD\NLS-refanalyse\STYLE-SPEC.md`
+  (Komponenten C01–C55, Übergänge T1–T12). Die Referenz-Familien bewegen sich nur wie die Referenzen (whip, cursor,
+  blurin, drop, type, wipe, draw, slide, rise, scramble). Wählt ein Video `clean`/`cine`, trägt das ganze Video ihr Theme.
+- **Auswahl** (`worker/lib/mglib.mjs` `mixLibrary`, im Just Cut nach den Designs): ein Teil der geplanten Grafiken wird
+  zur Bibliotheks-Grafik **desselben Inhalts** (Zahl, Liste, Aussage, Vergleich … aus den Variablen des Plans, nie
+  erfunden), passend zu den gesagten Wörtern (Themen-Tags), gewichtet mit der Stil-DNA. Nie dieselbe Grafik nochmal für
+  denselben Kunden, bis 80 % der passenden Grafiken gezeigt sind (`NLS_HOME/mglib-history.json`); im Video nie zweimal
+  derselbe Archetyp hintereinander, mindestens 3 Bewegungen. Kleine oder Stunden-Beträge (< 1000 €, „pro Stunde“)
+  zeigt die Bibliothek nie. **Mischen:** der Picker darf einem Eintrag eine andere Bewegung geben, wenn die Kombination
+  weiterhin (a) erfüllt.
+- **Eigene Einträge des Kunden:** `eigene/mglib/<name>.json` (ein Eintrag oder eine Liste, Schema wie
+  `mograph/library/index.json`: `{ "a": "<archetyp>", "m": "<bewegung>", "f": "<oberfläche>", "c": "<platzierung>",
+  "x": "<akzent>" }`); bleibt bei Updates erhalten, wird wie die mitgelieferten gewählt.
+- Neu bauen (nach Änderungen an `mograph/library/runtime.js`): `start /low /affinity FF node
+  mograph/library/generate.mjs` (Index + Kontaktbögen), Filme: `node mograph/library/previews.mjs`. Übersicht für den
+  Inhaber: `Desktop\NLS-Motion-Graphics-Bibliothek\`.
+- **Bewegung für alle Familien wie in den naviou-Referenzen** (ein gemeinsames Modul in `runtime.js`): Auftritte
+  9–12 Bilder mit starkem Ease-out (expo), Unschärfe nur in den ersten Bildern, Versatz 3–9 Bilder, Wort-für-Wort mit
+  Cursor-Block, ruhiges Schweben beim Halten, Abgang nach links mit Unschärfe (T1). Kamera nur in der Grafik (≤ 1,03).
+- **Größe:** der Inhalt jeder Grafik wird nach dem Layout auf ~74 % der sicheren Breite skaliert (Höhe im sicheren
+  Bereich 9–77,5 %), die Platten (Papier, Glas, Karte …) umschließen ihn.
+- **Kamerafahrten (Sequenz-Kamera, Kunde 2026-11-29):** 2–4 aufeinanderfolgende Bibliotheks-Grafiken (Lücke ≤ 2,2 s,
+  zusammen ≤ 8,5 s) werden EINE Sequenz auf einer gemeinsamen 3D-Fläche (`worker/lib/mgseq.mjs`, Szene `mgseq`):
+  8 Anordnungen (row, column, diagonal, grid, depth, arc, scatter, stairs), Fahrten pan / whip / dolly / orbit /
+  push-pan / rack, Halten drift / push, Ende Pull-out-Komposit (T6) / Orbit / Push; Ein- und Ausgang T1, T5, T9,
+  Kippen / T2, T8. Karten in 2.5D (Restneigung), Tiefenunschärfe auf den Karten außerhalb des Fokus. Nie dieselbe
+  Pfad-Form wie die letzten Sequenzen des Kunden (`NLS_HOME/mglib-history.json`). Abschalten: `MG_SEQ=off`.
+- **Nie ein Hintergrund hinter Text** (Kunde 2026-11-29): keine Markierungs-Boxen, keine Bänder oder Pillen hinter
+  Wörtern. Betonung nur über Farbe, Gewicht oder die Serifen-Kursive. UI-Karten als Objekte sind erlaubt.
+- **Automatische Prüfung** jeder Variante (`generate.mjs`, bei 30/60/90 %): kein beschnittener Text, keine
+  Überlappung, Kontrast, Inhalt ≥ 60 % der Breite und ≥ 20 % der Fläche, keine leeren Karten, keine Box hinter Text,
+  keine Deko-Wörter; was durchfällt, kommt nicht in den Index.
+- **Welten:** neben theme / clean / cine / line die Familien `editorial` (Magazin, Farbblock, Spaltenlinien, Serife),
+  `collage` (Packpapier, gerissenes Papier, Klebeband), `swiss` (Raster, hartes Schwarz/Weiß, roter Balken) und
+  `glass3d` (Nachtblau, Licht, Glasplatte in 3D).
+- Abschalten: `MG_LIB=off`; eine Familie erzwingen: `MG_LIB_FAMILY=clean|cine|line|theme|editorial|collage|swiss|glass3d`.

@@ -100,3 +100,9 @@ Dann gelten Start/Ende in Sekunden des Videos (aus `all` im Dump) und die Variab
 - Gültiges JSON mit `scenes` als Liste? Jede `i` aus dem Dump höchstens einmal?
 - Jede `phrase` steht wörtlich in `now` des Fensters und beginnt in den ersten ~1,5 s des Fensters? Jedes Label ist gesagt?
 - Die Seite zeigt unter Einstellungen → Status den Auftrag nicht mehr als wartend, sobald der Worker den Plan gelesen hat.
+
+## Motion-Graphics-Bibliothek
+
+Ein Teil der Grafiken wird nach deinem Plan automatisch zu einer Bibliotheks-Grafik **desselben Inhalts** (Familie des
+Videos im Dump unter `variety.bibliothek`). Du planst weiter nur Inhalt und Wörter; schreibe Zahlen, Listen und Aussagen
+so, wie sie gesagt werden, dann passen alle Varianten. Neue Einträge: `local/skills/nls-variation.md`.
