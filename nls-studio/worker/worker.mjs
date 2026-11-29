@@ -825,9 +825,10 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             plan.mgVars = themeVars(theme)
             log(`  Grafik-Theme: ${plan.mgTheme}`)
           }
+          // 1.7.1: library and sequence camera are opt-in (MG_LIB=on, MG_SEQ=on) until the camera rebuild passes review
           // the motion-graphics library (owner 2026-11-29, lib/mglib.mjs): per video one look family; the owner's reference
           // families (clean UI, cinematic gradient) bring their own theme, which then dresses every graphic of the video
-          const libOn = LOOK === 'line' && process.env.MG_LIB !== 'off' && cards.height > cards.width && loadLibrary().length > 0
+          const libOn = LOOK === 'line' && process.env.MG_LIB === 'on' && cards.height > cards.width && loadLibrary().length > 0
           const libHist = libOn ? readLibHistory(job.owner_email) : null
           const mgFamily = libOn ? pickFamily(seed, libHist.families, { only: process.env.MG_LIB_FAMILY || null }) : null
           if (mgFamily) {
@@ -909,7 +910,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             }
             // the sequence camera (owner 2026-11-29: "Kamerafahrten wie in den 4 Videos"): consecutive library graphics
             // become one sequence on a shared 3D canvas with a camera path the customer's recent sequences did not have
-            if (mgFamily && process.env.MG_SEQ !== 'off') {
+            if (mgFamily && process.env.MG_SEQ === 'on') {
               const sq = buildSequences(ins, { seed, recent: libHist.seqs ?? [] })
               ins = sq.inserts
               plan.mgSeqs = sq.paths
