@@ -127,7 +127,10 @@ gesprochenen Wort, kurz und schnell, immer Abwechslung, nichts Scammiges). Schre
 
 ## 7. Variationen hinzufügen (Skill `/nls-variation`)
 
-Der Kunde darf eigene Variationen (Farben, Untertitel-Looks, Szenen, Texte, Sounds) ergänzen. Ablauf, immer so:
+Der Kunde darf eigene Looks bauen lassen, genau so wie das NLS-Team: Er schickt einen TikTok-/Instagram-Link, ein Video
+oder einen Screenshot über das „+“, eine Sprachnachricht oder Feedback („die Untertitel sind zu groß“, „mehr
+Abwechslung“, „so wie in dieser Referenz“). Du schaust es dir an, sagst in 2-3 Sätzen, was du baust, und baust es als
+**neue** Option ein. Die genaue Anleitung mit allen Stellen im Code steht im Skill `nls-variation`. Ablauf, immer so:
 
 1. **Regel zuerst aufschreiben** in `eigene/VIDEO-RULES.md` (gehört dem Kunden, Updates überschreiben sie nie): was, warum,
    für welches Format, woran man es im Video erkennt. Gibt es im Programm eine `VIDEO-RULES.md`
@@ -135,8 +138,12 @@ Der Kunde darf eigene Variationen (Farben, Untertitel-Looks, Szenen, Texte, Soun
 2. Im Code nach dem vorhandenen Muster ergänzen (eine Variation neben den bestehenden, nie die bestehenden ersetzen).
    Eigene Dateien nach Möglichkeit unter `eigene/` oder mit dem Präfix `eigene-`, damit Updates nicht kollidieren.
 3. Test ergänzen und `cd nls-studio && npm test` muss **grün** bleiben; dazu `npm run local:check`.
-4. Ein Testvideo rendern und mit `examples/` vergleichen. Nur wenn es mindestens gleich gut aussieht, behalten.
-5. Committen (`git add -A && git commit -m "Variation: …"`) und pushen in das eigene Repo des Kunden.
+4. Ein kurzes Testvideo mit genau diesem Look rendern, in den Chat schicken (Handy) bzw. den Pfad nennen (PC) und fragen:
+   „Behalten?“ Nur bei Ja behalten, sonst alles zurücknehmen.
+5. Speichern: am PC committen (`git add -A && git commit -m "Variation: …"`); Updates führen es zusammen und behalten
+   es. In der Cloud nach jeder Änderung `node install/variationen.mjs sichern` und `~/NLS/meine-variationen.zip` in den
+   Chat schicken („Heb diese Datei auf, in einer neuen Sitzung schickst du sie mir über das ‚+‘.“). In einer neuen
+   Cloud-Sitzung einmal danach fragen und mit `node install/variationen.mjs wiederherstellen <Datei>` einspielen.
 
 **Nie die Qualität senken:** keine kleinere Auflösung oder Bitrate, keine Tests abschalten oder lockern, keine Prüfungen
 entfernen, keine Regel aus `VIDEO-RULES.md` aufweichen, um etwas "schneller" zu machen.

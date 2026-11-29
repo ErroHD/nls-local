@@ -113,7 +113,15 @@ main() {
 
   if [ -d "$DIR/.git" ]; then
     say "Aktualisiere NLS Local ..."
-    git -C "$DIR" pull --ff-only || printf '  HINWEIS: Aktualisieren ging nicht (eigene Änderungen?), es geht mit dem vorhandenen Stand weiter.\n'
+    if ! git -C "$DIR" pull --ff-only </dev/null; then
+      # eigene Variationen (eigene Commits): zusammenführen statt nur vorspulen, die Variationen bleiben
+      (cd "$DIR" && node install/update.mjs </dev/null)
+      case $? in
+        0) ;;
+        2) printf '  HINWEIS: Update und eigene Variationen überschneiden sich. Claude löst das (Skill nls-update).\n' ;;
+        *) printf '  HINWEIS: Aktualisieren ging nicht, es geht mit dem vorhandenen Stand weiter.\n' ;;
+      esac
+    fi
   elif [ -f "$DIR/.nls-files.txt" ] || [ "${NLS_GET_RAW:-0}" = 1 ]; then
     fetch_raw
   else

@@ -32,7 +32,15 @@ if (-not (Have 'git')) {
 if (Test-Path (Join-Path $Dir '.git')) {
   Say 'Aktualisiere NLS Local ...'
   git -C $Dir pull --ff-only
-  if ($LASTEXITCODE -ne 0) { Write-Host '  HINWEIS: Aktualisieren ging nicht (eigene Änderungen?). Es geht mit dem vorhandenen Stand weiter.' -ForegroundColor Yellow }
+  if ($LASTEXITCODE -ne 0) {
+    # eigene Variationen (eigene Commits): zusammenführen statt nur vorspulen, die Variationen bleiben
+    Push-Location $Dir
+    node install\update.mjs
+    $u = $LASTEXITCODE
+    Pop-Location
+    if ($u -eq 2) { Write-Host '  HINWEIS: Update und eigene Variationen überschneiden sich. Claude löst das (Skill nls-update); bis dahin bleibt der alte Stand.' -ForegroundColor Yellow }
+    elseif ($u -ne 0) { Write-Host '  HINWEIS: Aktualisieren ging nicht. Es geht mit dem vorhandenen Stand weiter.' -ForegroundColor Yellow }
+  }
 } elseif (Have 'git') {
   Say 'Lade NLS Local ...'
   git clone "https://github.com/$Repo.git" $Dir
