@@ -303,7 +303,8 @@ const UPPER = { poppins: false, barlow: true, anton: false }
 const SIZE = { poppins: 46, barlow: 58, anton: 54, 'special-barlow': 66, 'special-anton': 66 } // Anton 66 since 22.11. (NACHTRAG §1, Audio 10)
 
 /** Spannungs-Techniken (§3), alternated between videos. */
-export const TECHNIQUES = ['slowfast', 'black', 'freeze', 'openq', 'slowmo', 'minicuts', 'zoom']
+// 'zoom' is out (owner 2026-11-30: no effects)
+export const TECHNIQUES = ['slowfast', 'black', 'freeze', 'openq', 'slowmo', 'minicuts']
 
 /**
  * The look of the next video from the owner's KI history ({layouts, caps, styles, techniques}, oldest first):

@@ -126,6 +126,9 @@ und plane in der Cloud nicht mehr als 2-3 große Videos pro Sitzung.
 Ist der Sound-Topf leer, kommen Slideshows und Viral-Videos **ohne Musik**: dem Kunden sagen, dass er den Sound beim
 Posten in TikTok hinzufügt.
 
+**Keine Effekte, keine Filter (Pflicht):** keine Zoom-Punches, Blitze, Wackeln, Film-Burns, Light-Leaks, Blur-Übergänge,
+Farbfilter. Viral-Schrift = Original-TikTok-Look (TikTok Sans SemiBold, dünner Rand). Neue Clips bevorzugen.
+
 **Vor dem Schicken selbst prüfen (Pflicht):** jedes Bild/Video ansehen (Videos mit ≥ 5 Bildern pro Sekunde). Passt der
 Text zum Bild? „Bro“/„wir“ nur, wenn eine zweite Person zu sehen ist. Kein Kasten hinter Schrift. Kein Drop ohne Sound.
 

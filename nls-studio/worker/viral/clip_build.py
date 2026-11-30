@@ -64,7 +64,8 @@ def detect_cuts(src, fps):
 
 HERE = Path(__file__).resolve().parent.parent
 import sounds as _sounds  # noqa: E402  (sound root + catalogue of the worker)
-FONT = Path(__file__).resolve().parent / "fonts" / "TikTokSans-800.ttf"  # Erik 2026-11-20: Stil C immer
+# owner 2026-11-30: "nimm die Original TikTok Schriftart": TikTok Sans SemiBold like the in-app Classic text
+FONT = Path(__file__).resolve().parent / "fonts" / "TikTokSans-600.ttf"
 W, H, FPS = 1080, 1920, 30
 SAFE_W = 0.50      # text block <= 50 % of the width (measured: 35-50 %, ~20-26 characters per line), never past x=0.84
 TEXT_Y = 0.46      # centre of the text block, as in the hits (45-52 %)
@@ -97,9 +98,16 @@ def text_layer(text, size=TEXT_SIZE, width=SAFE_W, align="center", color=(255, 2
     d = ImageDraw.Draw(fill)
     for i, (l, w) in enumerate(zip(lines, widths)):
         x = pad if align == "left" else pad + (tw - 2 * pad - w) / 2
-        d.text((x, pad + i * lh), l, font=font, fill=(*color, 255), stroke_width=max(2, round(size * 0.065)),
+        d.text((x, pad + i * lh), l, font=font, fill=(*color, 255), stroke_width=max(1, round(size * 0.035)),
                stroke_fill=(0, 0, 0, 255))
-    return fill
+    # the in-app look: a soft dark shadow under the text, no box
+    sh = Image.new("RGBA", fill.size, (0, 0, 0, 0))
+    sh.putalpha(fill.getchannel("A").point(lambda a: int(a * 0.55)))
+    sh = sh.filter(ImageFilter.GaussianBlur(max(2, size // 12)))
+    out = Image.new("RGBA", fill.size, (0, 0, 0, 0))
+    out.alpha_composite(sh, (0, max(1, size // 24)))
+    out.alpha_composite(fill)
+    return out
 
 
 def read_time(text):
@@ -340,7 +348,7 @@ def build(job_path: Path):
                     t_in = max(a, min(t_in, b - frames / FPS))
             out = td / f"s{i:02d}.mp4"
             render_shot(src, t_in, frames, out, still=c.get("still", False),
-                        punch=mode == "drop" and i == wende_i and job.get("punch", True))
+                        punch=mode == "drop" and i == wende_i and job.get("punch", False))  # no punch zoom: owner 2026-11-30, no effects
             return out, t_in
 
         # NLS speed-up (2026-11-28): the shots are independent (cut search in their clip, HDR tone map, encode), so

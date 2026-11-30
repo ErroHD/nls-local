@@ -977,6 +977,9 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           log(`  Regeln: Stil ${style.key}${op ? `, Eröffnungs-Grafik @${op.start}` : ''}, ${punches.length} Zoom-Punches (${punches.map((x) => x.kind[0]).join('')}), Übergänge ${trans.map((x) => x.kind).join('/')}`)
           log(`  Referenz-Schnitt: ${keep.length} Grafiken, ${pills.length} Pills, Flashes ${refT.burns.join(', ')}, Close-up ${refT.closeAt ?? '-'}`)
         }
+        // owner 2026-11-30: no effects and no filters ("macht immer so Effekte und Filter rein, das darf nicht"): no blur
+        // cuts, film burns, flashes, invert, light leaks or zoom punches; clean cuts and the graphics only
+        if (refT) Object.assign(refT, { trans: [], punches: [], burns: [], closeAt: null, blurs: [] })
       }
       // landscape: beside the speaker, but in the middle of the frame while a stock clip fills it (references)
       let stockWin = []
@@ -1638,7 +1641,41 @@ async function renderViralJob(job, counts, report, temps, short) {
 }
 
 const clipLen = new Map()
-/** ids of local library clips under 3 s (probed once per file, kept for the worker's lifetime). */
+const clipBars = new Map()
+/**
+ * Height share of the real picture (black bars burned into the source give < 1). A bar row is uniform and dark in three
+ * frames of the clip; a night sky is never that uniform (cropdetect took dark night clips for bars).
+ */
+async function pictureShare(file, dur) {
+  const W = 54
+  const H = 96
+  const rows = Array.from({ length: H }, () => ({ min: 255, max: 0, sum: 0 }))
+  try {
+    for (const f of [0.25, 0.5, 0.75]) {
+      const { stdout } = await execFileP('ffmpeg', ['-v', 'error', '-ss', String(dur * f), '-i', file, '-frames:v', '1', '-vf', `scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { encoding: 'buffer', maxBuffer: 1 << 20, timeout: 60_000 })
+      if (stdout.length < W * H) return 1
+      for (let y = 0; y < H; y++) {
+        const r = rows[y]
+        for (let x = 0; x < W; x++) {
+          const v = stdout[y * W + x]
+          if (v < r.min) r.min = v
+          if (v > r.max) r.max = v
+          r.sum += v
+        }
+      }
+    }
+  } catch {
+    return 1
+  }
+  const bar = (r) => r.max - r.min <= 8 && r.sum / (3 * W) < 40
+  let top = 0
+  while (top < H && bar(rows[top])) top++
+  let bottom = 0
+  while (bottom < H - top && bar(rows[H - 1 - bottom])) bottom++
+  return (H - top - bottom) / H
+}
+/** ids of local library clips that make a broken shot: under 3 s, or with black bars in the source (owner 2026-11-30
+ *  test). Probed once per file, kept for the worker's lifetime. */
 async function shortClips(items, min = 3) {
   const out = {}
   for (const it of items) {
@@ -1646,6 +1683,10 @@ async function shortClips(items, min = 3) {
     if (!p || (it.kind && it.kind !== 'video')) continue
     if (!clipLen.has(p)) clipLen.set(p, await probeDuration(p).catch(() => Infinity))
     if (clipLen.get(p) < min) out[it.id] = true
+    else {
+      if (!clipBars.has(p)) clipBars.set(p, await pictureShare(p, clipLen.get(p)))
+      if (clipBars.get(p) < 0.85) out[it.id] = true
+    }
   }
   return out
 }

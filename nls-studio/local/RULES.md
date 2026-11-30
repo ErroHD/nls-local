@@ -26,6 +26,13 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - Code: `worker/lib/mgtheme.mjs` (Tabellen, Auswahl, `themeScene`), angewendet in `worker.mjs` (Just Cut, Look
   `line`) und `lib/hfinsert.mjs` (jede Szene beim Zusammenbauen). Storytelling (Eriks Grafiken) ist davon nicht betroffen.
 
+## Keine Effekte, keine Filter, Original-TikTok-Schrift, neue Clips (Kunde, 2026-11-30)
+
+- **Keine Effekte und keine Filter** in keinem Format: keine Zoom-Punches, Blitze, Wackeln, Film-Burns, Light-Leaks,
+  Blur-Übergänge, Invert, Farbfilter. Saubere Schnitte; nur die Grafiken und die ruhige Sprecher-Kamera (max. 1,04).
+- **Schrift im Viral-Format = Original-TikTok-Look:** TikTok Sans SemiBold, weiß, dünner Rand, weicher Schatten, kein Kasten.
+- **Neue Clips bevorzugen:** Clips aus dem Material-Update oder frisch getaggt kommen bei der Auswahl zuerst.
+
 ## Sound-Topf, Fotos als Bild, Text passt zum Bild (Kunde, 2026-11-30)
 
 - **Sound-Topf:** Sounds liegen in `NLS/Material/Sounds/<Format>/` (Viral, Slideshow, JustCut, Storytelling, KI-Story;

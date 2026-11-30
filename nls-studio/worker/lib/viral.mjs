@@ -105,18 +105,18 @@ export function soundFor(story, sounds = loadSounds()) {
  * Clips for the story from the anonym library: items { id, name, local: { path } } with content tags
  * (data/clip-scenes.json). Never party clips, faces into the camera, dark or excluded clips, none of the recently used.
  */
-export function pickClips(items, story, seed, { recent = [], exclude = {}, scenes } = {}) {
+export function pickClips(items, story, seed, { recent = [], exclude = {}, scenes, fresh = newClipKeys() } = {}) {
   const r = rng(seed ^ 0x5bd1e995)
   const usable = []
   for (const it of items) {
     if (exclude[it.id] || (it.kind && it.kind !== 'video')) continue
     const sc = (it.local?.path && sceneOf(path.basename(it.local.path), scenes)) || sceneOf(it.id, scenes) || sceneOf(it.name ?? '', scenes)
     if (!sc || sc.exclude || !sc.tags?.length || isParty(sc.tags)) continue
-    usable.push({ file: it.local?.path ?? null, id: it.id, tags: sc.tags }) // file is filled in after the download
+    usable.push({ file: it.local?.path ?? null, id: it.id, tags: sc.tags, fresh: isNew(it, fresh) ? 2.5 : 0 }) // file is filled in after the download
   }
   const used = new Set(recent)
   const take = (want, n, avoid) => {
-    const score = (c) => c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5
+    const score = (c) => c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5 + c.fresh
     const cands = usable.filter((c) => !avoid.has(c.id) && score(c) > 0.5).sort((a, b) => score(b) - score(a))
     const out = []
     for (const c of cands) {
@@ -132,6 +132,24 @@ export function pickClips(items, story, seed, { recent = [], exclude = {}, scene
   if (story.mode === 'cuts') return { before: [], after: take(story.tags ?? FLEX, nAfter, avoid) }
   return { before: [], after: [] }
 }
+
+/**
+ * Owner 2026-11-30 "nimm mehr von den neuen Clips": clips that came with a material update or were tagged by the
+ * customer (NLS_HOME/material-update/data and eigene/tags, clip-scenes.json) get +2.5 in the choice.
+ */
+export function newClipKeys(env = process.env) {
+  const keys = new Set()
+  if (!env.NLS_HOME) return keys
+  for (const p of [path.join(env.NLS_HOME, 'material-update', 'data', 'clip-scenes.json'), path.join(env.NLS_HOME, 'eigene', 'tags', 'clip-scenes.json')]) {
+    try {
+      for (const k of Object.keys(JSON.parse(readFileSync(p, 'utf8')))) keys.add(k).add(k.split('__')[0])
+    } catch {
+      // no update yet
+    }
+  }
+  return keys
+}
+const isNew = (it, keys) => keys.size > 0 && (keys.has(it.id) || (it.local?.path && keys.has(path.basename(it.local.path))))
 
 /** The job file for clip_build.py. photo: a local photo file (photo mode). */
 export function makeJob(story, { clips, photo, sound, out }) {
