@@ -172,6 +172,7 @@ export function workerEnv(L, settings, python, { studioPort = L.studioPort, stud
     ERIK_MEZZ_DIR: L.mezz,
     ERIK_PROJECTS_DIR: L.erikProjects,
     KI_AUDIO_DIR: L.a.kiAudios,
+    KI_FONTS_DIR: L.a.fonts, // KI-Story captions (Poppins, Barlow, Anton) from the pack
     NLS_VIRAL_SOUNDS: L.a.viralSounds,
     PYTHONUTF8: '1',
     // npx hyperframes@<version> from the npm cache, without asking the registry first (offline after the first run)

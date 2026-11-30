@@ -70,10 +70,14 @@ STY = {
  'S11': dict(f=('barlowb', 50, None), up=False, col=(255, 255, 255), key=(56, 189, 248), anim='glow', stroke=3),
 }
 BAND_H = 420; BAND_Y = CAP_Y - BAND_H // 2
+# NEVER a box behind words (owner 2026-11-29): the styles that drew a pill, bar, marker, red box, white box or a karaoke
+# box keep their font and colour, the key word / the current word gets the colour instead (readability = stroke only)
+NOBOX = {'karaoke': 'karaoke_col', 'pill': 'slide', 'marker': 'plain', 'redbox': 'plain', 'invert': 'plain', 'pillbg': 'plain', 'bar': 'plain'}
 
 class Captions:
     def __init__(self, path, style, start=0.0):
-        self.ch = json.load(open(path)); self.st = STY[style]; self.start = start
+        self.ch = json.load(open(path)); self.st = dict(STY[style]); self.start = start
+        if self.st['anim'] in NOBOX: self.st['anim'] = NOBOX[self.st['anim']]; self.st['stroke'] = max(self.st['stroke'], 3)
         self.f = font(*self.st['f']); self.lay = [self._layout(c) for c in self.ch]
 
     def _t(self, s): return s.upper() if self.st['up'] else s
@@ -121,7 +125,7 @@ class Captions:
             s, w = ws[i]; px, py, _ = pos[i]; age = t - x['s']; spoken = age >= -0.03
             col = st['col'] + (255,)
             if anim in ('slide', 'bounce', 'pill') and not spoken: continue
-            if x['k'] and spoken and anim not in ('karaoke', 'pill', 'marker', 'invert', 'redbox'): col = st['key'] + (255,)
+            if x['k'] and spoken and anim not in ('karaoke', 'karaoke_col', 'pill', 'marker', 'invert', 'redbox'): col = st['key'] + (255,)
             if anim == 'pill':
                 p = ease_out(age / 0.12); col = col[:3] + (int(255 * p),)
                 if x['k']:
@@ -172,6 +176,8 @@ class Captions:
             if anim == 'slide':
                 p = ease_out(age / 0.14); py += (1 - p) * 22; col = col[:3] + (int(255 * p),)
             if anim == 'bar' and not spoken: col = (255, 255, 255, 115)
+            if anim == 'karaoke_col':
+                if x['s'] - 0.03 <= t < (c[i + 1]['s'] - 0.03 if i + 1 < len(c) else x['e'] + 0.3): col = st['key'] + (255,)
             if anim == 'karaoke':
                 cur = x['s'] - 0.03 <= t < (c[i + 1]['s'] - 0.03 if i + 1 < len(c) else x['e'] + 0.3)
                 if cur:
