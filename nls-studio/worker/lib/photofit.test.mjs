@@ -14,7 +14,7 @@ test('Benya 2026-11-30: a bro text never goes on a photo of him alone', () => {
   expect(n.minFaces).toBe(2)
   expect(photoFits(n, { tags: ['night', 'selfie'] }, [face])).toBe(false) // his selfie, one face
   expect(photoFits(n, undefined, [face])).toBe(false) // unknown photo, one face
-  expect(photoFits(n, { tags: ['bro', 'night'] }, [face])).toBe(true) // tagged with the bro (second one from behind)
+  expect(photoFits(n, { tags: ['bro', 'night'] }, [face])).toBe(false) // the tag alone is not enough, two faces must be seen
   expect(photoFits(n, undefined, [face, { ...face, x: 0.1 }])).toBe(true) // two faces found
 })
 

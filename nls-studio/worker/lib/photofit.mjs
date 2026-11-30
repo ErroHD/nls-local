@@ -45,7 +45,8 @@ export function photoFits(needs, meta, faces = []) {
   if (!tagsAllow(needs, meta)) return false
   const tags = meta?.tags ?? []
   const n = faces.length
-  if (needs.minFaces >= 2) return n >= 2 || needs.need.some((x) => tags.includes(x))
+  // two faces really found: a "bro" tag alone let through a photo with only a hand at the edge (customer test 2026-11-30)
+  if (needs.minFaces >= 2) return n >= 2
   return n >= 1 || tags.some((x) => PERSON.includes(x))
 }
 
