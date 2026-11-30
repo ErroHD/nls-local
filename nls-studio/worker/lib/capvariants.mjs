@@ -24,7 +24,7 @@ export const C_AXES = {
   case: ['asis', 'upper'],
   anim: ['cut', 'riseblur', 'rise', 'drop', 'zoom', 'flip', 'stretch', 'wipe', 'type', 'blur'],
   treat: ['plain', 'clean', 'scrim', 'scrimStrong', 'bar', 'glow', 'minimal', 'cinema'],
-  band: [0.44, 0.5, 0.56, 0.62],
+  band: [0.7, 0.73, 0.76, 0.79], // owner 2026-11-30: never on his mouth; lower third, above TikTok's bottom bar
   weight: [700, 800, 900],
   scale: [1, 1.12, 1.25], // the key word (or the line) bigger, never smaller than the scene's own size
   align: ['center', 'left'], // left: the block starts at 12 % of the width (inside the safe area)
@@ -40,7 +40,7 @@ export const CE_AXES = {
   weight: [500, 600],
   serifScale: [1.1, 1.2, 1.35],
   anim: ['blur', 'riseblur', 'rise', 'type'],
-  band: [0.44, 0.5, 0.56, 0.62],
+  band: [0.7, 0.73, 0.76, 0.79], // owner 2026-11-30: never on his mouth; lower third, above TikTok's bottom bar
   lineSize: [0.072, 0.082], // the reel showed 0.046 / 0.052 tiny on a phone
   scrim: ['none', 'soft'],
   align: ['center', 'left'],
@@ -92,8 +92,8 @@ export function capLookOf(v) {
   let system = 'stack'
   if (v.layout === 'slide') Object.assign(look, { system: 'slide', motion: 'slide' })
   else if (v.layout === 'snap') Object.assign(look, { system: 'snap', motion: 'cut' })
-  else if (v.layout === 'karaoke') Object.assign(look, { system: 'karaoke', motion: 'cut', karaoke: true, size: 0.11, dim: 0.55, y: v.band + 0.06 })
-  else if (v.layout === 'line') Object.assign(look, { system: 'line', motion: 'cut', ...FLAT, flatSize: 0.034, y: v.band + 0.12 })
+  else if (v.layout === 'karaoke') Object.assign(look, { system: 'karaoke', motion: 'cut', karaoke: true, size: 0.11, dim: 0.55, y: Math.min(0.8, v.band + 0.03) })
+  else if (v.layout === 'line') Object.assign(look, { system: 'line', motion: 'cut', ...FLAT, flatSize: 0.034, y: Math.min(0.8, v.band + 0.04) })
   else {
     Object.assign(look, { system: 'slide', motion: 'slide' })
     system = v.layout // box / serif / punch
@@ -128,7 +128,7 @@ const SMALL = /^(und|oder|aber|der|die|das|den|dem|ein|eine|ich|du|er|sie|es|wir
 function edelCaps(caps, v, applyCapLook) {
   const { look } = capLookOf(v)
   const out = []
-  const centre = 0.62 + ((v.band - 0.44) / 0.18) * 0.06
+  const centre = 0.72 + ((v.band - 0.7) / 0.09) * 0.06
   const pitch = EDEL_EM * 1.32
   for (const c of applyCapLook(caps, look)) {
     const ws = c.words ?? []

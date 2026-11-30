@@ -43,7 +43,7 @@ describe('planJustcutFx (voice memo 2026-11-13, user 2026-11-14)', () => {
     }
     const starts = shown.filter((x) => x.type !== 'ctaEnd' && !(x.type === 'moneyShow' && x.start < 1)).map((x) => x.start)
     for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(9)
-    expect(jc.cutFxName).not.toBe('hart')
+    expect(jc.cutFxName).toBe('hart') // no video effects (owner 2026-11-30)
     for (const f of jc.sfx) expect(existsSync(f.file), f.file).toBe(true)
   })
   it('ends on the comment call as a CTA card with the word said', () => {

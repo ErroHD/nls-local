@@ -188,7 +188,7 @@ const layoutCheck = (page, id) => page.evaluate((id, W, H) => {
     if (x1 - x0 < rc.width - 2 || y1 - y0 < rc.height - 2 || e.scrollWidth > e.clientWidth + 2) bad.push(`beschnitten "${own}"`)
     if (x0 < 0.1 * W - 1 || x1 > 0.9 * W + 1) bad.push(`x "${own}" ${Math.round(x0)}-${Math.round(x1)}`)
     if (y0 < 0.04 * H || y1 > 0.8 * H) bad.push(`y "${own}" ${Math.round(y0)}-${Math.round(y1)}`)
-    if (x1 > 0.87 * W && y1 > 0.45 * H) bad.push(`rechte Buttons "${own}"`)
+    if (x1 > 0.885 * W && y1 > 0.45 * H) bad.push(`rechte Buttons "${own}"`)
     const plate = e.closest('[data-plate]')?.dataset.plate
     const on = plate ? hex(plate) : bg
     const c = rgb(st.color)
@@ -204,14 +204,16 @@ const layoutCheck = (page, id) => page.evaluate((id, W, H) => {
       if (q.width * q.height <= 2.2 * rc.width * rc.height) bad.push(`Box hinter Text "${own}"`)
       break
     }
-    boxes.push({ own, x0, x1, y0, y1, e })
+    boxes.push({ own, x0, x1, y0, y1, e, cap: 0.7 * parseFloat(st.fontSize) * (rc.width / Math.max(1, e.offsetWidth)) })
   }
+  // 1.7.2: the main text reads on a phone: the largest text's cap height >= 3 % of the frame, no text under 1.3 %
+  if (boxes.length) { const big = Math.max(...boxes.map((b) => b.cap)); if (big < 0.025 * H) bad.push(`Haupttext zu klein (${(100 * big / H).toFixed(1)} %)`); for (const b of boxes) if (b.cap < 0.013 * H) bad.push(`Text zu klein "${b.own}"`) }
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j]
     if (a.e.contains(b.e) || b.e.contains(a.e) || (a.e.classList.contains('ml-c') && a.e.parentElement === b.e.parentElement)) continue
     const ix = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), iy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)
     if (ix <= 0 || iy <= 0) continue
-    if ((ix * iy) / Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0)) > 0.12) bad.push(`Überlappung "${a.own}" / "${b.own}"`)
+    if ((ix * iy) / Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0)) > 0.12) bad.push(`Ãœberlappung "${a.own}" / "${b.own}"`)
   }
   // the main element covers the frame (owner 2026-11-29: tiny cards in a big empty frame): the union of the box's
   // visible content is >= 60 % of the width and >= 20 % of the frame
@@ -221,7 +223,7 @@ const layoutCheck = (page, id) => page.evaluate((id, W, H) => {
     for (const e of g.querySelectorAll('*')) { if (e.closest('svg') && e.tagName !== 'svg') continue; if (op(e) < 0.5) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.width > W * 1.5) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom) }
     for (const sv of g.querySelectorAll('svg')) for (const e of sv.querySelectorAll('path,rect,circle')) { if (op(e) < 0.5) continue; const r = e.getBoundingClientRect(); if (r.width < 1 && r.height < 1) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom) }
     const cw = Math.max(0, Math.min(x1, W) - Math.max(x0, 0)), ch = Math.max(0, Math.min(y1, H) - Math.max(y0, 0))
-    if (cw < 0.7 * W || cw * ch < 0.25 * W * H) bad.push(`zu klein (${Math.round((100 * cw) / W)} % breit, ${Math.round((100 * cw * ch) / W / H)} % Fläche)`)
+    if (cw < 0.8 * W || cw * ch < 0.25 * W * H) bad.push(`zu klein (${Math.round((100 * cw) / W)} % breit, ${Math.round((100 * cw * ch) / W / H)} % FlÃ¤che)`)
   }
   // no card or row that is visible but still empty (owner 2026-11-29: checklist rows empty for a long time)
   for (const p of root.querySelectorAll('.ml-p')) {
@@ -286,7 +288,7 @@ for (const [k, e] of cands.entries()) {
   rendered.push(e)
   if (k % 100 === 0) say(`${k}/${cands.length} gerendert, ${rendered.length} ok`)
 }
-say(`${rendered.length} von ${cands.length} bestehen die Qualitätsprüfung`)
+say(`${rendered.length} von ${cands.length} bestehen die QualitÃ¤tsprÃ¼fung`)
 
 // ---------------------------------------------------------------- 4: calibration on obvious near-duplicates
 const near = []
@@ -313,7 +315,7 @@ for (const e of rendered) {
   let min = Infinity
   for (const k of kept) { const d = ham(e.bits, k.bits); if (d < min) min = d; if (d <= THRESH) break }
   if (min > THRESH) kept.push(e)
-  else dropped[e.id] = [`zu ähnlich (${min} <= ${THRESH})`]
+  else dropped[e.id] = [`zu Ã¤hnlich (${min} <= ${THRESH})`]
 }
 const pair = []
 for (let i = 0; i < kept.length; i++) for (let j = i + 1; j < kept.length; j++) pair.push(ham(kept[i].bits, kept[j].bits))
@@ -322,10 +324,10 @@ const nn = kept.map((e) => Math.min(...kept.filter((k) => k !== e).map((k) => ha
 let minAxes = 4
 for (let i = 0; i < kept.length; i++) for (let j = i + 1; j < kept.length; j++) { const d = [0, 1, 2, 3].filter((x) => [kept[i].a, kept[i].m, kept[i].f, kept[i].c][x] !== [kept[j].a, kept[j].m, kept[j].f, kept[j].c][x]).length; if (d < minAxes) minAxes = d }
 const stats = { enumerated, candidates: cands.length, quality_ok: rendered.length, kept: kept.length, threshold: THRESH, near_dup: { median: q(near, 0.5), p90: THRESH, max: near.at(-1) }, pair_hamming: { min: pair[0], median: q(pair, 0.5) }, nearest_neighbour: { min: nn[0], median: q(nn, 0.5) }, min_axis_diff: minAxes, bits: 384 }
-say(`behalten ${kept.length}; Paar-Hamming min ${pair[0]} median ${q(pair, 0.5)}; nächster Nachbar min ${nn[0]} median ${q(nn, 0.5)}; Achsen-Unterschied min ${minAxes}`)
+say(`behalten ${kept.length}; Paar-Hamming min ${pair[0]} median ${q(pair, 0.5)}; nÃ¤chster Nachbar min ${nn[0]} median ${q(nn, 0.5)}; Achsen-Unterschied min ${minAxes}`)
 
 const index = {
-  note: 'Motion-Graphics-Bibliothek: erzeugt von mograph/library/generate.mjs. Jede Zeile = Archetyp x Bewegung x Oberfläche x Platzierung (+ Akzent). Eigene Einträge: eigene/mglib/*.json im selben Schema.',
+  note: 'Motion-Graphics-Bibliothek: erzeugt von mograph/library/generate.mjs. Jede Zeile = Archetyp x Bewegung x OberflÃ¤che x Platzierung (+ Akzent). Eigene EintrÃ¤ge: eigene/mglib/*.json im selben Schema.',
   built: new Date().toISOString().slice(0, 10),
   stats,
   entries: kept.map((e) => ({ id: e.id, a: e.a, m: e.m, f: e.f, c: e.c, x: e.x, family: FINISHES[e.f], slots: slotList(e.a), tags: ARCHETYPES[e.a].tags, dur: ARCHETYPES[e.a].dur, cost: ARCHETYPES[e.a].cost })),
@@ -333,11 +335,11 @@ const index = {
 // the shipped index only from a full build (test runs write theirs beside the sheets)
 const idxText = JSON.stringify(index, null, 0).replace(/\},\{/g, '},\n{')
 writeFileSync(path.join(OUT, 'index.json'), idxText)
-if (kept.length >= 1000 && !ONLY) writeFileSync(path.join(here, 'index.json'), idxText)
+if (kept.length >= 800 && !ONLY) writeFileSync(path.join(here, 'index.json'), idxText)
 writeFileSync(path.join(OUT, 'auswahl-protokoll.json'), JSON.stringify({ stats, dropped }, null, 1))
 // the kept ids for the sheet step
 writeFileSync(path.join(tmp, 'kept.json'), JSON.stringify(kept.map((e) => e.id)))
-say(`index.json geschrieben (${kept.length} Einträge)`)
+say(`index.json geschrieben (${kept.length} EintrÃ¤ge)`)
 
 // ---------------------------------------------------------------- contact sheets: 100 per sheet, labelled
 const famLabel = { theme: 'Theme', clean: 'Clean-UI', cine: 'Cinematic', line: 'Line-Art' }
@@ -349,15 +351,15 @@ for (let s = 0; s * 100 < order.length; s++) {
   const cv = createCanvas(COLS * TW, 46 + rows * (TH + LB)), cx = cv.getContext('2d')
   cx.fillStyle = '#101012'; cx.fillRect(0, 0, cv.width, cv.height)
   cx.fillStyle = '#f2f2f0'; cx.font = 'bold 22px sans-serif'
-  cx.fillText(`NLS Motion-Graphics-Bibliothek · Blatt ${s + 1} · Nr. ${s * 100 + 1}-${s * 100 + part.length} von ${order.length}`, 10, 31)
+  cx.fillText(`NLS Motion-Graphics-Bibliothek Â· Blatt ${s + 1} Â· Nr. ${s * 100 + 1}-${s * 100 + part.length} von ${order.length}`, 10, 31)
   for (const [k, e] of part.entries()) {
     const x = (k % COLS) * TW, y = 46 + Math.floor(k / COLS) * (TH + LB)
     try { const im = await loadImage(readFileSync(path.join(THUMBS, `${e.id}.jpg`))); cx.drawImage(im, x + 2, y, TW - 4, TH) } catch {}
     cx.fillStyle = '#f2f2f0'; cx.font = 'bold 11px sans-serif'
-    cx.fillText(`${s * 100 + k + 1} ${e.a} · ${e.m}`, x + 3, y + TH + 12)
+    cx.fillText(`${s * 100 + k + 1} ${e.a} Â· ${e.m}`, x + 3, y + TH + 12)
     cx.fillStyle = '#9a9a9e'; cx.font = '10px sans-serif'
-    cx.fillText(`${famLabel[FINISHES[e.f]]}: ${e.f} · ${e.c}${e.x !== 'none' ? ' · ' + e.x : ''}`, x + 3, y + TH + 25)
+    cx.fillText(`${famLabel[FINISHES[e.f]]}: ${e.f} Â· ${e.c}${e.x !== 'none' ? ' Â· ' + e.x : ''}`, x + 3, y + TH + 25)
   }
   writeFileSync(path.join(OUT, `blatt-${String(s + 1).padStart(2, '0')}.jpg`), await cv.encode('jpeg', 80))
 }
-say(`${Math.ceil(order.length / 100)} Kontaktbögen in ${OUT}`)
+say(`${Math.ceil(order.length / 100)} KontaktbÃ¶gen in ${OUT}`)

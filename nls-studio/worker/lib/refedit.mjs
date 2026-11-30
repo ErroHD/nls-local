@@ -731,7 +731,7 @@ export function josephCaptions(sentences, { landscape = true, dur = Infinity, ac
     const text = g.map((w) => w.w).join(' ')
     const two = text.length > maxChars
     const cut = two ? Math.ceil(g.length / 2) : g.length
-    const bases = landscape ? (two ? [0.815, 0.875] : [JOSEPH.base]) : two ? [0.6, 0.645] : [0.62]
+    const bases = landscape ? (two ? [0.815, 0.875] : [JOSEPH.base]) : two ? [0.74, 0.785] : [0.76]
     const next = groups[gi + 1]
     const start = r2(Math.max(0, g[0].s - 0.033))
     let end = r2(Math.min(dur - 0.05, (g.at(-1).e ?? g.at(-1).s + 0.3) + 0.6, next ? next[0].s - 0.05 : Infinity))
@@ -1152,7 +1152,7 @@ for (const c of LINE_FULL) JOSEPH_FULL.add(c)
 // (the customer's own designs too: eigene-<kind>-<name>.html, lib/mgdesign.mjs)
 for (const [k, v] of Object.entries(MG_KINDS)) for (const set of [JOSEPH_FULL, JOSEPH_OVER]) if (set.has(v.base)) for (const c of [...v.designs, ...(eigeneDesigns()[k] ?? [])]) set.add(c)
 const TIMEWORD = /\b(monat\w*|jahr\w*|woche\w*|tag\w*|nach\b)/i
-export function toLinePack(plan, sentences, { iconOf = () => null, palette = {}, dur = Infinity } = {}) {
+export function toLinePack(plan, sentences, { iconOf = () => null, palette = {}, dur = Infinity, kineticCap = 4 } = {}) {
   const words = sentences.flatMap((x) => x.words)
   const bare = (w) => String(w).replace(/[^\p{L}\p{N}]/gu, '')
   const inWin = (x, pad = 0.4) => words.filter((w) => w.s >= x.start - pad && w.s <= x.end + 0.2)
@@ -1208,7 +1208,8 @@ export function toLinePack(plan, sentences, { iconOf = () => null, palette = {},
   const kept = []
   for (const x of out) {
     let y = x
-    const cap = (c) => (count[c] ?? 0) >= (c === 'jkinetic' ? 4 : 2)
+    // kineticCap: with the library on (1.7.2c) every statement becomes another design or a library graphic, no cap
+    const cap = (c) => (count[c] ?? 0) >= (c === 'jkinetic' ? kineticCap : 2)
     if (cap(y.comp)) {
       const ns = nouns(inWin(x))
       const alt = [ns.length >= 3 && !cap('lorbit') && { comp: 'lorbit', vars: { center: 'Du', items: ns.slice(0, 5).map((w) => [bare(w.w), rel(x, w)]), highlight: Math.min(4, ns.length - 1), label: '', title: '' } }, ns.length >= 2 && !cap('lgears') && { comp: 'lgears', vars: { items: ns.slice(0, 3).map((w) => [bare(w.w), rel(x, w)]), title: '' } }, !cap('jkinetic') && kinetic({ ...x, end: x.start + 3.2 })].find(Boolean)

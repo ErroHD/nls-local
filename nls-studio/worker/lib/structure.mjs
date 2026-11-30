@@ -12,6 +12,8 @@ import path from 'node:path'
 import { rng } from './broll.mjs'
 import { REPO_ROOT } from './paths.mjs'
 import { kineticFromWindow } from './refedit.mjs'
+import { INTERJECTION } from './wordfix.mjs'
+import { clauseIn } from './mglib.mjs'
 import { rankWeighted } from './styledna.mjs'
 
 const r2 = (x) => Math.round(x * 100) / 100
@@ -309,4 +311,106 @@ export function ensureFirstGraphic(inserts, { words, dur, by = JC_FIRST_BY, from
   const added = { type: 'hfInsert', comp, base: comp === 'jkinetic' ? undefined : 'jkinetic', start, end: r2(Math.max(start + 1.4, end)), land: 0.3, family: 'full', role: 'open', first: true, vars: { ...palette, ...vars, cam: 0 } }
   if (!added.base) delete added.base
   return { inserts: [...rest, added].sort((a, b) => a.start - b.start), added }
+}
+
+// ------------------------------------------------------------------ Just Cut density floor (1.7.2c)
+// The 1.7.2b test take had 8 graphics in 89 s with 14 s of face only (owner: >= 10 a minute, never more than 6 s of
+// face only, except the proof footage). Windows went at four places (a replacement without type, the kinetic cap of 4,
+// a clause the rules could not draw, the end); the floor below closes every stretch that is left.
+export const JC_MAX_FACE = 6
+export const JC_MIN_PER_MIN = 10
+
+/** A fill graphic must say something (1.7.3 at 5 fps: "habe gemerkt", "Was passiert ist" stood alone): at least 3
+ * words and a noun (a capitalised word after the first) or a number. */
+export function saysSomething(text) {
+  const ws = String(text ?? '').split(/\s+/).filter(Boolean)
+  return ws.length >= 3 && ws.some((w, i) => /\d/.test(w) || (i > 0 && /^\p{Lu}/u.test(w)))
+}
+
+/** The face-only stretches between graphics (proof footage in `shown` does not count), graphics per minute (a template
+ * counts its beats) and the longest stretch. */
+export function densityOf(inserts, { dur, shown = [] }) {
+  const xs = [...inserts].sort((a, b) => a.start - b.start)
+  const gaps = []
+  let t = 0
+  for (const x of xs) {
+    if (x.start > t) gaps.push([t, x.start])
+    t = Math.max(t, x.end)
+  }
+  if (dur > t) gaps.push([t, dur])
+  // the longest piece of face in the stretch: proof footage (shown) cuts it, it is no face-only time
+  const face = ([a, b]) => {
+    let best = 0
+    let t = a
+    for (const [p, q] of [...shown].sort((u, v) => u[0] - v[0])) {
+      if (q <= t || p >= b) continue
+      best = Math.max(best, Math.max(t, Math.min(b, p)) - t)
+      t = Math.max(t, Math.min(b, q))
+    }
+    return Math.max(best, b - t)
+  }
+  const count = xs.reduce((acc, x) => acc + (x.beats ?? 1), 0)
+  const fs = gaps.map((g) => ({ a: r2(g[0]), b: r2(g[1]), face: r2(face(g)) }))
+  return { count, perMin: r2(count / (Math.max(1, dur) / 60)), maxGap: r2(Math.max(0, ...fs.map((g) => g.face))), gaps: fs }
+}
+
+/**
+ * Every face-only stretch over `maxGap` s gets a kinetic graphic of the clause said there (a designed word stack of the
+ * spoken words, never an empty window), and while the video has fewer than `perMin` graphics a minute the longest
+ * stretch that leaves face on both sides gets one. Clause starts first, interjections ("Boah", "Digga") and clauses with
+ * a misheard word (wordfix) are skipped. Only spoken words: a stretch where nothing clean is said stays as it is.
+ * `vars` dress the new graphics (the video's theme). Returns { inserts, added }.
+ */
+export function fillFaceGaps(inserts, { words, dur, shown = [], maxGap = JC_MAX_FACE, perMin = JC_MIN_PER_MIN, len = 2.6, pad = 0.3, minLen = 1.4, vars = {} }) {
+  const toks = (words ?? []).filter((w) => Number.isFinite(w.s) && bare(w.w))
+  const starts = new Set(clauseStarts(toks).map((w) => w.s))
+  const blocked = (a, b) => shown.some(([s0, s1]) => a < s1 + 0.2 && b > s0 - 0.2)
+  let out = [...inserts].sort((a, b) => a.start - b.start)
+  const added = []
+  const tried = new Set()
+  const place = (g, need) => {
+    const lo = g.a + pad
+    const hi = Math.min(g.b, dur - 0.6) - pad
+    if (hi - lo < minLen) return null
+    // the target: the middle of the stretch, but never more than maxGap after its start (the rest is the next round's)
+    const L = need ? Math.min(len, 2.4) : len
+    const target = Math.min(g.a + (g.b - g.a - L) / 2, g.a + maxGap - 1)
+    const cands = toks
+      .filter((w) => w.s - 0.05 >= lo && w.s + minLen <= hi && !INTERJECTION.test(bare(w.w)))
+      .map((w) => ({ w, score: Math.abs(w.s - 0.05 - target) + (starts.has(w.s) ? 0 : 1.5) }))
+      .sort((p, q) => p.score - q.score)
+    let best = null
+    for (const { w, score } of cands.slice(0, 16)) {
+      // the whole clean clause that starts here (mglib clauseIn: clause start to clause end, real words, no small money)
+      // clauseIn drops a leading "und" / "aber", so the first shown word may sit a little after the candidate
+      const c = clauseIn(toks, w.s - 0.05, hi + 0.3, { max: 12 })
+      // a clause that says little ("Was passiert ist") only closes a face stretch over maxGap, never for density alone
+      if (!c || c.run[0].s < w.s - 0.01 || c.run[0].s > w.s + 0.6 || c.text.split(' ').length < 3 || (need && !saysSomething(c.text))) continue
+      const start = r2(Math.max(lo, c.run[0].s - 0.05))
+      const end = r2(Math.min(hi, Math.max(start + minLen, (c.run.at(-1).e ?? c.run.at(-1).s + 0.3) + 0.45)))
+      // floating point: 62.73 + 1.4 rounds to 64.13, but 64.13 - 62.73 < 1.4 (lost "Was passiert ist" in a 6.4 s gap)
+      if (end - start < minLen - 0.011 || blocked(start, end)) continue
+      // short clauses read big (1.7.3 at 5 fps: 11-12 words came out as small print); a long one only when nothing else
+      const n = c.text.split(' ').length
+      const s = score + (n > 7 ? 2 + (n - 7) * 0.5 : 0) + (saysSomething(c.text) ? 0 : 3)
+      if (best && best.s <= s) continue
+      const ws = c.text.split(' ').map((t, i) => [t, r2(Math.max(0.02, (c.run[i]?.s ?? c.run.at(-1).s) - start)), 0])
+      best = { s, x: { type: 'hfInsert', comp: 'jkinetic', start, end, vars: { ...vars, phrases: [[c.text, 0.02]], words: ws }, family: 'full', fixed: true, role: 'fill', hint: 'statement' } }
+    }
+    return best?.x ?? null
+  }
+  for (let guard = 0; guard < 80; guard++) {
+    const d = densityOf(out, { dur, shown })
+    const need = d.count < (perMin * dur) / 60
+    const todo = d.gaps
+      .filter((g) => !tried.has(`${g.a}-${g.b}`) && (g.face > maxGap || (need && g.b - g.a >= 4.2)))
+      .sort((p, q) => q.face - p.face)
+    if (!todo.length) break
+    const g = todo[0]
+    const x = place(g, g.face <= maxGap)
+    if (!x) { tried.add(`${g.a}-${g.b}`); continue }
+    out = [...out, x].sort((a, b) => a.start - b.start)
+    added.push(x)
+  }
+  return { inserts: out, added }
 }

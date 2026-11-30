@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import { CAP_ANIMS, CUT_FX, cutFxOptions, designInserts, ERIK_DESIGNS, pickFresh, toolTheme } from './variety.mjs'
 
+test('no video effects: every cut is a hard cut (owner 2026-11-30)', () => expect(CUT_FX).toEqual(['hart']))
 test('ten videos in a row: never the entrance, design or effect of the last two', () => {
-  for (const [names, keep] of [[Object.keys(CAP_ANIMS), 2], [Object.keys(ERIK_DESIGNS), 2], [CUT_FX, 2]]) {
+  for (const [names, keep] of [[Object.keys(CAP_ANIMS), 2], [Object.keys(ERIK_DESIGNS), 2]]) {
     const seen = []
     for (let i = 0; i < 10; i++) seen.push(pickFresh(names, seen, 17 + i * 7919, keep))
     for (let i = 1; i < seen.length; i++) expect(seen.slice(Math.max(0, i - 2), i)).not.toContain(seen[i])

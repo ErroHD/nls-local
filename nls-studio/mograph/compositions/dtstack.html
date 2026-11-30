@@ -2,7 +2,6 @@
   <style>
     #dtstack .wd { line-height: 0.92; letter-spacing: -0.025em; }
     #dtstack .wd.sm { letter-spacing: 0.01em; }
-    #dtstack .echo { text-transform: uppercase; color: transparent; -webkit-text-stroke: calc(var(--u) * 0.3) var(--ink25); line-height: 0.9; transform-origin: 50% 50%; }
     #dtstack .bar { position: absolute; left: 0; top: 0; background: var(--acc); transform-origin: 50% 0%; }
   </style>
   <div id="dtstack" data-composition-id="dtstack" data-width="1080" data-height="1920">
@@ -32,12 +31,6 @@
       const est = kind.reduce((a, k) => a + base[k] * U * 0.95, 0);
       const sk = Math.min(1, (0.78 * H) / est);
       K.dust(40, false);
-      // an outlined echo of the key word running up the right edge (decor, there from the first frame)
-      const deco = K.mk("div", "dk-l");
-      deco.setAttribute("data-deco", "1");
-      const echo = K.text(words[hiIdx[0]][0].replace(/[^\p{L}\p{N}€%]/gu, ""), "dk-d echo", { par: deco, size: LAND ? 40 : 46, max: () => (LAND ? 0.9 : 0.88) * H / W, x: W * (LAND ? 0.8 : 0.84), y: H * 0.5 });
-      gsap.set(echo, { rotation: -90 });
-      tl.fromTo(echo, { y: 6 * U }, { y: -6 * U, duration: DUR, ease: "none" }, 0);
       const els = words.map(([w], k) => {
         const e = K.text(w, "dk-d wd" + (kind[k] === "sm" ? " sm" : ""), { size: base[kind[k]] * sk, max: 0.74, x: 0, y: 0, ax: 0, ay: 0, color: kind[k] === "hi" ? K.ACCT : K.INK });
         if (kind[k] === "hi") e.style.textShadow = K.glowText(K.ACC, 0.6);

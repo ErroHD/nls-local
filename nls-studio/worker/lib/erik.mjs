@@ -1215,7 +1215,7 @@ export async function renderErik(o) {
     costEur = res?.costEur ?? null
   }
   // the keyword collages need his overlay with the KeyStack insert (an older copy of his tools has none)
-  const stacks = process.env.KEYSTACK !== 'off' && readFileSync(path.join(tools, 'overlay.py'), 'utf8').includes('class KeyStack')
+  const stacks = (process.env.KEYSTACK ?? 'off') !== 'off' && readFileSync(path.join(tools, 'overlay.py'), 'utf8').includes('class KeyStack')
   const { project, cinema } = buildProject({ words, chunks, clips, seed, history, usage, voice: voiceUse, direction, stacks })
   const keyIns = project.inserts.filter((i) => i.kind === 'KeyStack')
   if (keyIns.length) log(`  Schlagwort-Collage: ${keyIns.map((i) => `${i.items.find((x) => x[2] === 'script')?.[0] ?? '?'}@${i.t0}`).join(', ')}`)

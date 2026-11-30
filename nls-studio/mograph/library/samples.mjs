@@ -1,26 +1,27 @@
 // The sample content each archetype is rendered with for the index, the sheets and the previews (German, the kind
 // of sentence the planner hands it). Never shipped into a customer video: there the sentence fills the slots.
-const NUM = { value: 50000, unit: '€', label: 'Letzte 30 Tage' }
-const PCT = { value: 87, unit: '%', label: 'Abschlussquote' }
-const STEPS = { items: ['Videos posten', 'Gespräche führen', 'Abschließen'], label: 'Dein System' }
-const NEG = { items: ['Crypto Boys', 'Dropshipping'], stamp: 'NEIN', neg: true, label: '' }
-const CMP = { a: { t: 'Minijob', v: 520 }, b: { t: 'High-Ticket Sales', v: 5000 }, unit: '€', label: 'Pro Monat', word: 'Skill' }
-const SAY = { phrase: 'eine Minute für deine Zukunft', word: 'Zukunft' }
+// 1.7.2: the check runs with REAL short content as the planner hands it (1-4 word labels, short numbers), so a card
+// that only looks full with long sample text never passes
+const NUM = { value: 3000, unit: '€', label: 'im Monat' }
+const PCT = { value: 80, unit: '%', label: 'Abschluss' }
+const STEPS = { items: ['Posten', 'Gespräche', 'Abschluss'], label: 'System' }
+const NEG = { items: ['Crypto', 'Dropshipping'], stamp: 'NEIN', neg: true, label: '' }
+const CMP = { a: { t: 'Job', v: 2000 }, b: { t: 'Sales', v: 5000 }, unit: '€', label: 'Monat', word: 'Skill' }
+const SAY = { phrase: 'Skill statt Glück', word: 'Skill' }
 export const SAMPLE = {
-  counter: NUM, gauge: PCT, ring: PCT, bars: { ...NUM, items: ['Mit 18', 'Monat 6', '1 Jahr'] }, line: NUM, area: NUM, versus: CMP, checklist: STEPS, timeline: STEPS,
-  funnel: { items: ['Reichweite', 'Gespräche', 'Termine', 'Abschlüsse'] }, pyramid: STEPS, receipt: { value: 12500, unit: '€', label: 'Provision', items: ['Abschluss 1', 'Abschluss 2', 'Abschluss 3'] },
-  pricetag: { value: 4999, unit: '€', label: 'Coaching' }, notif: { value: 3000, unit: '€', label: 'Provision', phrase: '' }, chat: { phrase: 'Wie viel verdienst du damit eigentlich?' },
-  calendar: { value: 30, unit: 'Tage', label: 'Ein Monat' }, search: { phrase: 'High-Ticket Sales lernen' }, terminal: STEPS, mappin: { word: 'Dubai', label: 'Ziel' },
-  ticker: { phrase: 'Skill statt Glück', word: 'Skill' }, cards: STEPS, headline: { phrase: 'Niemand bringt dir das in der Schule bei', label: 'Ausgabe heute' },
-  polaroid: { word: 'Freiheit' }, sticky: { items: ['Kein Chef', 'Eigene Zeit', 'Mehr Geld'] }, stamp: NEG, flow: STEPS, venn: CMP, quote: SAY,
-  rank: { items: ['High-Ticket Sales', 'Dropshipping', 'Crypto'], vals: [5000, 900, 300] }, beforeafter: CMP, statgrid: { items: ['Laptop', 'Handy', 'Kunden', 'Zeit'] },
-  wordstack: SAY, question: { phrase: 'Was hält dich noch auf?' }, slider: { phrase: 'Wie sehr sich dein Leben in einem Jahr verändert' },
-  toggle: { phrase: 'Nicht der Typ, der gründet', label: 'Ich bin halt nicht der Typ dafür', neg: true }, profile: { word: 'Du 1.0', phrase: 'Noch nicht freigeschaltet' },
-  pill: { phrase: 'Tageslimit erreicht' }, browser: { value: 19000, unit: 'Menschen', label: 'über' }, loader: { phrase: 'Dein nächstes Level lädt' },
-  dotmatrix: { value: 320, unit: 'Kunden', label: 'Diesen Monat' }, mosaic: { phrase: 'das überhaupt nicht nach deinem Leben aussieht' }, bignum: { value: 19000, unit: 'Menschen', label: 'über' },
-  photoline: { items: ['Damals', 'Heute', 'In 5 Jahren'] },
+  counter: NUM, gauge: PCT, ring: PCT, bars: { ...NUM, items: ['Start', 'Heute'] }, line: NUM, area: NUM, versus: CMP, checklist: STEPS, timeline: STEPS,
+  funnel: { items: ['Views', 'Gespräche', 'Kunden'] }, pyramid: STEPS, receipt: { value: 4500, unit: '€', label: 'Provision', items: ['Kunde 1', 'Kunde 2'] },
+  pricetag: { value: 2000, unit: '€', label: 'Coaching' }, notif: { value: 3000, unit: '€', label: 'Provision', phrase: '' }, chat: { phrase: 'Was verdienst du damit?' },
+  calendar: { value: 30, unit: 'Tage', label: 'Ein Monat' }, search: { phrase: 'Sales lernen' }, terminal: STEPS, mappin: { word: 'Dubai', label: 'Ziel' },
+  ticker: { phrase: 'Skill statt Glück', word: 'Skill' }, cards: STEPS, headline: { phrase: 'Niemand bringt dir das bei', label: '' },
+  polaroid: { word: 'Freiheit' }, sticky: { items: ['Kein Chef', 'Mehr Zeit'] }, stamp: NEG, flow: STEPS, venn: CMP, quote: SAY,
+  rank: { items: ['Sales', 'Crypto', 'Trading'], vals: [5000, 900, 300] }, beforeafter: CMP, statgrid: { items: ['Laptop', 'Handy', 'Kunden'] },
+  wordstack: SAY, question: { phrase: 'Was hält dich auf?' }, slider: { phrase: 'Wie sicher bist du?' },
+  toggle: { phrase: 'Nicht der Typ dafür', label: '', neg: true }, profile: { word: 'Du 2.0', phrase: '' },
+  pill: { phrase: 'Limit erreicht' }, browser: { value: 320, unit: 'Kunden', label: '' }, loader: { phrase: 'Dein Plan lädt' },
+  dotmatrix: { value: 50, unit: 'Plätze', label: '' }, mosaic: { phrase: 'Mehr Möglichkeiten' }, bignum: { value: 1000, unit: 'Mal', label: '' },
+  photoline: { items: ['Damals', 'Heute'] },
 }
-
 // More sentences of the same shapes, so the previews show the range (not the same "87 %" everywhere)
 export const ALT = {
   counter: [{ value: 12500, unit: '€', label: 'Diese Woche' }, { value: 30, unit: 'Tage', label: 'bis zum ersten Abschluss' }, { value: 1200, unit: 'Follower', label: 'in einer Woche' }],

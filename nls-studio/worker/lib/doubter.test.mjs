@@ -32,7 +32,7 @@ describe('doubter texts', () => {
     for (const st of stories) {
       expect([3, 4]).toContain(st.slides.length)
       expect(st.roles).toHaveLength(st.slides.length)
-      expect(st.slides[0]).toMatch(/^🗣️: „[^“]+“$/u)
+      expect(st.slides[0]).toMatch(/^„[^“]+“$/u) // no emoji: rendered as a blue dot (2026-11-30)
       expect(FLEXES.map((f) => f.text)).toContain(st.slides[1])
       if (st.slides.length === 4) {
         expect(st.roles[2]).toBe('proof')

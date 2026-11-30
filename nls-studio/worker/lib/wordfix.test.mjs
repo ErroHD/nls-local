@@ -19,8 +19,19 @@ describe('fixWords', () => {
     expect(fixWords(W('das', 'Wort', 'gilt', 'like')).map((x) => x.w)).toEqual(['das', 'Wort', 'Skill', 'like'])
     expect(fixWords(W('das', 'gilt', 'für', 'alle')).map((x) => x.w)).toEqual(['das', 'gilt', 'für', 'alle'])
     expect(fixText('kommentiert das Wort gilt like das Video')).toBe('kommentiert das Wort Skill like das Video')
+    expect(fixWords(W('durch', 'High-Ticket', 'Zelt.')).map((x) => x.w)).toEqual(['durch', 'High-Ticket', 'Sales.'])
+    expect(fixText('High-Ticket Zelt, Kunden')).toBe('High-Ticket Sales, Kunden')
   })
   it('leaves other words alone', () => {
     expect(fixWords(W('bis', 'morgen'))).toEqual(W('bis', 'morgen'))
+  })
+})
+
+describe('1.7.3: small amounts said in words', () => {
+  it('"paar Hundert Euro" is small money, "hunderttausend Euro" is not', async () => {
+    const { smallMoney } = await import('./wordfix.mjs')
+    expect(smallMoney('ersten paar Hundert Euro schon verdient gehabt')).toBe(true)
+    expect(smallMoney('zweihundert Euro')).toBe(true)
+    expect(smallMoney('hunderttausend Euro')).toBe(false)
   })
 })

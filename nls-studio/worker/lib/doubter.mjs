@@ -111,7 +111,8 @@ export function makeDoubter(seed, counts = null, skip = 0) {
     othersOf(counts, s.id) * 1e9 + (counts?.mine?.get(s.id) ?? 0) * 1e6 + partUse(counts, 0, s.q.id) * 1000 + partUse(counts, 1, s.f.id) * 10 + s.k
   const list = [...seen.values()].sort((a, b) => score(a) - score(b))
   const { q, f, c, short, id } = list[Math.min(skip, list.length - 1)]
-  const quote = `🗣️: „${q.text}“`
+  // no speech emoji: the slide font has no colour emoji, it rendered as a blue dot (owner test 2026-11-30)
+  const quote = `„${q.text}“`
   const hashtags = [...HASHTAGS].map((h) => [r(), h]).sort((a, b) => a[0] - b[0]).slice(0, 2).map((x) => x[1])
   const caption = [CAPTIONS[Math.floor(r() * CAPTIONS.length)], '#fyp', ...hashtags].join(' ')
   const beat = BEATS[Math.floor(r() * BEATS.length)]

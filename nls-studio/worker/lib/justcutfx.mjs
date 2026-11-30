@@ -171,7 +171,7 @@ export function planJustcutFx({ cards, busy = [], seed = 1, landscape = false, h
     scenes.push({ type: 'fullBack', start: Math.round((x.start - 0.001) * 1000) / 1000, end: x.end, accent: look.accent, enter: ENTERS[(seed + i) % ENTERS.length] })
     scenes.push({ ...x, y: 0.5, zoom: ZOOM[x.type] ?? 1.15, full: true, cam: CAM[x.type] ?? 'depth', roll: (i % 2 ? -1 : 1) * 1.5, drift: i % 2 ? -1 : 1 })
   })
-  const cutFxName = pickFresh(CUT_FX.filter((x) => x !== 'hart'), history.cutFx ?? [], seed ^ 0x7e3)
+  const cutFxName = 'hart' // owner 2026-11-30: no video effects, clean cuts only (CUT_FX, history unused)
   scenes.sort((a, b) => a.start - b.start)
   // a graphic in the first five seconds, always (user 2026-11-15): an icon for the first strong word after the opening
   if (hf && !scenes.some((x) => x.type === 'hfInsert' && x.start < 5)) {

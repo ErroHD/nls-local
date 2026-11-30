@@ -15,6 +15,8 @@ const MOGRAPH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..',
 const KIT = path.join(MOGRAPH, 'dkit', 'dkit.js')
 // the motion-graphics library runtime (lib/mglib.mjs), inlined after the kit where a scene says /*@mglib*/
 const LIB_RUNTIME = path.join(MOGRAPH, 'library', 'runtime.js')
+// the camera-sequence templates rebuilt from the owner's references (mograph/library/templates.js)
+const TPL_RUNTIME = path.join(MOGRAPH, 'library', 'templates.js')
 
 /**
  * The kinds: `base` is the scene the planner names (its variables are the contract every design reads), `designs`
@@ -27,7 +29,7 @@ export const KINDS = {
   growth: { base: 'lcurve', designs: ['lcurve', 'dgstairs', 'dgrocket', 'dgrace'], names: ['Kurve', 'Treppe', 'Pfeil', 'Balkenrennen'] },
   comparison: { base: 'lbars', designs: ['lbars', 'dcsplit', 'dcscale', 'dccards'], names: ['Balken', 'Geteilt', 'Waage', 'Versus-Karten'] },
   call: { base: 'kommentar', designs: ['kommentar', 'dkdm', 'dkpoint', 'dkkeys'], names: ['Kommentar', 'DM', 'Großes Wort', 'Tastatur'] },
-  statement: { base: 'jkinetic', designs: ['jkinetic', 'dtblur', 'dtstack', 'dtmarker'], names: ['Kinetik', 'Geisterwort', 'Wortstapel', 'Marker'] },
+  statement: { base: 'jkinetic', designs: ['jkinetic', 'dtblur', 'dtstack', 'dtmarker'], names: ['Kinetik', 'Leuchtzeile', 'Wortstapel', 'Marker'] },
 }
 export const KIND_NAMES = Object.keys(KINDS)
 const BY_BASE = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [v.base, k]))
@@ -65,7 +67,8 @@ export const designName = (comp) => {
 export function sceneSource(comp) {
   const src = readFileSync(path.join(MOGRAPH, 'compositions', `${comp}.html`), 'utf8')
   const withKit = src.includes('/*@dkit*/') ? src.replace('/*@dkit*/', () => readFileSync(KIT, 'utf8')) : src
-  return withKit.includes('/*@mglib*/') ? withKit.replace('/*@mglib*/', () => readFileSync(LIB_RUNTIME, 'utf8')) : withKit
+  const withLib = withKit.includes('/*@mglib*/') ? withKit.replace('/*@mglib*/', () => readFileSync(LIB_RUNTIME, 'utf8')) : withKit
+  return withLib.includes('/*@mgtpl*/') ? withLib.replace('/*@mgtpl*/', () => readFileSync(TPL_RUNTIME, 'utf8')) : withLib
 }
 
 /** Only designs whose scene file exists (a design still being built never reaches a video), plus the customer's own. */

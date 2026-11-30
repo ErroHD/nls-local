@@ -16,3 +16,31 @@ describe('no box behind text (all compositions)', () => {
     expect(bad).toEqual([])
   }, 900_000)
 })
+
+// Owner rule (2026-11-29): no ghost / decorative words. A text element in a decor layer is a word nobody said in that
+// place (dtblur's giant blurred key word, dtstack's outlined echo up the edge): never again in the statement designs.
+describe('no ghost words (statement designs)', () => {
+  it('dtblur and dtstack draw no text into a decor layer', async () => {
+    const { readFileSync } = await import('node:fs')
+    const path = (await import('node:path')).default
+    const { fileURLToPath } = await import('node:url')
+    const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'mograph', 'compositions')
+    for (const c of ['dtblur', 'dtstack']) {
+      const src = readFileSync(path.join(dir, `${c}.html`), 'utf8')
+      expect(src).not.toMatch(/K\.text\([^;]*par:\s*deco/)
+      expect(src).not.toMatch(/\.(ghost|echo)\b/)
+    }
+  })
+})
+
+// 1.7.3 (5 fps check): the library's alert pill drew an accent outline around the words
+describe('no outline around words (library runtime)', () => {
+  it('the pill archetype has no border around its text', async () => {
+    const { readFileSync } = await import('node:fs')
+    const path = (await import('node:path')).default
+    const { fileURLToPath } = await import('node:url')
+    const src = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'mograph', 'library', 'runtime.js'), 'utf8')
+    const pill = src.slice(src.indexOf('pill() {'), src.indexOf('browser() {'))
+    expect(pill).not.toMatch(/border = px\(/)
+  })
+})

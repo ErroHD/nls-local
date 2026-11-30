@@ -237,7 +237,8 @@
           }
           const txt = e.textContent;
           // the letters of a word stay together (inline-block letters allowed a line break inside a word: "Job i / st")
-          e.innerHTML = txt.split(/( )/).map((w) => (w === " " ? '<span class="ml-c">&nbsp;</span>' : '<span style="white-space:nowrap">' + [...w].map((c) => '<span class="ml-c">' + esc(c) + "</span>").join("") + "</span>")).join("");
+          // 1.7.3 (5 fps check): the space between words stays breakable; a no-break space ran one line out of the frame
+          e.innerHTML = txt.split(/( )/).map((w) => (w === " " ? '<span class="ml-c"> </span>' : '<span style="white-space:nowrap">' + [...w].map((c) => '<span class="ml-c">' + esc(c) + "</span>").join("") + "</span>")).join("");
           const cs = [...e.querySelectorAll(".ml-c")];
           const step = Math.min(2.2 * F, 0.9 / Math.max(1, cs.length));
           if (M.chars === "type") cs.forEach((c, k) => tl.fromTo(c, { opacity: 0 }, { opacity: 1, duration: F * 0.5, ease: "steps(1)" }, at + k * step));
@@ -246,7 +247,7 @@
             const p = { v: 0 }, n = cs.length, orig = [...txt];
             // owner review 2026-11-29: never a string of non-words; the letters arrive in order, only the two at the front
             // flicker, the rest is not shown yet; the end is exactly the input
-            tl.fromTo(p, { v: 0 }, { v: 1, duration: Math.min(0.6, (6 + n * 1.2) * F), ease: "none", immediateRender: true, onUpdate: () => { const done = Math.floor(p.v * (n + 1)); cs.forEach((c, k) => { if (orig[k] === " ") { c.style.opacity = k < done ? "1" : "0"; return; } if (k < done) { c.textContent = orig[k]; c.style.opacity = "1"; } else if (k < done + 2 && p.v < 1) { c.textContent = GLYPH[(Math.floor(p.v * 37) * 7 + k * 13) % GLYPH.length]; c.style.opacity = "0.55"; } else { c.textContent = orig[k]; c.style.opacity = "0"; } }); }, onComplete: () => cs.forEach((c, k) => { c.textContent = orig[k] === " " ? "\u00a0" : orig[k]; c.style.opacity = "1"; }) }, at);
+            tl.fromTo(p, { v: 0 }, { v: 1, duration: Math.min(0.6, (6 + n * 1.2) * F), ease: "none", immediateRender: true, onUpdate: () => { const done = Math.floor(p.v * (n + 1)); cs.forEach((c, k) => { if (orig[k] === " ") { c.style.opacity = k < done ? "1" : "0"; return; } if (k < done) { c.textContent = orig[k]; c.style.opacity = "1"; } else if (k < done + 2 && p.v < 1) { c.textContent = GLYPH[(Math.floor(p.v * 37) * 7 + k * 13) % GLYPH.length]; c.style.opacity = "0.55"; } else { c.textContent = orig[k]; c.style.opacity = "0"; } }); }, onComplete: () => cs.forEach((c, k) => { c.textContent = orig[k]; c.style.opacity = "1"; }) }, at);
           }
         };
         const parts = [];
@@ -278,7 +279,9 @@
         const numHtml = (v, col) => '<span class="ml-v">' + K.fmt(v, dec) + "</span>" + unitHtml(col || T.acc);
         // ---- type helpers inside the box (sizes in U, widths as a share of the box)
         const X0 = AX === 0 ? 0 : bw / 2;
-        const tx = (s, cls, p) => { p = p || {}; const e = K.text(s, cls, Object.assign({ ax: AX, lines: 1 }, p, { par: p.par || G, max: ((p.mw ?? 1) * bw) / W, x: p.x ?? X0 })); if (p.color) e.style.color = p.color; return e; };
+        // 1.7.2: every text 1.35x larger (readable on a phone with short real text); the fit and the checks keep it in frame
+        const TXT = ["counter", "gauge", "ring", "bars", "line", "area", "dotmatrix", "bignum", "pricetag", "wordstack", "question", "quote", "ticker"].includes(A) ? 1.25 : 1.85;
+        const tx = (s, cls, p) => { p = p || {}; if (typeof p.size === "number") p = Object.assign({}, p, { size: p.size * TXT }); const e = K.text(s, cls, Object.assign({ ax: AX, lines: 1 }, p, { par: p.par || G, max: ((p.mw ?? 1) * bw) / W, x: p.x ?? X0 })); if (p.color) e.style.color = p.color; return e; };
         const cap = (s, p) => { const e = tx(s, "dk-b dk-cap", Object.assign({ size: REF ? 1.9 : 2.2, color: T.sub, mw: 0.9 }, p)); if (REF) { e.style.letterSpacing = "0.12em"; e.style.paddingLeft = "0.9em"; e.style.backgroundImage = "radial-gradient(circle at 0.25em 50%," + K.ACC + " 0.2em,transparent 0.24em)"; } return e; };
         const numText = (p) => tx(numHtml(0, p.ucol), "dk-d dk-num", Object.assign({ html: true, lock: numHtml(S.value, p.ucol), color: T.ink }, p));
         const unitWord = (p) => (S.unit && !inlineUnit ? tx(S.unit, "dk-b dk-cap", Object.assign({ size: 2.8, color: T.acc }, p)) : null);
@@ -540,8 +543,12 @@
               const w0 = bw * (1 - k * 0.17), w1 = bw * (1 - (k + 1) * 0.17), y0 = k * lh * 1.04, y1 = y0 + lh * 0.9, c = bw / 2;
               const tr = sh(sv, "path", { d: "M" + (c - w0 / 2) + " " + y0 + " L" + (c + w0 / 2) + " " + y0 + " L" + (c + w1 / 2) + " " + y1 + " L" + (c - w1 / 2) + " " + y1 + " Z", "stroke-linejoin": "round" }, k === n - 1 ? "main" : "alt");
               if (FI === "flat" || FI === "paper") tr.setAttribute("fill", k === n - 1 ? T.fill : mix(T.ink, GROUND, 0.12 + k * 0.06));
-              const onFill = FI === "duotone" || FI === "brutal" || ((FI === "flat" || FI === "extruded" || FI === "paper") && k === n - 1);
-              const g2 = onFill ? (k === n - 1 ? (FI === "brutal" ? K.ACC : FI === "paper" ? T.acc : T.fill) : FI === "brutal" ? K.BG2 : K.ACC2) : GROUND;
+              const onFill0 = FI === "duotone" || FI === "brutal" || ((FI === "flat" || FI === "extruded" || FI === "paper") && k === n - 1);
+              // 1.7.3 (5 fps check): the glass3d last tier is a bright accent fill and its white word vanished ("Fertig");
+              // any near-opaque solid fill of the last tier picks the word colour by contrast like the finishes above
+              const fc = tr.getAttribute("fill"), solid = k === n - 1 && /^#[0-9a-f]{6}$/i.test(String(fc)) && Number(tr.getAttribute("fill-opacity") ?? 1) >= 0.5;
+              const onFill = onFill0 || solid;
+              const g2 = onFill0 ? (k === n - 1 ? (FI === "brutal" ? K.ACC : FI === "paper" ? T.acc : T.fill) : FI === "brutal" ? K.BG2 : K.ACC2) : solid ? fc : GROUND;
               const t = tx(it, "dk-b", { size: 3.6, x: c, ax: 0.5, y: (y0 + y1) / 2, ay: 0.5, mw: (w1 * 0.8) / bw, color: onFill ? (K.cr(K.INK, g2) > K.cr(K.BG, g2) ? K.INK : K.BG) : T.ink });
               if (onFill) t.setAttribute("data-plate", g2);
               return [tr, t];
@@ -842,7 +849,8 @@
             const qx = AX === 0 ? 0 : bw / 2 - 9 * U, qs = 18 * U;
             const q = sh(sv, "path", { d: "M" + qx + " " + (qs * 0.9) + " q0 " + (-qs * 0.6) + " " + qs * 0.4 + " " + (-qs * 0.85) + " M" + qx + " " + qs * 0.9 + " a" + qs * 0.2 + " " + qs * 0.2 + " 0 1 0 0.1 0 M" + (qx + qs * 0.6) + " " + (qs * 0.9) + " q0 " + (-qs * 0.6) + " " + qs * 0.4 + " " + (-qs * 0.85) + " M" + (qx + qs * 0.6) + " " + qs * 0.9 + " a" + qs * 0.2 + " " + qs * 0.2 + " 0 1 0 0.1 0", "stroke-linecap": "round" }, "stroke");
             q.setAttribute("stroke-width", (1.1 * U * SW).toFixed(1));
-            const ph = tx(S.phrase || S.word, "dk-i", { size: 8, y: qs + 4 * U, ay: 0, color: T.ink, lines: 4, mw: 1 });
+            // 1.7.3 (5 fps check): the glyph's dots reach 1.3 qs down and ran into the first line; the text starts below them
+            const ph = tx(S.phrase || S.word, "dk-i", { size: 8, y: qs * 1.35 + 3 * U, ay: 0, color: T.ink, lines: 4, mw: 1 });
             ph.style.lineHeight = "1.12";
             const rl = sh(sv, "path", { d: "M0 0 H1" }, "line");
             K.after(() => { const b = box(ph); const x = AX === 0 ? 0 : bw / 2 - 8 * U; rl.setAttribute("d", "M" + x + " " + (b.b + 4 * U) + " H" + (x + 16 * U)); });
@@ -976,7 +984,8 @@
             const ph = 10 * U, y = bh * 0.52;
             const meas = tx(txt, "dk-b", { size: 3.8, x: 0, ax: 0, y: -999, ay: 0, color: T.ink, mw: 0.8 }); const w = Math.min(bw, meas.offsetWidth + 15 * U); meas.remove();
             const p = panel(AX === 0 ? 0 : (bw - w) / 2, y, w, ph, { r: 5 });
-            p.style.backgroundColor = "transparent"; p.style.boxShadow = "none"; p.style.border = px(0.35 * U * SW) + " solid " + T.acc; p.setAttribute("data-plate", GROUND); p.T = Object.assign({}, T, { ink: T.acc });
+            // 1.7.3 (owner: never a pill / outline around words): the alert line stands free, no border around the text
+            p.style.backgroundColor = "transparent"; p.style.boxShadow = "none"; p.style.border = "none"; p.setAttribute("data-plate", GROUND); p.T = Object.assign({}, T, { ink: T.acc });
             const isv = K.s("svg", { width: 6 * U, height: 6 * U, style: "position:absolute;left:" + px(3 * U) + ";top:" + px(2 * U) + ";overflow:visible" }, p);
             K.s("circle", { cx: 3 * U, cy: 3 * U, r: 2.6 * U, fill: "none", stroke: p.T.ink, "stroke-width": 0.45 }, isv);
             K.s("path", { d: "M" + 3 * U + " " + 1.6 * U + " V" + 3.4 * U + " M" + 3 * U + " " + 4.3 * U + " V" + 4.4 * U, stroke: p.T.ink, "stroke-width": 0.5, "stroke-linecap": "round", fill: "none" }, isv);
@@ -1153,10 +1162,11 @@
           if (!b) return;
           const cw = b.x1 - b.x0, ch = b.y1 - b.y0;
           const cxAbs = AX === 0 ? null : bx + bw / 2;
-          const maxW = AX === 0 ? 0.86 * W - (bx + b.x0) : 2 * Math.min(cxAbs - 0.12 * W, 0.86 * W - cxAbs);
+          // 1.7.2: the main element spans >= 80 % of the width even with short real text (1-4 word labels)
+          const maxW = AX === 0 ? 0.9 * W - (bx + b.x0) : 2 * Math.min(cxAbs - 0.1 * W, 0.9 * W - cxAbs);
           const ncy = by + bh / 2;
-          const maxH = Math.min(SHORT ? bh * 1.05 : Math.min(0.62 * H, bh * 1.5), 2 * (ncy - 0.09 * H), 2 * (0.775 * H - ncy));
-          const s = Math.max(1, Math.min(1.9, maxW / cw, maxH / ch));
+          const maxH = Math.min(SHORT ? bh * 1.45 : Math.min(0.66 * H, bh * 1.6), 2 * (ncy - 0.09 * H), 2 * (0.775 * H - ncy));
+          const s = Math.max(1, Math.min(2.6, maxW / cw, maxH / ch));
           const ox = AX === 0 ? b.x0 : (b.x0 + b.x1) / 2, oy = (b.y0 + b.y1) / 2;
           const dx = AX === 0 ? 0 : bw / 2 - ox, dy = bh / 2 - oy;
           G.style.left = px(bx + dx); G.style.top = px(by + dy);

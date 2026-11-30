@@ -61,7 +61,9 @@ export function designInserts(inserts, d) {
 }
 
 // ---- cut effects (lib/videofx.mjs via storyFilters)
-export const CUT_FX = ['hart', 'push', 'punch', 'whip', 'zoom', 'shake', 'whipflash', 'zoompunch', 'whipshake', 'flashpush', 'glitchwhip', 'punchflash', 'zoomglitch']
+// owner 2026-11-30 HARD RULE: no video effects. Every cut is a clean hard cut (the old list: push, punch, whip, zoom,
+// shake, whipflash, zoompunch, whipshake, flashpush, glitchwhip, punchflash, zoomglitch)
+export const CUT_FX = ['hart']
 /** storyFilters options for an effect: push strength, transition style, extra events on cuts, glitch allowed.
  *  Combos (user 2026-11-13: "die Effekte sehen fast immer gleich aus ... mehr Variation", the swooshes liked):
  *  a swoosh style plus a second accent on every n-th cut (white flash 'section', punch 'hit', shake, glitch 'cut'). */
@@ -80,7 +82,7 @@ export function cutFxOptions(name, cuts = []) {
     case 'glitchwhip': return { pushScale: 0.6, whipStyle: 'whip', events: every(3, 'cut'), glitch: true }
     case 'punchflash': return { pushScale: 0.5, whipStyle: 'none', events: [...every(2, 'hit'), ...every(5, 'section', {}, 1)] }
     case 'zoomglitch': return { pushScale: 0.5, whipStyle: 'zoom', events: every(4, 'cut'), glitch: true }
-    default: return { pushScale: 1, whipStyle: 'none', events: [] } // push
+    default: return { pushScale: 0, whipStyle: 'none', events: [] } // no effects (owner 2026-11-30)
   }
 }
 

@@ -21,7 +21,7 @@
     #jkinetic .ph span { display: inline-block; white-space: pre; background: linear-gradient(180deg, var(--t1) 0%, var(--t2) 55%, var(--t3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0.25vh 0.5vh var(--shd)); }
     #jkinetic .ph span.hi { background: linear-gradient(180deg, var(--h1) 0%, var(--h2) 55%, var(--h3) 100%); -webkit-background-clip: text; background-clip: text; }
     @media (orientation: portrait) {
-      #jkinetic .ph { left: 15vw; right: 15vw; font-size: 6vh; top: 46%; } /* 15 %: its resting 3D pose scales 1.06 */ /* fills the portrait frame (customer test 2026-11-28) */
+      #jkinetic .ph { left: 12vw; right: 12vw; font-size: 7.2vh; top: 44%; } /* 15 %: its resting 3D pose scales 1.06 */ /* fills the portrait frame (customer test 2026-11-28) */
       #jkinetic .glow {
         background:
           radial-gradient(60% 22% at 0% 30%, rgba(16, 52, 220, 0.85) 0%, rgba(10, 42, 160, 0.5) 45%, rgba(10, 42, 160, 0) 100%),
@@ -111,8 +111,9 @@
         el.id = "jk-p" + pi;
         el.innerHTML = words.map((w, k) => '<span class="' + (hi[k] ? "hi" : "") + '">' + esc(w) + (k < words.length - 1 ? " " : "") + "</span>").join("");
         // long phrases get smaller so they stay on at most two lines (landscape) / three (portrait): never cut
-        const maxC = LAND ? 24 : 10, nl = LAND ? 2 : 3;
-        if (text.length > maxC * nl) el.style.fontSize = (LAND ? 8.2 : 6) * Math.max(0.5, (maxC * nl) / text.length) + "vh";
+        // portrait: up to 5 lines before it shrinks (1.7.3 at 5 fps: a 12-word clause at 3 lines came out as small print)
+        const maxC = LAND ? 24 : 9, nl = LAND ? 2 : 5;
+        if (text.length > maxC * nl) el.style.fontSize = (LAND ? 8.2 : 7.2) * Math.max(0.5, (maxC * nl) / text.length) + "vh";
         host.appendChild(el);
         // a single long word wider than the column shrinks until it fits (measured; again once the fonts are in)
         const fitW = () => { let fs = parseFloat(getComputedStyle(el).fontSize) || 0; for (let i = 0; i < 24 && fs > 0 && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1; i++) { fs *= 0.94; el.style.fontSize = fs.toFixed(1) + "px"; } };

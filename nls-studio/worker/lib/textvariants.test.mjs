@@ -129,8 +129,9 @@ describe('text-style variants: readable on a phone', () => {
       const { look } = capLookOf(v)
       if (look.size != null) expect(look.size).toBeGreaterThanOrEqual(0.11)
       if (look.flatSize != null) expect(look.flatSize).toBeGreaterThanOrEqual(0.033)
-      expect(look.y).toBeGreaterThanOrEqual(0.44)
-      expect(look.y).toBeLessThanOrEqual(0.68)
+      // lower third since 2026-11-30 (owner: never on the speaker's mouth), above TikTok's bottom bar
+      expect(look.y).toBeGreaterThanOrEqual(0.7)
+      expect(look.y).toBeLessThanOrEqual(0.8)
     }
   })
 })

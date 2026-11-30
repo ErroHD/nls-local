@@ -33,7 +33,7 @@ function spread(list, n) {
   for (let round = 0; out.length < n && round < 8; round++) for (const e of list) { if (out.length >= n) break; if ((seenA.get(e.a) ?? 0) === round && !out.includes(e)) { out.push(e); seenA.set(e.a, round + 1) } }
   return out
 }
-const FAMS = [['clean', 'Clean-UI'], ['cine', 'Cinematic-Verlauf'], ['line', 'Line-Art-dunkel'], ['theme', 'Theme-Familie']]
+const FAMS = [['clean', 'Clean-UI'], ['cine', 'Cinematic-Verlauf'], ['line', 'Line-Art-dunkel'], ['editorial', 'Magazin'], ['collage', 'Collage'], ['swiss', 'Swiss-Raster'], ['glass3d', 'Glas-3D'], ['theme', 'Theme-Familie']]
 const font = 'C\\:/Windows/Fonts/arial.ttf'
 let no = 0
 const parts = []
@@ -41,7 +41,7 @@ for (const [fam, label] of FAMS) {
   const picks = spread(lib.filter((e) => e.family === fam), fam === 'theme' ? PER + 10 : PER)
   if (!picks.length) continue
   const ins = picks.map((e, k) => {
-    const tv = fam === 'theme' ? themeVars(pickTheme(5000 + k * 7919)) : familyVars({ family: fam, light: fam === 'line' ? false : k % 3 !== 2 }).vars
+    const tv = fam === 'theme' ? themeVars(pickTheme(5000 + k * 7919)) : familyVars({ family: fam, light: ['line', 'glass3d'].includes(fam) ? false : ['editorial', 'collage'].includes(fam) ? true : k % 3 !== 2 }).vars
     return { comp: 'mglib', start: k * D, end: (k + 1) * D, lib: e.id, vars: { ...tv, cam: k % 4, dur: D, lib: { a: e.a, m: e.m, f: e.f, c: e.c, x: e.x, s: 900 + k }, slots: sampleFor(e.a, k) } }
   })
   const t0 = performance.now()

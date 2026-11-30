@@ -14,6 +14,7 @@ import { kindOf as designKindOf } from './mgdesign.mjs'
 import { colours, themeKey, themeVars } from './mgtheme.mjs'
 import { REPO_ROOT } from './paths.mjs'
 import { dnaWeight } from './styledna.mjs'
+import { cleanClause, fixWords, joinNumbers, smallMoney } from './wordfix.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 export const LIB_DIR = path.resolve(here, '..', '..', 'mograph', 'library')
@@ -158,6 +159,8 @@ export const axisDiff = (p, q) => axesOf(p).reduce((n, v, i) => n + (v !== axesO
 export const entryId = (e) => `${e.a}.${e.m}.${e.f}.${e.c}`
 
 // ------------------------------------------------------------------------------------------------ the index
+// 1.7.2: archetypes that stay small with real short text (a notification is a thin bar) are not used
+const DISABLED = new Set(['notif'])
 let cache = null
 let cacheAt = 0
 const validEntry = (e) => e && ARCHETYPES[e.a] && MOTIONS[e.m] && FINISHES[e.f] && COMPS.includes(e.c) && (!e.x || ACCENTS.includes(e.x))
@@ -167,7 +170,7 @@ export function loadLibrary({ index = INDEX_FILE, eigene = EIGENE_DIR, fresh = f
   const out = []
   const ids = new Set()
   const add = (e, own) => {
-    if (!validEntry(e)) return
+    if (!validEntry(e) || DISABLED.has(e.a)) return
     const id = e.id || entryId(e)
     if (ids.has(id)) return
     ids.add(id)
@@ -197,6 +200,8 @@ export function loadLibrary({ index = INDEX_FILE, eigene = EIGENE_DIR, fresh = f
 // ------------------------------------------------------------------------------------------------ slots
 /** The planner content kind of an insert (the base scene's kind; statements that ask a question are questions). */
 export function contentKind(x) {
+  // the orbit line scene carries a list (its items around a centre)
+  if ((x.base ?? x.comp) === 'lorbit') return 'steps'
   const k = designKindOf(x.base ?? x.comp) ?? designKindOf(x.comp)
   if (k === 'statement' && /\?\s*$/.test(String(x.vars?.phrases?.[0]?.[0] ?? ''))) return 'question'
   return k
@@ -205,6 +210,8 @@ const txt = (v) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const itemText = (it) => txt(Array.isArray(it) ? it[0] : it)
 /** The slots of a planned insert, from its own variables only (nothing invented). Null when the kind is unknown. */
 export function slotsOf(x) {
+  // a library graphic already carries its slots
+  if (x.comp === 'mglib' && x.vars?.slots) return x.vars.slots
   const v = x.vars ?? {}
   const kind = contentKind(x)
   const num = (n) => (Number.isFinite(Number(n)) && n !== '' && n != null ? Number(n) : null)
@@ -252,9 +259,86 @@ export function moneyRisk(slots, said = '') {
   return slots.value < 1000 || /(pro|die|je|in der)\s+stunde|stundenlohn|\/\s*h\b|€\s*\/\s*h/i.test(String(said))
 }
 
+const NEGWORD = /\b(nicht|nichts|kein\w*|nie|niemals|nein)\b/i
+/** A negation the library may stamp or strike: every item a whole clause (>= 2 words, no sentence break inside) and
+ * the speaker says a negation word in the window. */
+export function validNegation(slots, said = '') {
+  const items = (slots?.items ?? []).filter(Boolean)
+  return items.length > 0 && items.every((t) => String(t).split(/\s+/).length >= 2 && !/[.!?]\s+\S/.test(String(t))) && NEGWORD.test(String(said))
+}
+
+const CL_END = /[,.;:!?…]["“]?$/
+const CONJ = /^(und|aber|oder|denn|sondern|weil|dass|wenn|als|bis|damit|obwohl)$/i
+const COORD = /^(und|aber|oder|denn|sondern)$/i
+const bareCl = (w) => String(w ?? '').replace(/[^\p{L}]/gu, '')
+/**
+ * The first whole clean clause said in a window (1.7.2c): it starts on a clause start at or after `start` (never in the
+ * middle of a clause), ends on a clause end said before `end`, 2-`max` words, real words only (wordfix cleanClause: no
+ * misheard word, no interjection first, no small or hourly money). Returns { text, run: [{w, s, e}] } or null.
+ */
+export function clauseIn(words, start, end, { max = 10 } = {}) {
+  const ws = joinNumbers(fixWords((words ?? []).filter((q) => Number.isFinite(q.s) && String(q.w ?? '').trim())))
+  for (let i = 0; i < ws.length; i++) {
+    if (ws[i].s < start - 0.2) continue
+    if (ws[i].s >= end - 0.6) break
+    // a clause starts after a clause end or on a conjunction ("... funktioniert und habe das Ganze ausgebaut.")
+    if (i > 0 && !CL_END.test(String(ws[i - 1].w)) && !CONJ.test(bareCl(ws[i].w))) continue
+    let j = i
+    while (j < ws.length - 1 && j - i + 1 < max && !CL_END.test(String(ws[j].w))) j++
+    if (!CL_END.test(String(ws[j].w)) || ws[j].s > end - 0.3) continue
+    // a coordinating "und" / "aber" / "oder" in front is not shown: the clause reads on its own
+    const run = ws.slice(COORD.test(bareCl(ws[i].w)) && j > i + 1 ? i + 1 : i, j + 1)
+    const text = cleanClause(run.map((q) => q.w).join(' '), { min: 2, max })
+    if (!text) continue
+    // the interjections cleanClause dropped in front are not shown either
+    const n = text.split(' ').length
+    return { text, run: run.slice(run.length - n) }
+  }
+  return null
+}
+
+/** True when a statement's phrase is a whole clean clause as said (its last word ends a clause in the window). */
+function wholeStatement(phrase, words, x) {
+  if (!cleanClause(phrase, { min: 2, max: 10 })) return false
+  const last = String(phrase).trim().split(/\s+/).at(-1).replace(/[^\p{L}\p{N}€%]/gu, '').toLowerCase()
+  const ws = joinNumbers(fixWords((words ?? []).filter((q) => Number.isFinite(q.s) && q.s >= x.start - 0.5 && q.s < x.end + 0.5)))
+  const tok = [...ws].reverse().find((q) => String(q.w).replace(/[^\p{L}\p{N}€%]/gu, '').toLowerCase() === last)
+  return !ws.length || !tok || CL_END.test(String(tok.w))
+}
+
+/**
+ * 1.7.2: a planned graphic that would show something wrong (a small or hourly amount as income, a number without the
+ * unit it was said with, a stamp over a sentence fragment) becomes a statement of the whole clause said in its window,
+ * or null when no clean whole clause is said there. 1.7.2c: a statement that is a fragment ("starten wegen sowas weil
+ * ich so"), has a misheard word or a small amount is treated the same way. Everything else is returned unchanged.
+ */
+export function replaceWrong(x, words = []) {
+  const k = contentKind(x)
+  if (!k) return x
+  const sl = slotsOf(x)
+  const inWin = words.filter((q) => Number.isFinite(q.s) && q.s >= x.start - 0.2 && q.s < x.end)
+  const txt = inWin.map((q) => q.w).join(' ')
+  const statement = k === 'statement' || k === 'question'
+  const wrong = ((k === 'number' || k === 'growth') && sl && (moneyRisk(sl, txt) || (sl.value != null && !String(sl.unit ?? '').trim()))) ||
+    (k === 'negation' && !validNegation(sl, txt)) ||
+    (statement && sl && x.comp !== 'kommentar' && (smallMoney(sl.phrase) || !wholeStatement(sl.phrase, words, x)))
+  if (!wrong) return x
+  const c = clauseIn(words, x.start, x.end)
+  // 1.7.3: never a 2-word scrap ("habe gemerkt") as the replacement; the density floor finds a better clause
+  if (!c || c.text.split(' ').length < 3) return null
+  const start = Math.max(x.start, Math.round((c.run[0].s - 0.05) * 100) / 100)
+  if (x.end - start < 1.4) return null
+  const ws = c.text.split(' ').map((w, i) => [w, Math.max(0.02, Math.round(((c.run[i]?.s ?? c.run.at(-1).s) - start) * 100) / 100), 0])
+  const hi = [...ws].sort((a, b) => b[0].length - a[0].length)[0][0]
+  // type + family: the worker renders only hfInsert scenes (1.7.2b lost 3 graphics here: the replacement had no type)
+  return { type: 'hfInsert', family: 'full', start, end: x.end, comp: 'jkinetic', vars: { ...Object.fromEntries(Object.entries(x.vars ?? {}).filter(([kk]) => /^(bg|bg2|ink|dim|accent|accent2|mg\w+|hues|cam)$/.test(kk))), phrases: [[c.text, 0.02]], words: ws, hi: [hi] }, fixed: true }
+}
+
 /** Entries whose archetype can show this content and whose slots it has, fitting the window length. */
 export function matching(lib, kind, slots, { dur = 3, tags = new Set(), family = null } = {}) {
   if (!kind || !slots) return []
+  // 1.7.2: a number only with the unit it was said with (a ring showed "4" over unrelated words)
+  if ((kind === 'number' || kind === 'growth') && !String(slots.unit ?? '').trim()) return []
   return lib.filter((e) => {
     if (family && e.family !== family) return false
     const A = ARCHETYPES[e.a]
@@ -353,7 +437,8 @@ export function mixLibrary(inserts, { seed = 1, lib = loadLibrary(), used = [], 
     const prevKey = prevArch
     // a graphic that is not a library one still counts as "an archetype" for the no-repeat rule
     const keepAsIs = () => { out.push(x); prevArch = `comp:${x.comp}` }
-    if (!slots || x.fixedComp || moneyRisk(slots, text) || r() > shareV) return keepAsIs()
+    // the orbit line scene (small in 9:16) always becomes a library graphic when one fits
+    if (!slots || x.fixedComp || moneyRisk(slots, text) || (x.comp !== 'lorbit' && r() > shareV)) return keepAsIs()
     const tags = new Set([...sentenceTags(text), kind])
     const cand = matching(pool, kind, slots, { dur: x.end - x.start, tags }).filter((e) => !inVideo.has(e.id) && e.a !== prevKey)
     if (!cand.length) return keepAsIs()

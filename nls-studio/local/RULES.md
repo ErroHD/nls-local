@@ -163,7 +163,7 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
   - Wachstum (`lcurve`): Kurve, Treppe (`dgstairs`), Pfeil (`dgrocket`), Balkenrennen (`dgrace`);
   - Vergleich (`lbars`): Balken, geteilt (`dcsplit`), Waage (`dcscale`), Versus-Karten (`dccards`);
   - Aufruf (`kommentar`): Kommentar, DM (`dkdm`), großes Wort mit Hand (`dkpoint`), Tastatur (`dkkeys`);
-  - Aussage (`jkinetic`): Kinetik, Geisterwort (`dtblur`), Wortstapel (`dtstack`), Marker (`dtmarker`).
+  - Aussage (`jkinetic`): Kinetik, Leuchtzeile (`dtblur`, seit 1.7.2c ohne Geisterwort), Wortstapel (`dtstack`), Marker (`dtmarker`).
 - **Pro Video ein Design pro Art**, im ganzen Video gleich; per Job-Seed; pro Art ein anderes Design als in den letzten
   Videos (so weit zurück, wie die Art Designs übrig hat, höchstens 3) und nie dieselbe Kombination wie eins der letzten 5
   (`history.json`, `mgDesigns`). Läuft nach dem Szenen-Mix: was Line-Szene geblieben ist, wird das Design des Videos.
@@ -232,6 +232,13 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
   Aussage-Grafik im Theme (`ensureFirstGraphic`, nur gesagte Wörter). Test: `worker/lib/structure.test.mjs`.
 - **Dichte:** 10–14 Grafik-Fenster pro Minute (Vorlage), neue Fenster auf Teilsatz-Anfängen oder starken Wörtern, nie
   über einem gezeigten Beweis, immer mit Gesicht dazwischen.
+- **Dichte-Boden (1.7.2c):** mindestens 10 Grafiken pro Minute und nie mehr als 6 s nur Gesicht (Beweis-Bildschirm
+  zählt nicht). Bleibt eine längere Strecke frei, kommt der dort gesagte Teilsatz als Kinetik-Grafik hinein, nie ein
+  leeres Fenster (`fillFaceGaps`, `worker/lib/structure.mjs`; aus mit `JC_DENSITY=off`). Test: `lib/density.test.mjs`.
+- **Nur saubere Wörter in Grafiken:** Listenpunkte sind ganze gesagte Teilsätze, verhörte Wörter werden korrigiert
+  („Heitige" → „High-Ticket") oder fliegen raus („4U", „-Click"), Ausrufe („Boah", „Digga") sind kein Inhalt
+  (`cleanClause` in `worker/lib/wordfix.mjs`). Bleibt nichts Sauberes, kommt eine andere Vorlage oder der Teilsatz.
+- **Keine Geisterwörter:** kein Wort als Deko hinter oder neben dem Inhalt (dtblur, dtstack seit 1.7.2c ohne).
 - **Jede Grafik ein anderes Design:** innerhalb eines Videos kommt kein Design zweimal vor, solange die Art noch Designs
   übrig hat (`rankDesigns` + `applyDesigns`); `jkinetic` bis zu 4× (4 Aussage-Designs), andere Arten 2×. Der Plan darf
   pro Szene ein Design nennen (`"design": "dngold"`).
@@ -321,6 +328,10 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
   push-pan / rack, Halten drift / push, Ende Pull-out-Komposit (T6) / Orbit / Push; Ein- und Ausgang T1, T5, T9,
   Kippen / T2, T8. Karten in 2.5D (Restneigung), Tiefenunschärfe auf den Karten außerhalb des Fokus. Nie dieselbe
   Pfad-Form wie die letzten Sequenzen des Kunden (`NLS_HOME/mglib-history.json`). Abschalten: `MG_SEQ=off`.
+- **Seit der Rückmeldung des Kunden (2026-11-29, „nicht gut und viel zu verbuggt“) keine erzeugten Kamerapfade
+  mehr:** `MG_SEQ=on` nutzt sechs Vorlagen, nachgebaut aus den vier Referenzvideos (`mograph/library/templates.js`,
+  `worker/lib/mgtpl.mjs`): frage, liste, zaehler, polaroid, stapel, kommentar. Inhalt nur aus dem Plan, Fotos sind
+  Standbilder der eigenen Aufnahme. Vergleich mit den Referenzen: `vergleich-ref.jpg` im Ordner der Bibliothek.
 - **Nie ein Hintergrund hinter Text** (Kunde 2026-11-29): keine Markierungs-Boxen, keine Bänder oder Pillen hinter
   Wörtern. Betonung nur über Farbe, Gewicht oder die Serifen-Kursive. UI-Karten als Objekte sind erlaubt.
 - **Automatische Prüfung** jeder Variante (`generate.mjs`, bei 30/60/90 %): kein beschnittener Text, keine
@@ -329,4 +340,4 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - **Welten:** neben theme / clean / cine / line die Familien `editorial` (Magazin, Farbblock, Spaltenlinien, Serife),
   `collage` (Packpapier, gerissenes Papier, Klebeband), `swiss` (Raster, hartes Schwarz/Weiß, roter Balken) und
   `glass3d` (Nachtblau, Licht, Glasplatte in 3D).
-- Abschalten: `MG_LIB=off`; eine Familie erzwingen: `MG_LIB_FAMILY=clean|cine|line|theme|editorial|collage|swiss|glass3d`.
+- **Seit 1.7.1 nur auf Wunsch** (`MG_LIB=on`, Kamerafahrten `MG_SEQ=on`): ohne die Schalter laufen die Designs von 1.6. Eine Familie erzwingen: `MG_LIB_FAMILY=clean|cine|line|theme|editorial|collage|swiss|glass3d`.

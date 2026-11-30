@@ -51,11 +51,11 @@ import { parseAmount } from './lib/scenes.mjs'
 import { footagePalette } from './lib/palette.mjs'
 import { pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
 import { mixScenes } from './lib/scenemix.mjs'
-import { buildSequences } from './lib/mgseq.mjs'
-import { familyKey, familyVars, loadLibrary, mixLibrary, pickFamily, readHistory as readLibHistory, summary as libSummary, writeHistory as writeLibHistory } from './lib/mglib.mjs'
+import { buildTemplates } from './lib/mgtpl.mjs'
+import { replaceWrong as libReplaceWrong, familyKey, familyVars, loadLibrary, mixLibrary, pickFamily, readHistory as readLibHistory, summary as libSummary, writeHistory as writeLibHistory } from './lib/mglib.mjs'
 import { applyDesigns, available as designsOf, designKey, designName, KIND_NAMES as DESIGN_KINDS, kindOf as designKindOf, parseDesign, pickDesigns, rankDesigns } from './lib/mgdesign.mjs'
 import { loadStyleDna, mixSeed } from './lib/styledna.mjs'
-import { describeStructure, ensureFirstGraphic, graphicByStart, JC_FIRST_BY, pickStructure, shapeWindows, structureKey } from './lib/structure.mjs'
+import { densityOf, describeStructure, ensureFirstGraphic, fillFaceGaps, graphicByStart, JC_FIRST_BY, pickStructure, shapeWindows, structureKey } from './lib/structure.mjs'
 import { graphicSfx, mixSfxArgs } from './lib/mgsfx.mjs'
 import { storySfx } from './lib/storymg.mjs'
 import { writeVariationStatus } from './lib/variationstatus.mjs'
@@ -68,7 +68,8 @@ import { JC_CAP_STYLES, toLinePack, JOSEPH_FULL, JOSEPH_OVER, josephPlan, joseph
 // Just cut edits like reference 16.39.52 (user 2026-11-16); JUSTCUT_EDIT=hf brings back the 3D-scene edit of 2026-11-15
 const REF_EDIT = process.env.JUSTCUT_EDIT !== 'hf'
 // the stacked keyword collage: off | white | adapt | orange forces it, unset = the rotation (lib/keystack.mjs)
-const KEYSTACK = String(process.env.KEYSTACK ?? '').toLowerCase()
+// owner rule "one caption style per video": the key-word collage on top of the captions is off by default (2026-11-30)
+const KEYSTACK = String(process.env.KEYSTACK ?? 'off').toLowerCase()
 // the look of the reference edit: 'joseph' (Joseph | Video Editing, docs/video-style/joseph/SPEC.md; user 2026-11-16) or 'ref' (16.39.52)
 const LOOK = ['ref', 'joseph'].includes(process.env.JUSTCUT_LOOK) ? process.env.JUSTCUT_LOOK : 'line' // 'line' = refs 2026-11-17
 import { adaptScenes, sampleVideo } from './lib/adaptcolor.mjs'
@@ -91,7 +92,7 @@ import { loadEigene } from './lib/eigene.mjs'
 import { loadSlidePhotos, makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
 import { fitScore, photoFits, photoNeeds, tagsAllow } from './lib/photofit.mjs'
 import { listPool, pickSound } from './lib/soundpool.mjs'
-import { alignArgs, dropTarget, enough, gridFor, loadSounds, makeJob, pickClips, potDrop, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
+import { alignArgs, dropTarget, enough, gridFor, loadSounds, makeJob, pickClips, potDrop, potLength, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
 import { comboIds, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
 import { checkKi, faceCrops, probeClip, renderKi, transcribeVoice } from './lib/kirender.mjs'
 import { TIKTOK_DIR } from './lib/paths.mjs'
@@ -831,7 +832,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           // 1.7.1: library and sequence camera are opt-in (MG_LIB=on, MG_SEQ=on) until the camera rebuild passes review
           // the motion-graphics library (owner 2026-11-29, lib/mglib.mjs): per video one look family; the owner's reference
           // families (clean UI, cinematic gradient) bring their own theme, which then dresses every graphic of the video
-          const libOn = LOOK === 'line' && process.env.MG_LIB === 'on' && cards.height > cards.width && loadLibrary().length > 0
+          const libOn = LOOK === 'line' && (process.env.MG_LIB ?? 'on') === 'on' && cards.height > cards.width && loadLibrary().length > 0
           const libHist = libOn ? readLibHistory(job.owner_email) : null
           const mgFamily = libOn ? pickFamily(seed, libHist.families, { only: process.env.MG_LIB_FAMILY || null }) : null
           if (mgFamily) {
@@ -871,9 +872,20 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             else if (!choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) choices = await waitForPlan({ dir: process.env.NLS_PLAN_DIR, job, windows, sentences: refSents, db, report, log, isStopping: () => stopping, dur: cards.duration, progressAt: JC_STEP.waitPlan, variety })
             // kinetic phrases land on their spoken words; one that is not said there (or does not fit) is left out
             const planned = choices ? applyLineScenes(windows, choices, { palette, sentences: refSents, dur: cards.duration, onSkip: (k) => log(`  Plan: Fenster ${k.i} (${k.comp} "${k.phrase}") weggelassen: ${k.reason}`) }) : null
-            ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette, dur: cards.duration })
+            ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette, dur: cards.duration, kineticCap: (process.env.MG_LIB ?? 'on') === 'on' ? Infinity : 4 })
+            // the density floor (1.7.2c, owner: >= 10 graphics a minute, never more than 6 s of face only except the
+            // proof): a stretch the plan left gets the clause said there as a kinetic graphic (it then takes a design /
+            // library graphic below like every other statement)
+            const jcShown = showWindows(refSents)
+            // owner 2026-11-30 "Texte ergeben keinen Sinn": fillers cut from the raw transcript stay off unless JC_DENSITY=on
+            if (process.env.JC_DENSITY === 'on') {
+              const fl = fillFaceGaps(ins, { words: refSents.flatMap((x) => x.words), dur: cards.duration, shown: jcShown, vars: { ...palette, cam: 0 } })
+              ins = fl.inserts
+              if (fl.added.length) log(`  Dichte: ${fl.added.length} Aussage(n) in lange Gesichts-Strecken gesetzt (${fl.added.map((x) => `@${x.start} "${x.vars.phrases[0][0]}"`).join(', ')})`)
+            }
             // many graphic types: each line scene may become a designed scene of the same content, never twice a type
-            if (process.env.MG_MIX !== 'off') {
+            // 1.7.2: with the library on, the n* scenes stay out (several stayed small: funnel, check list)
+            if (process.env.MG_MIX !== 'off' && process.env.MG_LIB !== 'on') {
               const mixed = mixScenes(ins, { seed, recent: (hist.mgComps ?? []).at(-1) ?? [], palette })
               ins = mixed.inserts
               plan.mgComps = mixed.comps
@@ -887,6 +899,15 @@ async function addMotion(file, projectId, temps, tag, report, job) {
               ins = applyDesigns(ins, designs, plan.mgVars ?? palette, ranked)
               plan.mgDesign = designKey(designs)
               log(`  Grafik-Designs: ${Object.entries(designs).map(([k, d]) => `${k}=${designName(d)}`).join(', ')} | im Video: ${ins.map((x) => designName(x.comp)).join(', ')}`)
+            }
+            // 1.7.2 (owner): a graphic shows only what it can show right: no small or hourly money as income, no number
+            // without the unit it was said with, a stamp / strike-through only for a whole clause the speaker negates.
+            // Such a window keeps its place as a statement of the clause said there (the Just Cut density stays).
+            if ((process.env.MG_LIB ?? 'on') === 'on') {
+              const said = refSents.flatMap((x) => x.words)
+              let fixed = 0
+              ins = ins.map((x) => { const r = libReplaceWrong(x, said); if (r !== x) fixed++; return r }).filter(Boolean)
+              if (fixed) log(`  ${fixed} Grafik(en) ohne passenden Inhalt als gesagte Aussage gezeigt (oder weggelassen)`)
             }
             // the library: a share of the graphics become library graphics of the video's family (topic, DNA, the customer's
             // history: no id again before 80 % of the matching pool was shown; no archetype twice in a row, >= 3 motions)
@@ -913,16 +934,44 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             }
             // the sequence camera (owner 2026-11-29: "Kamerafahrten wie in den 4 Videos"): consecutive library graphics
             // become one sequence on a shared 3D canvas with a camera path the customer's recent sequences did not have
-            if (mgFamily && process.env.MG_SEQ === 'on') {
-              const sq = buildSequences(ins, { seed, recent: libHist.seqs ?? [] })
+            // since the owner's review (2026-11-29) the sequences are the reference templates (lib/mgtpl.mjs), not
+            // generated paths; the photos are stills of the take itself
+            if (mgFamily && (process.env.MG_SEQ ?? 'on') === 'on') {
+              const photos = []
+              for (const [k, ts] of [0.15, 0.35, 0.55, 0.75].entries()) {
+                const f = path.join(TMP, `${tag}-still${k}.jpg`)
+                try { await execFileP('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.round(cards.duration * ts * 100) / 100), '-i', file, '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '5', f]); photos.push('data:image/jpeg;base64,' + readFileSync(f).toString('base64')); temps.push(f) } catch { /* a still that fails leaves the photo templates out */ }
+              }
+              const sq = buildTemplates(ins, { seed, photos, recent: libHist.seqs ?? [], world: plan.mgFamily?.endsWith(':dark') ? 'dark' : 'light', words: refSents.flatMap((x) => x.words) })
               ins = sq.inserts
-              plan.mgSeqs = sq.paths
-              if (sq.paths.length) log(`  Kamerafahrten: ${sq.paths.length} Sequenzen (${sq.paths.join(' · ')})`)
+              plan.mgSeqs = sq.used
+              if (sq.used.length) log(`  Kamerafahrten (Vorlagen): ${sq.used.join(', ')}`)
             }
+            // the floor again after every step that may drop or merge a window (replacements, the first-3-s rule)
+            // owner 2026-11-30 "Texte ergeben keinen Sinn": fillers cut from the raw transcript stay off unless JC_DENSITY=on
+            if (process.env.JC_DENSITY === 'on') {
+              const fl = fillFaceGaps(ins, { words: refSents.flatMap((x) => x.words), dur: cards.duration, shown: jcShown, vars: { ...(plan.mgVars ?? palette), cam: 0 } })
+              // 1.7.3 (5 fps check: three plain kinetics in 7 s): these late fills miss the design pass, so each takes a
+              // statement design other than its neighbours' (all four show one whole phrase)
+              const added = new Set(fl.added)
+              ins = fl.inserts.map((x, i, a) => {
+                if (!added.has(x)) return x
+                const near = new Set([a[i - 1]?.comp, a[i + 1]?.comp, a[i - 2]?.comp])
+                const opts = ['dtmarker', 'dtstack', 'dtblur', 'jkinetic'].filter((c) => !near.has(c))
+                const comp = opts.length ? opts[(seed + i) % opts.length] : 'jkinetic'
+                return comp === 'jkinetic' ? x : { ...x, base: 'jkinetic', comp }
+              })
+              if (fl.added.length) log(`  Dichte (nach Bibliothek): ${fl.added.length} Aussage(n) ergänzt (${fl.added.map((x) => `@${x.start}`).join(', ')})`)
+            }
+            const dens = densityOf(ins, { dur: cards.duration, shown: jcShown })
+            plan.mgDensity = { perMin: dens.perMin, maxGap: dens.maxGap }
+            log(`  Dichte: ${dens.count} Grafiken = ${dens.perMin}/min, längste Strecke nur Gesicht ${dens.maxGap} s`)
             plan.mgShownComps = ins.map((x) => x.comp)
             plan.scenes = plan.scenes.filter((x) => x.type !== 'hfInsert')
             log(`  Farben aus dem Bild: Töne ${palette.hues.join('° / ')}° -> ${palette.bg} ${palette.ink} ${palette.accent} ${palette.accent2}`)
           }
+          // every graphic of the plan is rendered: one without a type was dropped silently (1.7.2b: 3 of 11)
+          ins = ins.map((x) => (x.type ? x : { ...x, type: 'hfInsert' }))
           plan.scenes = [...plan.scenes.filter((x) => x.type !== 'hfInsert'), ...ins].sort((a, b) => a.start - b.start)
           const full = ins.filter((x) => JOSEPH_FULL.has(x.comp))
           const sides = ins.filter((x) => x.comp === 'sidehead')
@@ -1616,7 +1665,9 @@ async function renderViralJob(job, counts, report, temps, short) {
     const out = path.join(TMP, `${short}-viral.mp4`)
     const jobFile = path.join(TMP, `${short}-viral.json`)
     temps.push(jobFile, `${out}.plan.json`, out)
-    const potSound = pot.length ? pickSound(pot, seed + attempt, h.sounds ?? [], badSounds) : null
+    // only sounds that still play the whole edit once the drop is moved (a 3.5 s video came from a short song)
+    const longEnough = pot.filter((f) => (potLength(f, dropTarget(story)) ?? Infinity) >= (story.max_len ?? 12) + 0.5)
+    const potSound = pot.length ? pickSound(longEnough.length ? longEnough : pot, seed + attempt, h.sounds ?? [], badSounds) : null
     const grid = !potSound && !hits ? gridFor(story, loadSounds(), seed + attempt) : null
     // the pot sound starts so that its measured drop lands on the switch of this edit (lib/viral.mjs alignArgs)
     let potFile = potSound
@@ -1635,6 +1686,9 @@ async function renderViralJob(job, counts, report, temps, short) {
       await renderViral(spec, { python, jobFile, log })
       // the grid only timed calm cuts (no drop story without a sound): the delivered video is silent
       if (grid) await silence(spec.out, out)
+      // never deliver a stub (owner test 2026-11-30: a 3.5 s viral)
+      const got = await probeDuration(out).catch(() => 0)
+      if (got < 7) throw new Error(`Video nur ${got.toFixed(1)} s lang`)
     } catch (e) {
       lastErr = e
       if (potSound) badSounds.push(potSound)
@@ -2233,6 +2287,8 @@ async function runLocal() {
   // read-only against the database: progress and the finished row are logged, the file is copied, not uploaded
   db.update = async (_id, patch) => patch.message && log(`  [lokal] ${patch.message}`)
   db.upload = async (_p, file) => {
+    // the thumbnail is uploaded after the video: it must not overwrite out.mp4 (1.7.3: out.mp4 ended up a JPEG)
+    if (!/\.(mp4|mov|webm)$/i.test(file)) return 0
     mkdirSync(path.dirname(LOCAL.out), { recursive: true })
     await copyFile(file, LOCAL.out)
     log(`  [lokal] gespeichert: ${LOCAL.out}`)

@@ -86,13 +86,20 @@ let plan = applyDesigns(ins.map((x) => ({ ...x, vars: { ...tv, ...x.vars, cam: x
 const lib = loadLibrary()
 const res = mixLibrary(plan, { seed, used: [], family, palette: tv, words: words.map((w) => ({ w: w.w, s: w.s })), share: famName === 'theme' ? 0.75 : 0.9 })
 plan = res.inserts
-// the sequence camera (worker/lib/mgseq.mjs), as the worker does after the sounds
-const { buildSequences } = await imp('mgseq.mjs')
-const sq = buildSequences(plan, { seed })
+// the reference templates (worker/lib/mgtpl.mjs), as the worker does under MG_SEQ=on: stills of the take as photos
+const { buildTemplates } = await imp('mgtpl.mjs')
+const photos = []
+for (const [k, ts] of [0.15, 0.35, 0.55, 0.75].entries()) {
+  const f = path.join(os.tmpdir(), `proof-still${k}.jpg`)
+  await execFileP('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.round(DUR * ts * 100) / 100), '-i', take, '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '5', f])
+  photos.push('data:image/jpeg;base64,' + readFileSync(f).toString('base64'))
+}
+const sq = buildTemplates(plan, { seed, photos, world: variant === 'dark' ? 'dark' : 'light' })
+sq.paths = sq.used
 plan = sq.inserts
 console.log(`Kamerafahrten: ${sq.paths.length} (${sq.paths.join(' · ')})`)
 console.log(`Familie ${famName}:${variant} · Bibliothek ${lib.length} · ${plan.length} Grafiken in ${DUR.toFixed(1)} s (${((plan.length / DUR) * 60).toFixed(1)}/min), Bibliothek: ${res.picked.length}, Bewegungen ${res.motions.join(', ')}`)
-for (const x of plan) console.log(`  ${x.start}-${x.end} ${x.comp === 'mglib' ? x.lib : x.comp === 'mgseq' ? 'SEQ ' + x.libs.join(' + ') : designName(x.comp)} ${String(JSON.stringify(x.vars.slots ?? x.vars.phrases ?? x.vars.items ?? x.vars.value ?? "")).slice(0, 90)}`)
+for (const x of plan) console.log(`  ${x.start}-${x.end} ${x.comp === 'mglib' ? x.lib : x.comp === 'mgtpl' ? 'VORLAGE ' + x.tplName : designName(x.comp)} ${String(JSON.stringify(x.vars.slots ?? x.vars.phrases ?? x.vars.items ?? x.vars.value ?? "")).slice(0, 90)}`)
 const tmp = path.join(os.tmpdir(), 'nls-mglib-proof')
 const t0 = performance.now()
 const clip = await renderHf(plan, { width: 1080, height: 1920, tmpDir: tmp, tag: `proof-${famName}-${seed}`, log: console.log })
@@ -103,5 +110,5 @@ const qa = await qaGate(out, { scenes: plan.map((x) => ({ start: x.start, end: x
 const times = plan.flatMap((x, i) => [x.start + (x.end - x.start) * 0.62, ...(plan[i + 1] ? [(x.end + plan[i + 1].start) / 2] : [])]).slice(0, 24)
 const sel = times.map((t) => `lt(prev_pts*TB\\,${t.toFixed(2)})*gte(pts*TB\\,${t.toFixed(2)})`).join('+')
 await execFileP('ffmpeg', ['-v', 'error', '-y', '-i', out, '-vf', `select='${sel}',scale=270:480,tile=6x${Math.ceil(times.length / 6)}:padding=6:color=0x101012`, '-frames:v', '1', '-q:v', '3', out.replace(/\.mp4$/, '-blatt.jpg')])
-writeFileSync(out.replace(/\.mp4$/, '.json'), JSON.stringify({ family: `${famName}:${variant}`, seed, graphics: plan.map((x) => ({ start: x.start, end: x.end, graphic: x.comp === 'mglib' ? x.lib : x.comp === 'mgseq' ? x.libs : x.comp, slots: x.vars.slots ?? null })), qa: { ok: qa.ok, reasons: qa.reasons } }, null, 1))
+writeFileSync(out.replace(/\.mp4$/, '.json'), JSON.stringify({ family: `${famName}:${variant}`, seed, graphics: plan.map((x) => ({ start: x.start, end: x.end, graphic: x.comp === 'mglib' ? x.lib : x.comp === 'mgtpl' ? 'vorlage:' + x.tplName : x.comp, slots: x.vars.slots ?? null })), qa: { ok: qa.ok, reasons: qa.reasons } }, null, 1))
 console.log(`fertig: ${out} · QA ${qa.ok ? 'bestanden' : qa.reasons.join(' | ')}`)

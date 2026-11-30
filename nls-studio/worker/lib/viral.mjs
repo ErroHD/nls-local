@@ -260,6 +260,13 @@ export async function writeGrid(grid, out, len = 30) {
 // by the TikTok id in the file name) is moved to where the edit switches: the quote's reading time for a drop story,
 // the first cut (1.5 s) for a cut story.
 
+/** Seconds the sound still plays once its drop sits at `target` (null when unknown). */
+export function potLength(file, target, sounds = loadSounds()) {
+  const id = /(\d{15,})/.exec(path.basename(file))?.[1]
+  const s = id && sounds.find((x) => x.id === id)
+  return s && Number.isFinite(s.dur) && Number.isFinite(s.drop) ? s.dur - s.drop + target : null
+}
+
 /** Measured drop (s) of a pot sound, or null when it is not in the catalogue. */
 export function potDrop(file, sounds = loadSounds()) {
   const id = /(\d{15,})/.exec(path.basename(file))?.[1]
