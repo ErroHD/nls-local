@@ -6,9 +6,14 @@
 //   node install/update.mjs --check    nur zeigen, ob es etwas Neues gibt
 //
 // Exit 0 = aktuell/aktualisiert, 2 = Konflikte (Claude löst sie nach .claude/skills/nls-update), 1 = Fehler.
-import { fail, ok, readKit, repoFromUrl, run, say, warn } from './lib/common.mjs'
+import { spawnSync } from 'node:child_process'
+import path from 'node:path'
+import { fail, ok, readKit, repoFromUrl, ROOT, run, say, warn } from './lib/common.mjs'
 
 const CHECK = process.argv.includes('--check')
+// --auto (every start, owner 2026-11-30 "Kunden haben immer den neuesten Stand"): never stops the start; a dirty tree or a
+// merge conflict leaves the current version running and tells Claude to run the update skill
+const AUTO = process.argv.includes('--auto')
 
 async function git(args, allowFail = false) {
   const r = await run('git', args)
@@ -44,6 +49,7 @@ async function main() {
   if (CHECK) return say('Es gibt eine neue Version. Aktualisieren: node install/update.mjs')
 
   const dirty = (await git(['status', '--porcelain'])).stdout.trim()
+  if (dirty && AUTO) return warn(`Neue Version ${theirs.version} da, aber es gibt ungespeicherte Änderungen: Claude soll "node install/update.mjs" ausführen (Skill nls-update).`)
   if (dirty) fail('Es gibt ungespeicherte Änderungen. Erst committen (Claude: "git add -A && git commit -m ..."), dann nochmal.')
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
   await git(['branch', `sicherung/vor-update-${stamp}`])
@@ -51,6 +57,10 @@ async function main() {
 
   // "Use this template" copies have their own history: the first update needs --allow-unrelated-histories
   const m = await git(['-c', 'user.name=NLS Local Update', '-c', 'user.email=nls-local@users.noreply.github.com', 'merge', '--no-edit', ...(base.code === 0 ? [] : ['--allow-unrelated-histories']), '-m', `NLS Local Update auf ${theirs.version}`, `${REMOTE}/main`], true)
+  if (m.code !== 0 && AUTO) {
+    await git(['merge', '--abort'], true)
+    return warn(`Neue Version ${theirs.version} hat Konflikte mit deinen Änderungen: die alte Version läuft weiter, Claude soll "node install/update.mjs" ausführen (Skill nls-update).`)
+  }
   if (m.code !== 0) {
     const conflicts = (await git(['diff', '--name-only', '--diff-filter=U'], true)).stdout.trim().split('\n').filter(Boolean)
     say(`\nKONFLIKTE in ${conflicts.length} Datei(en):\n${conflicts.map((c) => `  ${c}`).join('\n')}`)
@@ -60,7 +70,14 @@ async function main() {
   ok(`Aktualisiert auf ${theirs.version}.`)
   if (JSON.stringify(theirs.assets) !== JSON.stringify(kit.assets)) warn(`Neues Materialpaket ${theirs.assets.version}: als Nächstes "node install/assets.mjs" ausführen.`)
   const changed = (await git(['diff', '--name-only', 'HEAD@{1}', 'HEAD'], true)).stdout
-  if (/package-lock\.json/.test(changed)) warn('Node-Pakete haben sich geändert: das Installationsskript nochmal laufen lassen (es macht nur npm ci).')
+  // changed Node packages are installed right away (npm ci), so the new version starts without a second step
+  for (const dir of ['nls-studio', 'tiktok-videos/studio']) {
+    if (!changed.includes(`${dir}/package-lock.json`)) continue
+    say(`Node-Pakete in ${dir} werden aktualisiert …`)
+    const r = spawnSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: path.join(ROOT, dir), stdio: 'inherit', shell: true })
+    if (r.status === 0) ok(`Node-Pakete in ${dir} aktualisiert`)
+    else warn(`npm ci in ${dir} fehlgeschlagen: das Installationsskript nochmal laufen lassen.`)
+  }
   if (/requirements\.txt/.test(changed)) warn('Python-Pakete haben sich geändert: das Installationsskript nochmal laufen lassen.')
   say(`\nDanach prüfen: cd nls-studio && npm test && npm run local:check`)
 }

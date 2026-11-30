@@ -177,6 +177,12 @@ async function kickMaterial() {
 async function start(retry = 0) {
   const saved = savedPort()
   const state = await identify(PORT)
+  // every start brings the newest version (owner 2026-11-30); NLS_AUTO_UPDATE=0 switches it off. A running server is
+  // never updated under its jobs.
+  if (state !== 'ours' && retry === 0 && process.env.NLS_AUTO_UPDATE !== '0') {
+    const u = spawnSync(process.execPath, [path.join(ROOT, 'install', 'update.mjs'), '--auto'], { cwd: ROOT, stdio: 'inherit', timeout: 15 * 60_000 })
+    if (u.status !== 0) warn('Update-Prüfung nicht möglich (offline?): die vorhandene Version startet.')
+  }
   if (state === 'ours') {
     await kickMaterial()
     return opened(ok(`läuft schon: ${base()}`))

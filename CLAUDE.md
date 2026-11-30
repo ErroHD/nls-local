@@ -254,6 +254,10 @@ entfernen, keine Regel aus `VIDEO-RULES.md` aufweichen, um etwas "schneller" zu 
 
 ## 8. Updates (Skill `/nls-update`)
 
+**Automatisch:** Jeder Start (`node install/nls.mjs start`, Desktop-Verknüpfung) holt die neueste Version selbst (`update.mjs --auto`,
+Node-Pakete inklusive; `NLS_AUTO_UPDATE=0` schaltet ab). Meldet der Start Konflikte oder ungespeicherte Änderungen: von Hand wie unten.
+In jeder neuen Sitzung zuerst `node install/update.mjs` ausführen, damit der Kunde immer den neuesten Stand hat.
+
 `node install/update.mjs --check`, dann `node install/update.mjs`. Vorher committen. Es legt einen Sicherungs-Branch an.
 Konflikte (Exit 2): Dateien unter `eigene/` und Variationen des Kunden behalten, sonst die neue Version nehmen; bei
 `VIDEO-RULES.md` beide Teile zusammenführen. Danach `npm test`, Installer nochmal (nur fehlende Teile), `local:check`.
