@@ -56,7 +56,8 @@ export const allCurves = () => ({ ...CURVES, ...eigeneCurves() })
  *   ending  call (his CTA as a designed call graphic), erik (his green CTA title), statement
  */
 export const AXES = {
-  justcut: { hook: ['graphic', 'statement', 'number', 'question', 'cold'], curve: null, rhythm: ['steady', 'tight', 'bursts'], length: ['snappy', 'mixed', 'held'], ending: ['call', 'statement', 'clean', 'echo'], perMin: ['10', '11', '12', '13', '14'] },
+  // no 'cold' (a graphic before the face): owner 2026-11-30 "erste Sekunde muss immer Gesicht sein"
+  justcut: { hook: ['graphic', 'statement', 'number', 'question'], curve: null, rhythm: ['steady', 'tight', 'bursts'], length: ['snappy', 'mixed', 'held'], ending: ['call', 'statement', 'clean', 'echo'], perMin: ['10', '11', '12', '13', '14'] },
   storytelling: { hook: ['erik', 'graphic', 'statement'], curve: null, share: ['light', 'half', 'heavy'], ending: ['call', 'erik', 'statement'] },
 }
 const axesOf = (format) => Object.fromEntries(Object.entries(AXES[format]).map(([k, v]) => [k, v ?? Object.keys(allCurves())]))
@@ -161,7 +162,7 @@ export function shapeWindows(ins, { sentences, dur, structure, shown = [], seed 
   const starts = clauseStarts(words)
   const early = (lo, hi) => starts.filter((w) => w.s >= lo && w.s <= hi)
   let open = null
-  const firstFrom = s.hook === 'cold' ? 0.25 : 1.2
+  const firstFrom = 1.2 // the first second is always his face (owner 2026-11-30); the graphic lands by 3 s
   const latest = JC_FIRST_BY - 0.25
   if (s.hook === 'number') {
     const n = words.find((w) => w.s <= latest && (/\d/.test(w.w) || NUMWORD.test(bare(w.w))))

@@ -16,7 +16,8 @@ export const VIRAL_DIR = path.join(HERE, '..', 'viral')
 const SOUNDS = new URL('../data/viral-sounds.json', import.meta.url)
 
 // what the clips show: the old life before the drop, the life now after it
-const OLD = ['vergangenheit', 'jung', 'nachdenken', 'frust', 'nacht', 'handy', 'sitzen']
+// the old life only (owner test 2026-11-30: night fountain, money phone and a whirlpool under "Was soll aus dir mal werden?")
+const OLD = ['vergangenheit', 'jung', 'nachdenken', 'frust']
 const FLEX = ['luxus', 'dubai', 'auto', 'pool', 'geld', 'fuenfstellig', 'meer', 'jetski', 'aussicht', 'hotel', 'dashboard', 'hochhaus', 'freiheit', 'whirlpool', 'flugzeug', 'reisen', 'bargeld', 'umsatz']
 const WORK = ['laptop', 'business', 'dashboard', 'verkauf', 'benachrichtigung', 'handy', 'nacht', 'geld']
 const FREE = ['dubai', 'freiheit', 'meer', 'reisen', 'flugzeug', 'aussicht', 'sonnenuntergang', 'strand', 'auto']
@@ -117,7 +118,7 @@ export function pickClips(items, story, seed, { recent = [], exclude = {}, scene
   const used = new Set(recent)
   const take = (want, n, avoid, old = false) => {
     // the old life before the drop never shows a jet, a pool or money (owner 2026-11-30 test: jet clip under "Mach doch erstmal deinen Job weiter")
-    const score = (c) => (old && c.tags.some((t) => FLEX.includes(t)) ? -99 : 0) + c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5 + c.fresh
+    const score = (c) => (old && (c.tags.some((t) => FLEX.includes(t) || t === 'lifestyle' || t === 'luxus') || !c.tags.some((t) => OLD.includes(t))) ? -99 : 0) + c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5 + c.fresh
     const cands = usable.filter((c) => !avoid.has(c.id) && score(c) > 0.5).sort((a, b) => score(b) - score(a))
     const out = []
     for (const c of cands) {
@@ -129,8 +130,23 @@ export function pickClips(items, story, seed, { recent = [], exclude = {}, scene
   }
   const avoid = new Set()
   const [nBefore, nAfter] = story.clips ?? [0, 6]
-  if (story.mode === 'drop') return { before: take(OLD, nBefore, avoid, true), after: take(story.tags ?? FLEX, nAfter, avoid) }
-  if (story.mode === 'cuts') return { before: [], after: take(story.tags ?? FLEX, nAfter, avoid) }
+  // owner 2026-11-30: the first second is always his face: a clip tagged gesicht opens the video when there is one
+  const isOld = (c) => c.tags.some((t) => OLD.includes(t)) && !c.tags.some((t) => FLEX.includes(t) || t === 'lifestyle' || t === 'luxus')
+  const faceFirst = (list, fits) => {
+    const i = list.findIndex((c) => c.tags.includes('gesicht'))
+    if (i > 0) list.unshift(...list.splice(i, 1))
+    else if (i < 0) {
+      const f = usable.filter((c) => !avoid.has(c.id) && c.tags.includes('gesicht') && fits(c)).sort(() => r() - 0.5)[0]
+      if (f) {
+        avoid.add(f.id)
+        list.unshift(f)
+        if (list.length > 1) list.pop() // keep the story's clip count
+      }
+    }
+    return list
+  }
+  if (story.mode === 'drop') return { before: faceFirst(take(OLD, nBefore, avoid, true), isOld), after: take(story.tags ?? FLEX, nAfter, avoid) }
+  if (story.mode === 'cuts') return { before: [], after: faceFirst(take(story.tags ?? FLEX, nAfter, avoid), (c) => c.tags.some((t) => (story.tags ?? FLEX).includes(t))) }
   return { before: [], after: [] }
 }
 

@@ -917,6 +917,13 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
     for (const f of cinema.sfx) if (f.t >= firstOurs.start - 0.05 && f.t <= firstOurs.start + 1.2) f.t = Math.max(0.3, Math.round((f.t - d) * 100) / 100)
     firstOurs.start = 0.3
   }
+  // owner 2026-11-30: the first second is always the picture (his face / the clip), the first graphic comes after it
+  for (const x of cinema.scenes) {
+    if (x.caption || x.start >= 1) continue
+    const len = Math.max(0.6, (x.end ?? x.start + 1) - x.start)
+    x.start = 1
+    if (x.end != null) x.end = Math.round((1 + len) * 100) / 100
+  }
   cinema.verdict = vary.names.verdict
   cinema.cta = vary.names.cta
   // hook graphics between everything else, triggered by what is said (user 2026-11-13: "viel viel mehr ...

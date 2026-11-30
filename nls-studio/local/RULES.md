@@ -4,6 +4,9 @@
 > Blitze, Wackeln, Glitch, Film-Burns, Light-Leaks, Blur-Übergänge, Invert, Farbfilter, LUTs, Vignetten, Körnung,
 > Tempo-Rampen als Effekt. Nur saubere harte Schnitte, die Grafiken und die ruhige Sprecher-Kamera (max. 1,04).
 > Auch nicht in eigenen Looks/Variationen. Im Zweifel: weglassen.
+>
+> **Erste Sekunde = Gesicht, Grafik bis Sekunde 3 (Inhaber, 2026-11-30):** In der ersten Sekunde ist immer sein Gesicht
+> zu sehen (keine Grafik davor); die erste Motion-Graphic kommt zwischen 1 und 3 s.
 
 Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/FORMATE.md`.
 

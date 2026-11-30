@@ -1652,6 +1652,12 @@ async function renderViralJob(job, counts, report, temps, short) {
     for (const c of [...clips.before, ...clips.after]) c.file = byId.get(c.id)?.local?.path ?? null
     clips.before = clips.before.filter((c) => c.file)
     clips.after = clips.after.filter((c) => c.file)
+    // owner 2026-11-30: the first second always shows his face: the first clip with a face found in its opening frame
+    // goes first (the tag "gesicht" is on too few clips to rely on)
+    const opening = story.mode === 'drop' ? clips.before : clips.after
+    const faceAt = await firstWithFace(opening.map((c) => c.file), short)
+    if (faceAt > 0) opening.unshift(...opening.splice(faceAt, 1))
+    if (faceAt < 0) log(`  ${story.id}: kein Clip mit Gesicht am Anfang gefunden`)
     if (!enough(story, clips, null)) {
       log(`  ${story.id}: zu wenig passendes Material, nächste Story`)
       h.stories.push(story.id)
@@ -1666,7 +1672,9 @@ async function renderViralJob(job, counts, report, temps, short) {
     const jobFile = path.join(TMP, `${short}-viral.json`)
     temps.push(jobFile, `${out}.plan.json`, out)
     // only sounds that still play the whole edit once the drop is moved (a 3.5 s video came from a short song)
-    const longEnough = pot.filter((f) => (potLength(f, dropTarget(story)) ?? Infinity) >= (story.max_len ?? 12) + 0.5)
+    // music from the first frame too: the sound's own drop must come later than the switch (else silence is padded
+    // in front, owner test 2026-11-30: no music in the first second)
+    const longEnough = pot.filter((f) => (potLength(f, dropTarget(story)) ?? Infinity) >= (story.max_len ?? 12) + 0.5 && (potDrop(f) ?? Infinity) >= dropTarget(story) + 0.3)
     const potSound = pot.length ? pickSound(longEnough.length ? longEnough : pot, seed + attempt, h.sounds ?? [], badSounds) : null
     const grid = !potSound && !hits ? gridFor(story, loadSounds(), seed + attempt) : null
     // the pot sound starts so that its measured drop lands on the switch of this edit (lib/viral.mjs alignArgs)
@@ -1701,6 +1709,26 @@ async function renderViralJob(job, counts, report, temps, short) {
     return out
   }
   throw new UserError(`Kein Viral-Video möglich${lastErr ? `: ${String(lastErr.message).slice(0, 160)}` : ''}`)
+}
+
+const clipFace = new Map()
+/** Index of the first clip whose opening frame (0.4 s) shows a face, -1 when none does. Cached per file. */
+async function firstWithFace(files, short) {
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i]
+    if (!clipFace.has(f)) {
+      const jpg = path.join(TMP, `${short}-face${i}.jpg`)
+      try {
+        await execFileP('ffmpeg', ['-v', 'error', '-y', '-ss', '0.4', '-i', f, '-frames:v', '1', '-vf', 'scale=-2:640', jpg])
+        clipFace.set(f, ((await faceBoxes([jpg]))[0] ?? []).length > 0)
+      } catch {
+        clipFace.set(f, false)
+      }
+      await rm(jpg, { force: true }).catch(() => undefined)
+    }
+    if (clipFace.get(f)) return i
+  }
+  return -1
 }
 
 const clipLen = new Map()
