@@ -70,14 +70,18 @@ W, H, FPS = 1080, 1920, 30
 SAFE_W = 0.50      # text block <= 50 % of the width (measured: 35-50 %, ~20-26 characters per line), never past x=0.84
 TEXT_Y = 0.46      # centre of the text block, as in the hits (45-52 %)
 TEXT_SIZE = 46
+HOOK_SCALE = 1.4  # 46 -> 64 px on 1080: the size of TikTok's own text hook
 
 
 # ---------- text ----------
 def text_layer(text, size=TEXT_SIZE, width=SAFE_W, align="center", color=(255, 255, 255)):
     """Erik's style C (2026-11-20, "C immer"): TikTok Sans 800 (mittelfett), white (or one accent colour) with a medium
     solid black outline, no box, no shadow; short lines (block ~40-50 % of the frame)."""
+    # owner 2026-11-30 (twice): the text hook must read big and clear like TikTok's own text tool: TikTok Sans
+    # SemiBold at ~6 % of the width, white, a solid black outline, no shadow, no box
+    size = round(size * HOOK_SCALE)
     font = ImageFont.truetype(str(FONT), size)
-    maxw = int(W * min(width, 0.68))
+    maxw = int(W * min(max(width, 0.7), 0.8))
     lines = []
     for para in text.split("\n"):
         cur = ""
@@ -98,16 +102,9 @@ def text_layer(text, size=TEXT_SIZE, width=SAFE_W, align="center", color=(255, 2
     d = ImageDraw.Draw(fill)
     for i, (l, w) in enumerate(zip(lines, widths)):
         x = pad if align == "left" else pad + (tw - 2 * pad - w) / 2
-        d.text((x, pad + i * lh), l, font=font, fill=(*color, 255), stroke_width=max(1, round(size * 0.035)),
+        d.text((x, pad + i * lh), l, font=font, fill=(*color, 255), stroke_width=max(3, round(size * 0.09)),
                stroke_fill=(0, 0, 0, 255))
-    # the in-app look: a soft dark shadow under the text, no box
-    sh = Image.new("RGBA", fill.size, (0, 0, 0, 0))
-    sh.putalpha(fill.getchannel("A").point(lambda a: int(a * 0.55)))
-    sh = sh.filter(ImageFilter.GaussianBlur(max(2, size // 12)))
-    out = Image.new("RGBA", fill.size, (0, 0, 0, 0))
-    out.alpha_composite(sh, (0, max(1, size // 24)))
-    out.alpha_composite(fill)
-    return out
+    return fill
 
 
 def read_time(text):

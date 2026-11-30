@@ -98,8 +98,9 @@ describe('job file for clip_build.py', () => {
   it('drop: old and new clips, the texts and the layout of the story', () => {
     const s = STORIES.find((x) => x.id === 'kleines-business')
     const j = makeJob(s, { clips: { before: [{ file: '/a.mov' }], after: [{ file: '/b.mov' }] }, sound: 'x.mp3', out: '/o.mp4' })
-    expect(j).toMatchObject({ mode: 'drop', sound: 'x.mp3', out: '/o.mp4', before: [{ file: '/a.mov' }], after: [{ file: '/b.mov' }], emoji: ['🗣️', ''] })
-    expect(j.texts.after).toBe('Besser als du denkst.')
+    expect(j).toMatchObject({ mode: 'drop', sound: 'x.mp3', out: '/o.mp4', before: [{ file: '/a.mov' }], after: [{ file: '/b.mov' }] })
+    expect(j.emoji).toBeUndefined() // the speech emoji rendered as a broken dot (owner 2026-11-30)
+    expect(j.texts.after).toBe('Besser als dein Job.')
   })
   it('photo: the photo, no clips', () => {
     const s = STORIES.find((x) => x.mode === 'photo')

@@ -17,7 +17,7 @@ const SOUNDS = new URL('../data/viral-sounds.json', import.meta.url)
 
 // what the clips show: the old life before the drop, the life now after it
 const OLD = ['vergangenheit', 'jung', 'nachdenken', 'frust', 'nacht', 'handy', 'sitzen']
-const FLEX = ['luxus', 'dubai', 'auto', 'pool', 'geld', 'fuenfstellig', 'meer', 'jetski', 'aussicht', 'hotel', 'dashboard', 'hochhaus', 'freiheit', 'whirlpool']
+const FLEX = ['luxus', 'dubai', 'auto', 'pool', 'geld', 'fuenfstellig', 'meer', 'jetski', 'aussicht', 'hotel', 'dashboard', 'hochhaus', 'freiheit', 'whirlpool', 'flugzeug', 'reisen', 'bargeld', 'umsatz']
 const WORK = ['laptop', 'business', 'dashboard', 'verkauf', 'benachrichtigung', 'handy', 'nacht', 'geld']
 const FREE = ['dubai', 'freiheit', 'meer', 'reisen', 'flugzeug', 'aussicht', 'sonnenuntergang', 'strand', 'auto']
 
@@ -29,23 +29,23 @@ const FREE = ['dubai', 'freiheit', 'meer', 'reisen', 'flugzeug', 'aussicht', 'so
 export const STORIES = [
   // drop: quote over old clips, the hard switch to the life now on the drop of the sound
   { id: 'wenn-doch', mode: 'drop', sound: 'auto', texts: { before: ['Was ist, wenn es nicht klappt?'], after: 'Und was, wenn doch?' }, y: [0.25, 0.25], size: [46, 50], max_len: 14, drop_window: [3, 8], clips: [3, 6] },
-  { id: 'high-ticket-1-jahr', mode: 'drop', sound: 'auto', texts: { before: ['„Ey, kennst du eigentlich dieses High-Ticket Sales?“'], after: '1 Jahr später…' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 50], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
-  { id: 'frueher-heute', mode: 'drop', sound: 'auto', texts: { before: ['Früher:', '- wusste nicht wohin mit mir', '- wurde für meine Pläne ausgelacht'], after: 'Heute:' }, y: [0.22, 0.25], size: [44, 52], max_len: 16, drop_window: [5, 10], pre_shot: [1.2, 2.4], clips: [5, 6] },
-  { id: 'sicherer-job', mode: 'drop', sound: '7695816264995867937', texts: { before: ['„Bleib in deinem sicheren Job, dann hast du was in der Tasche“'], after: 'Auf keinen Fall.' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 52], max_len: 13.4, clips: [2, 6] },
-  { id: 'kleines-business', mode: 'drop', sound: '7692850680322657568', texts: { before: ['„Und, wie läuft dein kleines Business so?“'], after: 'Besser als du denkst.' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 50], max_len: 17.5, clips: [3, 5] },
-  { id: 'lass-anfangen', mode: 'drop', sound: '7670584701593177377', texts: { before: ['„Lass mit High-Ticket Sales anfangen“', '„Was, wenn es nicht klappt?“'], after: 'Es hat funktioniert.' }, y: [0.24, 0.42], size: [36, 46], max_len: 5.6, drop_window: [2, 3.6], pre_shot: [1, 1.6], post_shot: [0.45, 0.8], clips: [2, 6] },
-  { id: 'ganz-gut', mode: 'drop', sound: '7680242808606838049', texts: { before: ['„Und wie läuft so dein kleines Business?“'], after: '„Ganz gut, und bei dir?“' }, emoji: ['🗣️', '🗣️'], y: [0.25, 0.25], size: [44, 44], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
-  { id: 'job-weiter', mode: 'drop', sound: '7680978619350502688', texts: { before: ['„Mach doch einfach erstmal deinen Job weiter“'], after: '' }, emoji: ['🗣️', ''], y: [0.25, 0.25], size: [44, 44], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
-  { id: 'was-aus-mir', mode: 'drop', sound: '7680577720585178400', texts: { before: ['„Was mach ich nur aus mir…“'], after: 'Das Beste.' }, y: [0.25, 0.25], size: [44, 46], max_len: 14, drop_window: [3, 8], clips: [3, 5] },
-  { id: 'drei-jahre', mode: 'drop', sound: '7675796861491383585', texts: { before: ['2023:\nKleine Erinnerung, was in 3 Jahren alles möglich ist'], after: '2026:' }, y: [0.25, 0.25], size: [44, 50], max_len: 17, drop_window: [4, 9], clips: [4, 5] },
+  { id: 'high-ticket-1-jahr', mode: 'drop', sound: 'auto', texts: { before: ['Mein Kollege: „Was ist eigentlich High-Ticket Sales?“'], after: 'Ein Jahr später:' }, y: [0.25, 0.25], size: [44, 50], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'frueher-heute', mode: 'drop', sound: 'auto', texts: { before: ['Früher:', '- 40 Stunden die Woche für 1.800 € netto', '- jeden Monat aufs Gehalt gewartet'], after: 'Heute:' }, y: [0.22, 0.25], size: [44, 52], max_len: 16, drop_window: [5, 10], pre_shot: [1.2, 2.4], clips: [5, 6] },
+  { id: 'sicherer-job', mode: 'drop', sound: '7695816264995867937', texts: { before: ['„Bleib lieber in deinem sicheren Job.“'], after: 'Nein, danke.' }, y: [0.25, 0.25], size: [44, 52], max_len: 13.4, clips: [2, 6] },
+  { id: 'kleines-business', mode: 'drop', sound: '7692850680322657568', texts: { before: ['„Und, wie läuft dein kleines Business?“'], after: 'Besser als dein Job.' }, y: [0.25, 0.25], size: [44, 50], max_len: 17.5, clips: [3, 5] },
+  { id: 'lass-anfangen', mode: 'drop', sound: '7670584701593177377', texts: { before: ['„Lass mit High-Ticket Sales anfangen.“', '„Und wenn es nicht klappt?“'], after: 'Es hat geklappt.' }, y: [0.24, 0.42], size: [36, 46], max_len: 5.6, drop_window: [2, 3.6], pre_shot: [1, 1.6], post_shot: [0.45, 0.8], clips: [2, 6] },
+  { id: 'ganz-gut', mode: 'drop', sound: '7680242808606838049', texts: { before: ['Nach Feierabend High-Ticket Sales gelernt.'], after: '6 Monate später:' }, y: [0.25, 0.25], size: [44, 44], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'job-weiter', mode: 'drop', sound: '7680978619350502688', texts: { before: ['„Mach doch erstmal deinen Job weiter.“'], after: 'Hab ich. Und nebenbei das hier.' }, y: [0.25, 0.25], size: [44, 44], max_len: 15, drop_window: [3, 8], clips: [3, 6] },
+  { id: 'was-aus-mir', mode: 'drop', sound: '7680577720585178400', texts: { before: ['„Was soll aus dir mal werden?“'], after: 'Das hier.' }, y: [0.25, 0.25], size: [44, 46], max_len: 14, drop_window: [3, 8], clips: [3, 5] },
+  { id: 'drei-jahre', mode: 'drop', sound: '7675796861491383585', texts: { before: ['2023:\nIch wusste nicht, wohin mit mir.'], after: '2026:' }, y: [0.25, 0.25], size: [44, 50], max_len: 17, drop_window: [4, 9], clips: [4, 5] },
   // cuts: one sentence (or a two-line dialog) the whole video, own clips cut on the sound
-  { id: 'richtiges-lernen', mode: 'cuts', sound: '7669842159444462880', texts: ['Sie haben gesagt, ich soll erstmal was Richtiges lernen.\nHab ich. Heißt High-Ticket Sales, Bro.'], max_len: 17, tags: WORK, clips: [0, 7] },
-  { id: 'abends-netflix', mode: 'cuts', sound: '7683489190524226849', texts: ['„Bro, wann machst du das eigentlich alles??“', '„Abends. Statt Netflix.“'], max_len: 17, tags: WORK, clips: [0, 7] },
-  { id: 'bro-schickt', mode: 'cuts', sound: '7677309012710296864', texts: ['Wenn dein Bro dir das schickt, will er nicht mehr über „irgendwann“ reden.'], max_len: 17, tags: FLEX, clips: [0, 7] },
-  { id: 'privat', mode: 'cuts', sound: 'auto', texts: ['Sei so privat, dass sie denken, du machst nichts, während du eigentlich alles machst.'], y: [0.45, 0.45], max_len: 14, tags: WORK, clips: [0, 6] },
-  { id: 'neidisch', mode: 'cuts', sound: 'auto', texts: ['Wenn du jetzt schon neidisch auf meinen Erfolg bist, dann warte mal ab, bis ich 25 bin…'], y: [0.45, 0.45], max_len: 15, tags: FLEX, clips: [0, 6] },
-  { id: 'eine-karte', mode: 'cuts', sound: '7677309012710296864', texts: ['Es ist Zeit, alles auf eine Karte zu setzen.'], y: [0.45, 0.45], max_len: 15, tags: FLEX, clips: [0, 6] },
-  { id: 'freiheit', mode: 'cuts', sound: 'auto', texts: ['Spontan nach Dubai fliegen zu können, um weiter an meinem Business zu arbeiten, muss Freiheit sein.\n\nNicht 3k netto.'], y: [0.45, 0.45], max_len: 15, tags: FREE, clips: [0, 6] },
+  { id: 'richtiges-lernen', mode: 'cuts', sound: '7669842159444462880', texts: ['Sie sagten, ich soll was Richtiges lernen.\nHab ich: High-Ticket Sales.'], max_len: 17, tags: WORK, clips: [0, 7] },
+  { id: 'abends-netflix', mode: 'cuts', sound: '7683489190524226849', texts: ['Was ich nach Feierabend mache, statt Netflix zu schauen:'], max_len: 17, tags: WORK, clips: [0, 7] },
+  { id: 'bro-schickt', mode: 'cuts', sound: '7677309012710296864', texts: ['Schick das dem Freund, der seit zwei Jahren „irgendwann“ anfangen will.'], max_len: 17, tags: FLEX, clips: [0, 7] },
+  { id: 'privat', mode: 'cuts', sound: 'auto', texts: ['Arbeite leise.\nLass die Ergebnisse reden.'], y: [0.45, 0.45], max_len: 14, tags: WORK, clips: [0, 6] },
+  { id: 'neidisch', mode: 'cuts', sound: 'auto', texts: ['Wenn du jetzt schon neidisch bist, warte ab, bis ich 25 bin.'], y: [0.45, 0.45], max_len: 15, tags: FLEX, clips: [0, 6] },
+  { id: 'eine-karte', mode: 'cuts', sound: '7677309012710296864', texts: ['Irgendwann musst du alles auf eine Karte setzen.'], y: [0.45, 0.45], max_len: 15, tags: FLEX, clips: [0, 6] },
+  { id: 'freiheit', mode: 'cuts', sound: 'auto', texts: ['Freiheit heißt, von überall arbeiten zu können.\nNicht 3.000 € netto.'], y: [0.45, 0.45], max_len: 15, tags: FREE, clips: [0, 6] },
   // photo: one photo of him, one sentence, the hit's sound (SPEC 9, 11)
   { id: 'bereit', mode: 'photo', sound: '7692445262169558305', texts: ['Du wirst dich nie bereit fühlen, weil bereit zu sein kein Gefühl ist. Sondern eine Entscheidung.'], y: [0.53, 0.53], size: [56, 56], x: 0.66, text_w: 0.3, len: 9, max_len: 10 },
   { id: 'schlaf', mode: 'photo', sound: '7692147684198583584', texts: ['Lieber keinen Schlaf für meine Ziele, anstatt nur von ihnen zu träumen.'], y: [0.5, 0.5], len: 9, max_len: 10 },
@@ -115,8 +115,9 @@ export function pickClips(items, story, seed, { recent = [], exclude = {}, scene
     usable.push({ file: it.local?.path ?? null, id: it.id, tags: sc.tags, fresh: isNew(it, fresh) ? 2.5 : 0 }) // file is filled in after the download
   }
   const used = new Set(recent)
-  const take = (want, n, avoid) => {
-    const score = (c) => c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5 + c.fresh
+  const take = (want, n, avoid, old = false) => {
+    // the old life before the drop never shows a jet, a pool or money (owner 2026-11-30 test: jet clip under "Mach doch erstmal deinen Job weiter")
+    const score = (c) => (old && c.tags.some((t) => FLEX.includes(t)) ? -99 : 0) + c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5 + c.fresh
     const cands = usable.filter((c) => !avoid.has(c.id) && score(c) > 0.5).sort((a, b) => score(b) - score(a))
     const out = []
     for (const c of cands) {
@@ -128,7 +129,7 @@ export function pickClips(items, story, seed, { recent = [], exclude = {}, scene
   }
   const avoid = new Set()
   const [nBefore, nAfter] = story.clips ?? [0, 6]
-  if (story.mode === 'drop') return { before: take(OLD, nBefore, avoid), after: take(story.tags ?? FLEX, nAfter, avoid) }
+  if (story.mode === 'drop') return { before: take(OLD, nBefore, avoid, true), after: take(story.tags ?? FLEX, nAfter, avoid) }
   if (story.mode === 'cuts') return { before: [], after: take(story.tags ?? FLEX, nAfter, avoid) }
   return { before: [], after: [] }
 }
@@ -252,6 +253,36 @@ export function gridArgs({ bpm, drop }, out, len = 30) {
 export async function writeGrid(grid, out, len = 30) {
   await execFileP('ffmpeg', gridArgs(grid, out, len), { maxBuffer: 16 * 1024 * 1024 })
   return out
+}
+
+// ---------- sound pot: the drop lands on the switch (owner 2026-11-30: "nicht zum Beat-Drop gesynct") ----------
+// A pot sound plays from its start, but its drop can be anywhere (5 s, 28 s). The measured drop (data/viral-sounds.json,
+// by the TikTok id in the file name) is moved to where the edit switches: the quote's reading time for a drop story,
+// the first cut (1.5 s) for a cut story.
+
+/** Measured drop (s) of a pot sound, or null when it is not in the catalogue. */
+export function potDrop(file, sounds = loadSounds()) {
+  const id = /(\d{15,})/.exec(path.basename(file))?.[1]
+  const s = id && sounds.find((x) => x.id === id)
+  return s && Number.isFinite(s.drop) ? s.drop : null
+}
+
+/** Where the edit wants the drop: after the quote can be read (drop story), on the first cut (cut story). */
+export function dropTarget(story) {
+  if (story.mode !== 'drop') return 1.5
+  const before = Array.isArray(story.texts?.before) ? story.texts.before.join(' ') : ''
+  let t = Math.max(story.drop_window?.[0] ?? 0, readTime(before)) + 0.3
+  // clip_build looks for the drop inside drop_window: keep it there
+  if (story.drop_window) t = Math.min(t, story.drop_window[1] - 0.1)
+  return Math.round(t * 100) / 100
+}
+
+/** ffmpeg arguments: the sound shifted so that `drop` plays at `target` (cut from the front or delayed), 30 s long. */
+export function alignArgs(file, drop, target, out, len = 30) {
+  const shift = Math.round((drop - target) * 1000) / 1000
+  const pre = shift > 0 ? ['-ss', String(shift)] : []
+  const af = shift < 0 ? ['-af', `adelay=${Math.round(-shift * 1000)}:all=1`] : []
+  return ['-v', 'error', '-y', ...pre, '-i', file, ...af, '-t', String(len), '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', out]
 }
 
 /** The finished viral video without the grid's clicks: picture untouched, a silent stereo track. */

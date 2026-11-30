@@ -91,7 +91,7 @@ import { loadEigene } from './lib/eigene.mjs'
 import { loadSlidePhotos, makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
 import { fitScore, photoFits, photoNeeds, tagsAllow } from './lib/photofit.mjs'
 import { listPool, pickSound } from './lib/soundpool.mjs'
-import { enough, gridFor, loadSounds, makeJob, pickClips, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
+import { alignArgs, dropTarget, enough, gridFor, loadSounds, makeJob, pickClips, potDrop, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
 import { comboIds, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
 import { checkKi, faceCrops, probeClip, renderKi, transcribeVoice } from './lib/kirender.mjs'
 import { TIKTOK_DIR } from './lib/paths.mjs'
@@ -1618,7 +1618,16 @@ async function renderViralJob(job, counts, report, temps, short) {
     temps.push(jobFile, `${out}.plan.json`, out)
     const potSound = pot.length ? pickSound(pot, seed + attempt, h.sounds ?? [], badSounds) : null
     const grid = !potSound && !hits ? gridFor(story, loadSounds(), seed + attempt) : null
-    const sound = potSound ?? (grid ? await writeGrid(grid, path.join(TMP, `${short}-grid.wav`)) : soundFor(story))
+    // the pot sound starts so that its measured drop lands on the switch of this edit (lib/viral.mjs alignArgs)
+    let potFile = potSound
+    const drop = potSound ? potDrop(potSound) : null
+    if (drop != null) {
+      potFile = path.join(TMP, `${short}-sound.wav`)
+      await execFileP('ffmpeg', alignArgs(potSound, drop, dropTarget(story), potFile), { maxBuffer: 16 * 1024 * 1024 })
+      temps.push(potFile)
+      log(`  Drop des Sounds ${drop.toFixed(2)} s auf ${dropTarget(story)} s gelegt`)
+    }
+    const sound = potFile ?? (grid ? await writeGrid(grid, path.join(TMP, `${short}-grid.wav`)) : soundFor(story))
     const spec = makeJob(story, { clips, photo: null, sound, out: grid ? path.join(TMP, `${short}-viral-grid.mp4`) : out })
     if (grid) temps.push(path.join(TMP, `${short}-grid.wav`), spec.out, `${spec.out}.plan.json`)
     report.set(40, 'Video wird geschnitten', true)

@@ -64,7 +64,9 @@ def speech_check(path, start, dur):
         segs = [s for s in segs if s.no_speech_prob < 0.6]
     text = " ".join(s.text.strip() for s in segs)
     voiced = sum(s.end - s.start for s in segs)
-    if (info.language == "de" and len(text.split()) >= 3) or voiced / max(dur, 0.1) >= 0.3:
+    # owner 2026-11-30: the sound pot holds TikTok songs, and songs have vocals. Only German words clash with the German
+    # text on screen; foreign vocals are fine
+    if info.language == "de" and len(text.split()) >= 3:
         raise SystemExit(f"Sound {path} enthält Sprache ({info.language}): {text[:80]!r} - nur Musik verwenden")
     return text
 
