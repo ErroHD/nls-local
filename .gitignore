@@ -68,6 +68,8 @@ slideshow-lab/drive-fotos/
 *.nlspart
 eingang/
 fertig/
+# pro Installation erzeugt (Stil-DNA), nie ins Git
+eigene/stil-dna.json
 # Starter, die der Installer anlegt
 NLS Studio.cmd
 nls-studio.sh

@@ -48,7 +48,8 @@ async function main() {
   if (base.code === 0 && behind === '0') return ok('Du bist aktuell.')
   if (CHECK) return say('Es gibt eine neue Version. Aktualisieren: node install/update.mjs')
 
-  const dirty = (await git(['status', '--porcelain'])).stdout.trim()
+  // only changed tracked files count: files NLS creates per install (eigene/stil-dna.json …) never block an update
+  const dirty = (await git(['status', '--porcelain', '--untracked-files=no'])).stdout.trim()
   if (dirty && AUTO) return warn(`Neue Version ${theirs.version} da, aber es gibt ungespeicherte Änderungen: Claude soll "node install/update.mjs" ausführen (Skill nls-update).`)
   if (dirty) fail('Es gibt ungespeicherte Änderungen. Erst committen (Claude: "git add -A && git commit -m ..."), dann nochmal.')
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
