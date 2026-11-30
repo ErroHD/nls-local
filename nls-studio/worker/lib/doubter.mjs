@@ -11,6 +11,8 @@
 import { readFileSync } from 'node:fs'
 import { rng } from './broll.mjs'
 import { othersOf } from './unique.mjs'
+import { overlayStamp, withOverlay } from './data-overlay.mjs'
+const SLIDE_PHOTOS = new URL('../data/slide-photos.json', import.meta.url)
 
 export const FAMILY = 'doubter'
 /** The proof slide: the money photo speaks, no words (sometimes the reference's •••). */
@@ -162,8 +164,14 @@ const CTA_WANT = ['lifestyle', 'city', 'hotel', 'dubai', 'travel', 'sea', 'sunse
 
 let photoMeta = null
 /** worker/data/slide-photos.json (built by worker/tools/slide-photos.mjs): Drive id -> { tags, catchy, money?, skip? }. */
-export function loadSlidePhotos(file = new URL('../data/slide-photos.json', import.meta.url)) {
-  if (!photoMeta) photoMeta = JSON.parse(readFileSync(file, 'utf8'))
+let photoStamp = 0
+export function loadSlidePhotos(file = SLIDE_PHOTOS) {
+  const stamp = file === SLIDE_PHOTOS ? overlayStamp('slide-photos.json') : 0
+  if (!photoMeta || stamp !== photoStamp) {
+    const base = JSON.parse(readFileSync(file, 'utf8'))
+    photoMeta = file === SLIDE_PHOTOS ? withOverlay('slide-photos.json', base) : base
+    photoStamp = stamp
+  }
   return photoMeta
 }
 

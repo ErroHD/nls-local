@@ -15,6 +15,10 @@ import { Fade } from "@/components/stable"
 import { useToast } from "@/components/toast"
 import { stillOf } from "../../shared/stills.js"
 
+/** A result that is pictures, not a video: a slideshow ZIP or a viral photo story as PNG. */
+const isPicture = (j: VideoJob) => j.format === "slideshow" || (j.storage_path ?? "").endsWith(".png")
+const extOf = (j: VideoJob) => /.(zip|png|mp4)$/.exec(j.storage_path ?? "")?.[1] ?? (FORMAT_INFO[j.format]?.zip ? "zip" : "mp4")
+
 // The folder: what is in work (a ring per video) and what is ready (download in one tap). Ordering lives on the
 // start page and in the nav, so there is no second "new" button here.
 const GRID = "grid grid-flow-row-dense grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-5"
@@ -191,13 +195,13 @@ function Library({ jobs }: { jobs: VideoJob[] }) {
     const again = signedEpoch.current !== epoch
     const missing = jobs.filter((j) => j.storage_path && (again || !signed.current[j.id]))
     if (!missing.length || !store) return
-    const paths = missing.flatMap((j) => [stillOf(j.storage_path), j.format === "slideshow" ? "" : j.storage_path].filter(Boolean))
+    const paths = missing.flatMap((j) => [stillOf(j.storage_path), isPicture(j) ? "" : j.storage_path].filter(Boolean))
     store
       .videoUrls(paths)
       .then((m) => {
         if (!live) return
         signedEpoch.current = epoch
-        setUrls((u) => ({ ...u, ...Object.fromEntries(missing.map((j) => [j.id, { still: m[stillOf(j.storage_path)] ?? "", file: j.format === "slideshow" ? "" : (m[j.storage_path] ?? "") }])) }))
+        setUrls((u) => ({ ...u, ...Object.fromEntries(missing.map((j) => [j.id, { still: m[stillOf(j.storage_path)] ?? "", file: isPicture(j) ? "" : (m[j.storage_path] ?? "") }])) }))
       })
       .catch(() => undefined)
     return () => {
@@ -213,7 +217,7 @@ function Library({ jobs }: { jobs: VideoJob[] }) {
       const url = await store!.videoUrl(j.storage_path, true)
       const a = document.createElement("a")
       a.href = url
-      a.download = `nls-${j.format}-${j.id.slice(0, 8)}.${FORMAT_INFO[j.format]?.zip ? "zip" : "mp4"}`
+      a.download = `nls-${j.format}-${j.id.slice(0, 8)}.${extOf(j)}`
       a.click()
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), "error")
@@ -267,7 +271,7 @@ const VideoCard = memo(function VideoCard({ job, still, file, playing, index, on
   const reduce = useReducedMotion()
   const label = formatLabel(job.format)
   const date = fmtDate(job.finished_at ?? job.created_at, false)
-  const slideshow = job.format === "slideshow"
+  const slideshow = isPicture(job)
   const img = still || `/previews/${job.format}.jpg`
   return (
     <li className={`rise cv-card group flex flex-col gap-2 ${job.orientation === "landscape" ? "col-span-2" : ""}`} style={delay(index)}>
@@ -309,18 +313,18 @@ const VideoCard = memo(function VideoCard({ job, still, file, playing, index, on
         <span className="min-w-0 flex-1 px-0.5">
           <span className="block truncate text-sm font-semibold text-ink-100">{label}</span>
           <span className="block truncate font-mono text-label text-ink-300" data-tabular>{date}</span>
-          {/* NLS Local ships no third-party sounds: viral videos come silent, slideshows without audio */}
-          {LOCAL && job.format === "viral" && <span className="block text-label text-pretty text-ink-300">Sound in TikTok beim Posten hinzufügen</span>}
-          {slideshow && <span className="block text-label text-pretty text-ink-300">Bilder zum Hochladen in TikTok</span>}
+          {/* without a sound from the pot a viral video comes silent; a viral picture is posted like a photo */}
+          {LOCAL && job.format === "viral" && !slideshow && <span className="block text-label text-pretty text-ink-300">Sound in TikTok beim Posten hinzufügen</span>}
+          {slideshow && <span className="block text-label text-pretty text-ink-300">{job.format === "slideshow" ? "Bilder zum Hochladen in TikTok" : "Bild zum Posten in TikTok"}</span>}
         </span>
-        <button type="button" className="btn press size-11 px-0" aria-label={slideshow ? `${label} vom ${date}: Bilder als ZIP herunterladen` : `${label} vom ${date} herunterladen${FORMAT_INFO[job.format]?.zip ? " (ZIP)" : ""}`} onClick={() => onDownload(job)}>
+        <button type="button" className="btn press size-11 px-0" aria-label={job.format === "slideshow" ? `${label} vom ${date}: Bilder als ZIP herunterladen` : slideshow ? `${label} vom ${date}: Bild herunterladen` : `${label} vom ${date} herunterladen${FORMAT_INFO[job.format]?.zip ? " (ZIP)" : ""}`} onClick={() => onDownload(job)}>
           <Download size={17} aria-hidden />
         </button>
-        <button type="button" className="btn-quiet press size-11 px-0 text-alert-text" aria-label={`${label} vom ${date} löschen`} onClick={() => confirm(slideshow ? "Slideshow löschen?" : "Video löschen?") && void deleteJob(job)}>
+        <button type="button" className="btn-quiet press size-11 px-0 text-alert-text" aria-label={`${label} vom ${date} löschen`} onClick={() => confirm(job.format === "slideshow" ? "Slideshow löschen?" : slideshow ? "Bild löschen?" : "Video löschen?") && void deleteJob(job)}>
           <Trash2 size={16} aria-hidden />
         </button>
       </div>
-      {slideshow && (
+      {job.format === "slideshow" && (
         <details className="-mt-1 px-0.5 text-label text-pretty text-ink-300">
           <summary className="cursor-pointer text-ink-100">So postest du sie</summary>
           <ol className="mt-1 list-decimal space-y-0.5 pl-4">

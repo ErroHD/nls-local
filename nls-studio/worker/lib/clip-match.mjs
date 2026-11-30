@@ -3,11 +3,19 @@
 // burned-in text and black clips are excluded from storytelling: lips that do not match the voiceover and
 // foreign text under our captions read as broken.
 import { readFileSync } from 'node:fs'
+import { overlayStamp, withOverlay } from './data-overlay.mjs'
 
 const FILE = new URL('../data/clip-scenes.json', import.meta.url)
 let cache = null
+let cacheStamp = 0
 export function loadScenes(file = FILE) {
-  if (!cache) cache = JSON.parse(readFileSync(file, 'utf8'))
+  // material updates add entries for new clips (data-overlay.mjs); only the shipped file when one is passed
+  const stamp = file === FILE ? overlayStamp('clip-scenes.json') : 0
+  if (!cache || stamp !== cacheStamp) {
+    const base = JSON.parse(readFileSync(file, 'utf8'))
+    cache = file === FILE ? withOverlay('clip-scenes.json', base) : base
+    cacheStamp = stamp
+  }
   return cache
 }
 

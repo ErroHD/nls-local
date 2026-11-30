@@ -8,6 +8,7 @@ import path from 'node:path'
 import { REPO_ROOT } from './paths.mjs'
 import { rng } from './broll.mjs'
 import { isParty, sceneOf } from './clip-match.mjs'
+import { overlayStamp, withOverlay } from './data-overlay.mjs'
 import { fixWords } from './wordfix.mjs'
 import { EDEL_WEIGHT, hasBackgroundKI, KI_AXES, kiVariantById, kiVariants, pickCapLook } from './kicaps.mjs'
 import { loadEigene } from './eigene.mjs'
@@ -368,8 +369,14 @@ export function remember(hist = {}, v, audioId, clipIds = []) {
 
 const KI_FILE = new URL('../data/ki-clips.json', import.meta.url)
 let kiCache = null
+let kiStamp = 0
 export function loadKiClips(file = KI_FILE) {
-  if (!kiCache) kiCache = JSON.parse(readFileSync(file, 'utf8'))
+  const stamp = file === KI_FILE ? overlayStamp('ki-clips.json') : 0
+  if (!kiCache || stamp !== kiStamp) {
+    const base = JSON.parse(readFileSync(file, 'utf8'))
+    kiCache = file === KI_FILE ? withOverlay('ki-clips.json', base) : base
+    kiStamp = stamp
+  }
   return kiCache
 }
 

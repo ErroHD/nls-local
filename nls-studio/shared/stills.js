@@ -7,6 +7,8 @@ export function stillOf(storagePath) {
   if (!storagePath) return ""
   if (storagePath.endsWith(".zip")) return storagePath.replace(/\.zip$/, ".png")
   if (storagePath.endsWith(".mp4")) return storagePath.replace(/\.mp4$/, ".jpg")
+  // a picture (viral photo story) is its own still
+  if (storagePath.endsWith(".png")) return storagePath
   return ""
 }
 
@@ -14,5 +16,5 @@ export function stillOf(storagePath) {
 export function filesOf(storagePath) {
   if (!storagePath) return []
   const still = stillOf(storagePath)
-  return still ? [storagePath, still] : [storagePath]
+  return still && still !== storagePath ? [storagePath, still] : [storagePath]
 }

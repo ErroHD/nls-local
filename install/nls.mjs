@@ -166,10 +166,21 @@ function opened() {
   }
 }
 
+/** New material from the owner (nls-studio/local/lib/material.mjs): the server checks on its own start and every
+ *  6 h; a cloud/phone session that only runs `nls start` against a running server asks for a check now. */
+async function kickMaterial() {
+  try {
+    await fetch(`${base()}/api/local/material/check`, { method: 'POST' })
+  } catch { /* an older server without the route: it checks on its own */ }
+}
+
 async function start(retry = 0) {
   const saved = savedPort()
   const state = await identify(PORT)
-  if (state === 'ours') return opened(ok(`läuft schon: ${base()}`))
+  if (state === 'ours') {
+    await kickMaterial()
+    return opened(ok(`läuft schon: ${base()}`))
+  }
   if (state !== 'none') {
     if (saved.fixed) fail(`Port ${PORT} (NLS_PORT) ist belegt${state === 'other-nls' ? ' von einem anderen NLS Local' : ' von einem anderen Programm'}. Anderen Port setzen oder das Programm beenden.`)
     const next = await nextFreePort(PORT + 1)

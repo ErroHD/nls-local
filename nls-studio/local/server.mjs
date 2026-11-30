@@ -17,6 +17,10 @@ import { freePort, identity, occupiedMessage, portTaken, siteOccupant } from './
 import { createState } from './lib/state.mjs'
 import { ensureInstallId } from '../worker/lib/styledna.mjs'
 import { clipCounts } from '../worker/lib/mezz.mjs'
+import * as material from './lib/material.mjs'
+import * as autotag from './lib/autotag.mjs'
+import { sceneOf } from '../worker/lib/clip-match.mjs'
+import { withOverlay } from '../worker/lib/data-overlay.mjs'
 
 const L = layout()
 const log = (m) => process.stdout.write(`[${new Date().toLocaleTimeString('de-DE')}] ${m}\n`)
@@ -254,8 +258,78 @@ function clipWarmTick() {
 }
 setInterval(clipWarmTick, 5000).unref()
 
+// ---------------------------------------------------------------- material update ---
+// New clips/photos/takes from the owner (lib/material.mjs): on start, every 6 h, and when `nls start` asks
+// (POST /api/local/material/check). Only while no video waits or renders; a download in flight is stopped then.
+const mat = { on: material.enabled(), running: false, child: null, error: '', last: null, wantAt: Date.now() + 30_000 }
+const jobsBusy = () => state.jobs().some((j) => j.status === 'laeuft' || j.status === 'wartet')
+async function materialTick() {
+  if (!mat.on || quitting || mat.running || Date.now() < mat.wantAt || jobsBusy()) return
+  mat.running = true
+  try {
+    mat.last = await material.runUpdate({
+      home: L.home,
+      assets: L.assets,
+      busy: () => quitting || jobsBusy(),
+      onSpawn: (p) => (mat.child = p),
+      log: (line) => console.log(line),
+    })
+    mat.error = ''
+    if (mat.last.installed) tags.wantAt = 0
+    // stopped by a job: try again once it is idle; otherwise the next regular check
+    mat.wantAt = Date.now() + (mat.last.pending ? 60_000 : material.CHECK_EVERY_MS)
+  } catch (e) {
+    mat.error = e.message
+    mat.wantAt = Date.now() + 30 * 60_000
+  } finally {
+    mat.child = null
+    mat.running = false
+  }
+}
+setInterval(() => {
+  if (mat.child && (quitting || jobsBusy())) killTree(mat.child)
+  materialTick()
+}, 5000).unref()
+// New files without tags (lib/autotag.mjs): tagged with the customer's Anthropic key when there is one, else the
+// contact sheets wait in <home>/eigene/tags/OFFEN for the customer's Claude. Only while no video renders.
+const tags = { running: false, child: null, wantAt: Date.now() + 60_000, untagged: 0, queued: 0, error: '' }
+const shipped = (name) => JSON.parse(readFileSync(new URL(`../worker/data/${name}`, import.meta.url), 'utf8'))
+function findUntagged() {
+  process.env.NLS_HOME ||= L.home // the overlay layers (worker/lib/data-overlay.mjs) live under NLS_HOME
+  return autotag.findUntagged({
+    clipDirs: [L.a.anonym],
+    photoDirs: [L.a.fotos, L.material.fotos],
+    scenes: withOverlay('clip-scenes.json', shipped('clip-scenes.json')),
+    photos: withOverlay('slide-photos.json', shipped('slide-photos.json')),
+    sceneOf,
+  })
+}
+async function tagTick() {
+  if (!mat.on || quitting || tags.running || Date.now() < tags.wantAt || jobsBusy()) return
+  tags.running = true
+  try {
+    const key = readSettings(L.home).anthropicKey || process.env.ANTHROPIC_API_KEY || ''
+    const r = await autotag.runTagging({ home: L.home, find: findUntagged, key, busy: () => quitting || jobsBusy(), log: (m) => console.log(m) })
+    tags.untagged = r.untagged - r.tagged
+    tags.queued = r.queued
+    tags.error = r.failed ? `${r.failed} Dateien konnten nicht getaggt werden` : ''
+    tags.wantAt = Date.now() + (r.tagged && r.untagged > r.tagged ? 10_000 : r.failed ? 30 * 60_000 : 10 * 60_000)
+  } catch (e) {
+    tags.error = e.message
+    tags.wantAt = Date.now() + 30 * 60_000
+  } finally {
+    tags.running = false
+  }
+}
+setInterval(tagTick, 15_000).unref()
+function materialStatus() {
+  const s = material.readState(L.home)
+  return { enabled: mat.on, running: mat.running, newClips: s.newClips ?? 0, pending: mat.last?.pending ?? 0, lastCheck: s.lastCheck ?? null, error: mat.error || null, untagged: tags.untagged, tagQueue: tags.queued, tagError: tags.error || null }
+}
+
 function stopAll() {
   if (warmChild) killTree(warmChild)
+  if (mat.child) killTree(mat.child)
   quitting = true
   for (const p of [procs.studio, ...procs.workers]) {
     if (!p?.pid) continue
@@ -391,6 +465,7 @@ async function upload(req, res, kind, name) {
   }
   const st = statSync(dest)
   log(`Material: ${k.label} + ${clean} (${(st.size / 1e6).toFixed(1)} MB)`)
+  if (kind === 'fotos') tags.wantAt = 0
   return send(res, 200, { file: path.basename(dest), name: clean, size: st.size, modified: st.mtime.toISOString() })
 }
 
@@ -472,6 +547,7 @@ function status() {
     studio: { running: Boolean(procs.studio) },
     // the queue is what waits plus what renders right now ("0 in der Warteschlange" while a video rendered, 2026-11-28)
     clips: { ...clipCounts(L.a.anonym, L.mezz), warming: Boolean(warmChild) },
+    material: materialStatus(),
     waiting: jobs.filter((j) => j.status === 'wartet').length,
     running: jobs.filter((j) => j.status === 'laeuft').length,
     plans: jobs.filter((j) => j.status === 'laeuft' && j.plan?.state === 'wartet').map((j) => ({ id: j.id, dump: j.plan.dump, plan: j.plan.plan, until: j.plan.until })),
@@ -529,6 +605,10 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true })
   }
   if (p === '/api/local/status' && m === 'GET') return send(res, 200, status())
+  if (p === '/api/local/material/check' && m === 'POST') {
+    mat.wantAt = 0
+    return send(res, 202, { ok: true, enabled: mat.on })
+  }
   // measured minutes per format on this computer (median of the last runs): the site's ETA
   if (p === '/api/local/timings' && m === 'GET') return send(res, 200, { kinds: state.timings(), planMode: readSettings(L.home).planMode ?? 'claude' })
   if (p === '/api/local/check' && m === 'GET') return send(res, 200, await check(url.searchParams.get('fresh') === '1'))

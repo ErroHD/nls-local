@@ -26,11 +26,22 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - Code: `worker/lib/mgtheme.mjs` (Tabellen, Auswahl, `themeScene`), angewendet in `worker.mjs` (Just Cut, Look
   `line`) und `lib/hfinsert.mjs` (jede Szene beim Zusammenbauen). Storytelling (Eriks Grafiken) ist davon nicht betroffen.
 
+## Sound-Topf, Fotos als Bild, Text passt zum Bild (Kunde, 2026-11-30)
+
+- **Sound-Topf:** Sounds liegen in `NLS/Material/Sounds/<Format>/` (Viral, Slideshow, JustCut, Storytelling, KI-Story;
+  Dateien direkt in `Sounds/` gelten für alle). Pro Video wird einer daraus genommen, zuletzt benutzte warten
+  (`worker/lib/soundpool.mjs`). Ein Viral-Video trägt den Sound, eine Slideshow-ZIP enthält ihn als `sound.mp3`.
+- **Kein Beat-Drop ohne Sound:** Ist der Viral-Topf leer, gibt es keine Drop-Edits (sieht sonst nach wahllosen Effekten
+  aus), nur ruhige Schnitte und Bild-Posts.
+- **Viral mit Foto = Bild, kein Video:** eine Foto-Story kommt als PNG (9:16) heraus, Text neben dem Gesicht, ohne Kasten.
+- **Text muss zum Bild passen** (`worker/lib/photofit.mjs`): „Bro“/„wir“ nur auf Fotos mit zweiter Person (Tag `bro` oder
+  2 Gesichter), sonst muss er selbst zu sehen sein; nie Screenshots/Geld-Fotos. Neue Fotos/Clips vorher ansehen und taggen.
+- **Neue Clips:** Material-Ordner regelmäßig auf neue Dateien prüfen; neue Clips brauchen Tags, sonst werden sie nie genommen.
+
 ## Sounds (öffentliches Repo, 2026-11-28)
 
-- Keine Sounds anderer Creator und keine Mixkit-Musik im Paket. Viral schneidet auf ein Beat-Raster im Tempo des Hits
-  (gleicher Schnitt-Rhythmus), das Video ist stumm; Slideshows ohne Ton. Hinweis überall: „Sound in TikTok beim
-  Posten hinzufügen“.
+- Keine Sounds anderer Creator und keine Mixkit-Musik im Paket. Sounds kommen aus dem Sound-Topf (oben); ist er leer,
+  bleibt das Video stumm und der Hinweis lautet: „Sound in TikTok beim Posten hinzufügen“.
 
 ## Slideshows: viralere TikTok-Schrift (Kunde, 2026-11-29)
 

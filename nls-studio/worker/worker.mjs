@@ -81,14 +81,17 @@ import { MG_PACKS, pickFresh } from './lib/variety.mjs'
 import { renderErik, stepTimes } from './lib/erik.mjs'
 import { markLight } from './lib/contrast.mjs'
 import { categoriesOf, loadCatalog } from './lib/catalog.mjs'
+import { withOverlay } from './lib/data-overlay.mjs'
 import { createPexels } from './lib/pexels.mjs'
 import { topicOf } from './lib/topics.mjs'
 import { pickPhotos, pickSlideText, renderSlides, zipSlides } from './lib/slideshow.mjs'
 import { SLIDE_STYLES } from '../shared/slideStyles.js'
 import { A_AXES, A_BACKGROUND, slideVariantById, slideVariants, TOP_TREATS } from '../shared/slideVariants.js'
 import { loadEigene } from './lib/eigene.mjs'
-import { makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
-import { enough, gridFor, loadSounds, makeJob, offFace, pickClips, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
+import { loadSlidePhotos, makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
+import { fitScore, photoFits, photoNeeds, tagsAllow } from './lib/photofit.mjs'
+import { listPool, pickSound } from './lib/soundpool.mjs'
+import { enough, gridFor, loadSounds, makeJob, pickClips, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
 import { comboIds, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
 import { checkKi, faceCrops, probeClip, renderKi, transcribeVoice } from './lib/kirender.mjs'
 import { TIKTOK_DIR } from './lib/paths.mjs'
@@ -235,7 +238,7 @@ const catalog = loadCatalog()
 // clips that never go into a video (Erik's rule: nothing with partying, club, drinks), by Drive id
 const EXCLUDE = (() => {
   try {
-    return JSON.parse(readFileSync(new URL('./data/clip-exclude.json', import.meta.url), 'utf8'))
+    return withOverlay('clip-exclude.json', JSON.parse(readFileSync(new URL('./data/clip-exclude.json', import.meta.url), 'utf8')))
   } catch {
     return {}
   }
@@ -1335,6 +1338,8 @@ async function processJob(job) {
     let file
     if (job.format === 'viral') {
       file = await renderViralJob(job, counts, report, temps, short)
+      // a photo story is delivered as the picture it is (Benya 2026-11-30: "wenn er Bilder nimmt, soll es als Bild rauskommen")
+      if (file.endsWith('.png')) return await deliverImage(job, file, report)
     } else if (job.format === 'ki') {
       file = await renderKiJob(job, counts, report, temps, short)
     } else if (job.format === 'storytelling' && job.orientation !== 'landscape' && existsSync(path.join(ERIK_ROOT, 'tools', 'overlay.py'))) {
@@ -1542,47 +1547,65 @@ async function faceBoxes(files) {
  */
 async function renderViralJob(job, counts, report, temps, short) {
   report.set(10, 'Story wird gewählt', true)
-  // the hits' sounds are not shipped with NLS Local (other creators' audio): a beat grid drives the cuts instead
+  // sounds: the owner's sound pot first (NLS_HOME/Material/Sounds/Viral, lib/soundpool.mjs), the delivered video carries
+  // the sound. The seller's server may still have the hits' own sounds prepared. Without any sound there is no drop
+  // edit at all (Benya 2026-11-30: a drop without sound reads as random effects): calm cuts and photo pictures only.
+  const pot = listPool('viral')
   const viralDir = process.env.NLS_VIRAL_SOUNDS || path.join(WORKER_DIR, 'cache', 'viral-sounds')
-  const useGrid = NLS_LOCAL || process.env.NLS_VIRAL_GRID === '1' || !loadSounds().some((s) => existsSync(path.join(viralDir, s.file)))
-  if (!useGrid && !loadSounds().length) throw new UserError('Keine Viral-Sounds vorbereitet (worker/viral/prepare_sounds.py ausführen)')
+  const hits = !NLS_LOCAL && process.env.NLS_VIRAL_GRID !== '1' && loadSounds().some((s) => existsSync(path.join(viralDir, s.file)))
+  const modes = pot.length || hits ? undefined : ['cuts', 'photo']
+  if (!pot.length && !hits) log('  Sound-Topf leer (Material/Sounds/Viral): keine Drop-Edits, Schnitte ohne Sound')
   const python = venvPython(ERIK_ROOT)
   if (!existsSync(python)) throw new UserError(`Python des Storytelling-Editors fehlt (${python})`)
   const all = await loadHistory()
-  const h = { stories: [], clips: [], ...(all[job.owner_email]?.viral ?? {}) }
+  const h = { stories: [], clips: [], sounds: [], ...(all[job.owner_email]?.viral ?? {}) }
   const [anonym, fotos] = await Promise.all([anonymLibrary(), studio.library('fotos', true)])
   const seed = jobSeed(job)
   // stories other people already got stay out while any other is free (lib/unique.mjs)
   const takenStories = new Set([...(counts.owners ?? new Map()).keys()].filter((id) => othersOf(counts, id) > 0))
+  const badSounds = []
+  const remember = async (story, used, sound) => {
+    h.stories = [...h.stories, story.id].slice(-30)
+    h.clips = [...h.clips, ...used].slice(-40)
+    if (sound) h.sounds = [...(h.sounds ?? []), path.basename(sound)].slice(-60)
+    all[job.owner_email] = { ...(all[job.owner_email] ?? {}), viral: h }
+    mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
+    await writeFile(HISTORY_FILE, JSON.stringify(all))
+  }
   let lastErr
   for (let attempt = 0; attempt < 6; attempt++) {
-    let story = pickStory(seed + attempt * 7919, h, { taken: takenStories })
+    const story = pickStory(seed + attempt * 7919, h, { taken: takenStories, modes })
     if (!story) break
-    const clips = pickClips(anonym, story, seed + attempt, { recent: h.clips, exclude: EXCLUDE })
-    let photo = null
-    let photoId = null
     if (story.mode === 'photo') {
-      ;[photoId] = pickPhotos(fotos, 1, counts, seed + attempt)
-      if (photoId) {
-        const byId = await downloadAll([{ id: photoId, folder: 'fotos' }], report)
-        photo = byId.get(photoId)?.local?.path ?? null
-        if (photo) story = offFace(story, (await faceBoxes([photo]))[0] ?? [])
+      const pic = await viralPicture(story, fotos, counts, seed + attempt, report, temps, short)
+      if (!pic) {
+        log(`  ${story.id}: kein Foto, das zum Text passt, nächste Story`)
+        h.stories.push(story.id)
+        continue
       }
-    } else {
-      const ids = [...clips.before, ...clips.after].map((c) => c.id)
-      report.set(20, 'Clips werden geladen', true)
-      const byId = await downloadAll(ids.map((id) => ({ id, folder: 'anonym' })), report)
-      for (const c of [...clips.before, ...clips.after]) c.file = byId.get(c.id)?.local?.path ?? null
-      clips.before = clips.before.filter((c) => c.file)
-      clips.after = clips.after.filter((c) => c.file)
+      if (!(await claimCombo(job, counts, [story.id, pic.photoId]))) {
+        log(`  ${story.id}: diese Kombination hat schon jemand, nächste`)
+        h.stories.push(story.id)
+        continue
+      }
+      await remember(story, [], null)
+      log(`  Viral: ${story.id} als Bild (Foto ${pic.photoId}, ${pic.faces} Gesicht(er))`)
+      return pic.file
     }
-    if (!enough(story, clips, photo)) {
+    // clips shorter than a shot (old 1-2 s snippets) make clip_build fail: left out before choosing
+    const clips = pickClips(anonym, story, seed + attempt, { recent: h.clips, exclude: { ...EXCLUDE, ...(await shortClips(anonym)) } })
+    const ids = [...clips.before, ...clips.after].map((c) => c.id)
+    report.set(20, 'Clips werden geladen', true)
+    const byId = await downloadAll(ids.map((id) => ({ id, folder: 'anonym' })), report)
+    for (const c of [...clips.before, ...clips.after]) c.file = byId.get(c.id)?.local?.path ?? null
+    clips.before = clips.before.filter((c) => c.file)
+    clips.after = clips.after.filter((c) => c.file)
+    if (!enough(story, clips, null)) {
       log(`  ${story.id}: zu wenig passendes Material, nächste Story`)
       h.stories.push(story.id)
       continue
     }
-    const material = [story.id, ...(story.mode === 'photo' ? [photoId] : [...clips.before, ...clips.after].map((c) => c.id))]
-    if (!(await claimCombo(job, counts, material.filter(Boolean)))) {
+    if (!(await claimCombo(job, counts, [story.id, ...ids]))) {
       log(`  ${story.id}: diese Kombination hat schon jemand, nächste`)
       h.stories.push(story.id)
       continue
@@ -1590,32 +1613,88 @@ async function renderViralJob(job, counts, report, temps, short) {
     const out = path.join(TMP, `${short}-viral.mp4`)
     const jobFile = path.join(TMP, `${short}-viral.json`)
     temps.push(jobFile, `${out}.plan.json`, out)
-    const grid = useGrid ? gridFor(story, loadSounds(), seed + attempt) : null
-    const spec = makeJob(story, { clips, photo, sound: grid ? await writeGrid(grid, path.join(TMP, `${short}-grid.wav`)) : soundFor(story), out: grid ? path.join(TMP, `${short}-viral-grid.mp4`) : out })
+    const potSound = pot.length ? pickSound(pot, seed + attempt, h.sounds ?? [], badSounds) : null
+    const grid = !potSound && !hits ? gridFor(story, loadSounds(), seed + attempt) : null
+    const sound = potSound ?? (grid ? await writeGrid(grid, path.join(TMP, `${short}-grid.wav`)) : soundFor(story))
+    const spec = makeJob(story, { clips, photo: null, sound, out: grid ? path.join(TMP, `${short}-viral-grid.mp4`) : out })
     if (grid) temps.push(path.join(TMP, `${short}-grid.wav`), spec.out, `${spec.out}.plan.json`)
     report.set(40, 'Video wird geschnitten', true)
     try {
       await renderViral(spec, { python, jobFile, log })
-      // the grid only timed the cuts: the delivered video is silent, the sound comes from TikTok when posting
-      if (grid) {
-        await silence(spec.out, out)
-        log(`  Beat-Raster ${grid.bpm} BPM, Drop ${grid.drop} s statt Fremd-Sound: ${SOUND_HINT}`)
-      }
+      // the grid only timed calm cuts (no drop story without a sound): the delivered video is silent
+      if (grid) await silence(spec.out, out)
     } catch (e) {
       lastErr = e
+      if (potSound) badSounds.push(potSound)
       log(`  ${story.id}: ${String(e.message).split('\n').slice(-2).join(' ')}`)
       h.stories.push(story.id)
       continue
     }
-    h.stories = [...h.stories, story.id].slice(-30)
-    h.clips = [...h.clips, ...[...clips.before, ...clips.after].map((c) => c.id)].slice(-40)
-    all[job.owner_email] = { ...(all[job.owner_email] ?? {}), viral: h }
-    mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
-    await writeFile(HISTORY_FILE, JSON.stringify(all))
-    log(`  Viral: ${story.id} (${story.mode}), ${grid ? `Beat-Raster wie Sound ${grid.from ?? '-'}` : `Sound ${spec.sound}`}`)
+    await remember(story, ids, potSound)
+    log(`  Viral: ${story.id} (${story.mode}), ${potSound ? `Sound aus dem Topf: ${path.basename(potSound)}` : grid ? `ohne Sound, ruhige Schnitte (${SOUND_HINT})` : `Sound ${spec.sound}`}`)
     return out
   }
   throw new UserError(`Kein Viral-Video möglich${lastErr ? `: ${String(lastErr.message).slice(0, 160)}` : ''}`)
+}
+
+const clipLen = new Map()
+/** ids of local library clips under 3 s (probed once per file, kept for the worker's lifetime). */
+async function shortClips(items, min = 3) {
+  const out = {}
+  for (const it of items) {
+    const p = it.local?.path
+    if (!p || (it.kind && it.kind !== 'video')) continue
+    if (!clipLen.has(p)) clipLen.set(p, await probeDuration(p).catch(() => Infinity))
+    if (clipLen.get(p) < min) out[it.id] = true
+  }
+  return out
+}
+
+/**
+ * Viral photo story as a picture (9:16 PNG, the slideshow look, text off the face). The photo must fit the text
+ * (lib/photofit.mjs): a "Bro" text needs a second person, a plain quote needs him in the picture; screenshots and money
+ * shots never. Fresh photos first, matching ones ahead. null when none of the first candidates fits.
+ */
+async function viralPicture(story, fotos, counts, seed, report, temps, short) {
+  const text = story.texts[0]
+  const needs = photoNeeds(text)
+  const meta = loadSlidePhotos()
+  const allowed = fotos.filter((i) => i.kind === 'image' && tagsAllow(needs, meta[i.id]))
+  const order = pickPhotos(allowed, 16, counts, seed)
+  const ranked = order.map((id, k) => ({ id, k, s: fitScore(needs, meta[id]) })).sort((a, b) => b.s - a.s || a.k - b.k)
+  report.set(20, 'Foto wird geprüft', true)
+  for (const { id } of ranked.slice(0, 5)) {
+    const byId = await downloadAll([{ id, folder: 'fotos' }], report)
+    let file = byId.get(id)?.local?.path ?? null
+    if (file && isHeif(file)) {
+      const jpg = path.join(TMP, `${short}-vp.jpg`)
+      file = await heicToJpg(file, jpg).catch(() => null)
+      if (file) temps.push(jpg)
+    }
+    if (!file) continue
+    const faces = (await faceBoxes([file]))[0] ?? []
+    if (!photoFits(needs, meta[id], faces)) {
+      log(`  Foto ${id} passt nicht zum Text (${faces.length} Gesicht(er), Tags ${(meta[id]?.tags ?? []).join(',') || '-'})`)
+      continue
+    }
+    report.set(60, 'Bild wird gestaltet', true)
+    const [png] = await renderSlides([text], [await readFile(file)], { ratio: '9:16', faces: [faces] })
+    const out = path.join(TMP, `${short}-viral.png`)
+    await writeFile(out, png)
+    temps.push(out)
+    return { file: out, photoId: id, faces: faces.length }
+  }
+  return null
+}
+
+/** A finished picture (viral photo story): saved as PNG, its own still. */
+async function deliverImage(job, file, report) {
+  report.set(95, NLS_LOCAL ? 'Speichern' : 'Hochladen', true)
+  const storagePath = `${job.owner_email}/${job.id}.png`
+  const size = await db.upload(storagePath, file, 'image/png')
+  await report.close()
+  await db.update(job.id, { status: 'fertig', progress: 100, message: 'Fertig: Bild zum Posten in TikTok', storage_path: storagePath, duration: null, size_bytes: size, finished_at: new Date().toISOString() })
+  log(`Job ${String(job.id).slice(0, 8)} fertig (Viral als Bild)`)
 }
 
 // ---------- KI-Story (ki-story/ANLEITUNG.md, lib/kistory.mjs + lib/kirender.mjs) ---------------------------
@@ -1807,13 +1886,17 @@ async function processSlideshow(job, counts, report, temps, short) {
   const pngs = await renderSlides(text.slides, photos, { faces, size: text.size, style: eigenA.find((v) => v.id === style) ?? style, info })
   const fell = info.filter((x) => x.treatment?.fellBack).length
   log(`  Schrift ${SLIDE_STYLES[style]?.label ?? `Variante ${style}`}${fell ? ` (${fell} Slide(s) mit Kontur statt Schatten: Foto zu hell)` : ''}`)
+  // a sound from the owner's pot (Material/Sounds/Slideshow) goes into the zip to post with; else the hint
+  const potSound = pickSound(listPool('slideshow'), jobSeed(job), hist[job.owner_email]?.slideSounds ?? [])
   const fresh = await loadHistory()
-  fresh[job.owner_email] = { ...(fresh[job.owner_email] ?? {}), slideStyles: [...(fresh[job.owner_email]?.slideStyles ?? []), style].slice(-2400) }
+  fresh[job.owner_email] = { ...(fresh[job.owner_email] ?? {}), slideStyles: [...(fresh[job.owner_email]?.slideStyles ?? []), style].slice(-2400), slideSounds: [...(fresh[job.owner_email]?.slideSounds ?? []), ...(potSound ? [path.basename(potSound)] : [])].slice(-60) }
   mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
   await writeFile(HISTORY_FILE, JSON.stringify(fresh))
   const zipFile = path.join(TMP, `${short}-slides.zip`)
   const pngFile = path.join(TMP, `${short}-preview.png`)
-  await writeFile(zipFile, zipSlides(pngs, text.caption, { 'sound.txt': soundNote(text.sound) }))
+  const extra = potSound ? { [`sound${path.extname(potSound).toLowerCase()}`]: await readFile(potSound) } : { 'sound.txt': soundNote(text.sound) }
+  if (potSound) log(`  Sound aus dem Topf: ${path.basename(potSound)}`)
+  await writeFile(zipFile, zipSlides(pngs, text.caption, extra))
   await writeFile(pngFile, pngs[0])
   temps.push(zipFile, pngFile)
   report.set(90, 'Hochladen', true)

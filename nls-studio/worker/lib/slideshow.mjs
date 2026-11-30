@@ -84,11 +84,11 @@ export async function renderSlides(slides, photoBuffers, opts = {}) {
   })
 }
 
-/** extra: more text files for the zip, e.g. { 'sound.txt': '…' } (the doubter slideshow's viral sound). */
+/** extra: more files for the zip: text, e.g. { 'sound.txt': '…' }, or bytes, e.g. { 'sound.mp3': buffer } (sound pot). */
 export function zipSlides(pngs, caption, extra = {}) {
   const files = {}
   pngs.forEach((p, i) => (files[`${String(i + 1).padStart(2, '0')}.png`] = new Uint8Array(p)))
   files['caption.txt'] = new TextEncoder().encode(caption || '')
-  for (const [name, text] of Object.entries(extra)) if (text) files[name] = new TextEncoder().encode(text)
+  for (const [name, v] of Object.entries(extra)) if (v) files[name] = typeof v === 'string' ? new TextEncoder().encode(v) : new Uint8Array(v)
   return Buffer.from(zipSync(files, { level: 0 }))
 }

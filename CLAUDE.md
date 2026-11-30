@@ -77,6 +77,16 @@ andere ab ca. 2 GB); `node install/nls.mjs neu` macht das vor jeder Bestellung s
 `--status` zeigt, was fehlt; `--verify` prüft alles neu. Das Material ist nur für die eigenen Videos des Kunden da:
 nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat.
 
+**Neues Material (Pflicht, vor jeder Bestellung):** Der Server holt neue Clips/Fotos des NLS-Teams alle 6 Std. selbst
+(Material-Update) und erkennt neue Dateien des Kunden. Neue Dateien werden erst benutzt, wenn sie Tags haben. Liegt
+`~/NLS/eigene/tags/OFFEN/OFFEN.md` da: Kontaktbögen dort ansehen und die Einträge genau wie in OFFEN.md beschrieben
+schreiben (Fotos: Personenzahl als `alone`/`bro`/`selfie`/`back`, Tageszeit `night` usw.; Clips mit Party, Gesicht in
+die Kamera oder eingebranntem Text sperren). Ist ein Anthropic-Schlüssel eingetragen, passiert das automatisch.
+
+**Sound-Topf:** `~/NLS/Material/Sounds/<Format>/` (Viral, Slideshow, …; `Sounds/Alle` oder Dateien direkt im Ordner =
+alle Formate). Pro Video wird ein Sound daraus genommen und mitgeliefert. Beat-Drop-Schnitte gibt es nur mit echtem
+Sound; ist der Viral-Topf leer, macht NLS ruhige Schnitte ohne Drop.
+
 ## 4. Starten und bedienen
 
 - Starten: `node install/nls.mjs start` (Server, TikTok Studio und Worker im Hintergrund; Log in `~/NLS/logs`).
@@ -101,7 +111,7 @@ nie öffentlich hochladen, nie in ein öffentliches Repo, das Repo bleibt privat
 | Just Cut | `justcut` | Takes in `~/NLS/Material/JustCut`: die Beispiel-Aufnahmen aus dem Paket (Teile p07-p10, kommen mit `neu justcut` automatisch) plus eigene des Kunden. **Nie nach Aufnahmen fragen**, wenn dort Takes liegen: Video machen und in einer Zeile sagen, dass die Beispiel-Aufnahmen genommen wurden und eigene über das „+“ im Chat gehen |
 | Storytelling | `storytelling` | Voiceover (aus dem Paket oder eigenes in `Material/Audios`) + Clip-Pool |
 | Slideshow | `slideshow` | Fotos (Paket oder `Material/Fotos`) |
-| Viral | `viral` | Clip-Pool + Viral-Sounds (Paket) |
+| Viral | `viral` | Clip-Pool + Sound-Topf `Material/Sounds/Viral`; Foto-Storys kommen als **Bild** (PNG), nicht als Video |
 | KI-Story | `ki` | KI-Stimmen (Paket) + Clip-Pool |
 
 Dauer: Just Cut auf einem 4-Kern-Linux (wie die Cloud-Sitzung) 510 s statt früher 878 s, mit schon vorhandenem
@@ -110,11 +120,14 @@ ca. 8–10 Minuten. Slideshows gehen in Sekunden bis wenige Minuten. Storytellin
 Viral und KI-Story sind in der Cloud nicht neu gemessen: sag bis ca. 20 Minuten. Sag das dem Kunden vorher,
 und plane in der Cloud nicht mehr als 2-3 große Videos pro Sitzung.
 
-**Slideshows sind kein Video:** Ergebnis ist eine ZIP mit den Bildern, `caption.txt` (Text zum Posten) und `sound.txt`
-(passender Sound). Erklär dem Kunden: Bilder in TikTok als Foto-Slideshow posten, Text einfügen, Sound auswählen.
+**Slideshows sind kein Video:** Ergebnis ist eine ZIP mit den Bildern, `caption.txt` (Text zum Posten) und dem Sound
+(`sound.mp3` aus dem Topf, sonst `sound.txt` mit Hinweis). Erklär dem Kunden: Bilder in TikTok als Foto-Slideshow posten, Text einfügen, Sound auswählen.
 
-Slideshows und Viral-Videos kommen **ohne Musik** (keine Rechte an Trend-Sounds): dem Kunden sagen, dass er den
-Trend-Sound beim Posten in TikTok hinzufügt.
+Ist der Sound-Topf leer, kommen Slideshows und Viral-Videos **ohne Musik**: dem Kunden sagen, dass er den Sound beim
+Posten in TikTok hinzufügt.
+
+**Vor dem Schicken selbst prüfen (Pflicht):** jedes Bild/Video ansehen (Videos mit ≥ 5 Bildern pro Sekunde). Passt der
+Text zum Bild? „Bro“/„wir“ nur, wenn eine zweite Person zu sehen ist. Kein Kasten hinter Schrift. Kein Drop ohne Sound.
 
 Regeln der Formate und Beispiele: `docs/FORMATE.md` (falls vorhanden) und `examples/`. Ergebnis: `~/NLS/Videos/<Format>/`.
 Videos werden nie automatisch gepostet; der Kunde lädt sie selbst hoch.

@@ -23,7 +23,7 @@ type Settings = {
   python: string
 }
 type Check = { ok: boolean; items: { key: string; ok: boolean; level: "fehler" | "warnung" | "info"; text: string; hint?: string }[] }
-type Status = { worker: { running: boolean; lastSeen: string | null }; studio: { running: boolean }; waiting: number; running?: number; clips?: { done: number; total: number; warming: boolean }; plans: { id: string; dump: string; plan: string; until?: string }[]; fresh?: boolean }
+type Status = { worker: { running: boolean; lastSeen: string | null }; studio: { running: boolean }; waiting: number; running?: number; clips?: { done: number; total: number; warming: boolean }; material?: { enabled: boolean; running: boolean; newClips: number; pending: number; untagged?: number; tagQueue?: number }; plans: { id: string; dump: string; plan: string; until?: string }[]; fresh?: boolean }
 
 export function LocalSettings() {
   const toast = useToast()
@@ -200,6 +200,10 @@ function StatusPanel() {
             <Badge tone={st.studio.running ? "ok" : "alert"}>Studio {st.studio.running ? "läuft" : "aus"}</Badge>
             {/* the queue is what renders now plus what waits (it said "0" while a video rendered) */}
             {st.clips && st.clips.total > 0 && <Badge tone="muted">Clips vorbereitet: {st.clips.done}/{st.clips.total}{st.clips.warming ? " …" : ""}</Badge>}
+            {st.material?.enabled && (st.material.untagged ?? 0) > 0 && (
+              <Badge tone="muted">{st.material.untagged} neue Dateien ohne Tags{(st.material.tagQueue ?? 0) > 0 ? " – Claude bitten, eigene/tags/OFFEN/OFFEN.md zu bearbeiten" : " (werden getaggt)"}</Badge>
+            )}
+            {st.material?.enabled && (st.material.newClips > 0 || st.material.pending > 0) && <Badge tone="muted">Neues Material: {st.material.newClips} Clips{st.material.pending > 0 ? ` (${st.material.pending} laden …)` : ""}</Badge>}
             <Badge tone="muted">{(st.running ?? 0) > 0 ? `${st.running} in Arbeit, ${st.waiting} wartend` : `${st.waiting} in der Warteschlange`}</Badge>
           </div>
           {st.plans.map((p) => (
