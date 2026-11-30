@@ -106,8 +106,15 @@ export async function doctor(L, { slow = true } = {}) {
   } catch {
     viral = 0
   }
-  // no third-party sounds are shipped: Viral cuts on a beat grid of the hit's tempo, the sound is added in TikTok
-  add('viral-sounds', viral > 0, viral ? `Viral-Sounds: ${viral} (nur Team-PC)` : 'Viral: Schnitt auf Beat-Raster, Sound in TikTok beim Posten hinzufügen', '', 'info')
+  // the sound pot (NLS_HOME/Material/Sounds, worker/lib/soundpool.mjs): viral videos carry a song with its drop on the switch
+  let pot = 0
+  try {
+    const root = path.join(L.home, 'Material', 'Sounds')
+    for (const d of readdirSync(root, { withFileTypes: true })) if (d.isDirectory()) pot += readdirSync(path.join(root, d.name)).filter((n) => /.(mp3|wav|m4a|aac|ogg)$/i.test(n)).length
+  } catch {
+    pot = 0
+  }
+  add('viral-sounds', viral > 0 || pot > 0, pot ? `Sound-Topf: ${pot} Songs (Viral mit Drop, Slideshow mit Sound)` : viral ? `Viral-Sounds: ${viral} (nur Team-PC)` : 'Sound-Topf leer: Viral ohne Drop, Sound in TikTok beim Posten hinzufügen (Songs kommen mit dem Material-Update)', '', 'info')
   items.at(-1).ok = true
   const nTakes = count(L.material.justcut, MEDIA)
   add('takes', nTakes > 0, `Eigene Just-Cut-Takes: ${nTakes}`, 'für Just Cut eigene Takes auf der Seite unter Material hochladen (oder in Material/JustCut legen)', 'warnung')
