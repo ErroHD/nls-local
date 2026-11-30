@@ -736,6 +736,15 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
     // (lib/storymg.mjs); they are laid over his render afterwards (worker renderStoryErik). STORY_MG=off: his inserts only
     const smg = process.env.STORY_MG === 'off' ? null : storyGraphics({ inserts, cues, hideCaps, words, dur, seed, history })
     const ins0 = smg ? smg.inserts : inserts
+    // owner 2026-11-30: the first second is always the picture, no card or graphic before 1 s (customer test: a quote card at 0.25 s)
+    const after1 = (x, a = 'start', b = 'end') => {
+      if (x[a] == null || x[a] >= 1) return
+      const len = Math.max(0.6, (x[b] ?? x[a] + 1) - x[a])
+      x[a] = 1
+      if (x[b] != null) x[b] = Math.round((1 + len) * 100) / 100
+    }
+    for (const h of smg?.hf ?? []) after1(h)
+    for (const i of ins0) after1(i, 't0', 't1')
     // the slot roll belongs to his opening number: gone when that moment became ours
     const slot0 = smg && slot && !ins0.some((i) => i.kind === 'SlotNumber' || (i.kind === 'BalanceCard' && i.t0 === 0)) ? null : slot
     const ks = stacks ? erikStacks(chunks, { inserts: ins0, dur, seed, faces }) : { inserts: [], hide: [] }

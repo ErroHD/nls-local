@@ -1720,7 +1720,9 @@ async function firstWithFace(files, short) {
       const jpg = path.join(TMP, `${short}-face${i}.jpg`)
       try {
         await execFileP('ffmpeg', ['-v', 'error', '-y', '-ss', '0.4', '-i', f, '-frames:v', '1', '-vf', 'scale=-2:640', jpg])
-        clipFace.set(f, ((await faceBoxes([jpg]))[0] ?? []).length > 0)
+        // a real, readable face: sure detection and at least 10 % of the frame width (a tiny face on a screen does
+        // not count; customer test 2026-11-30 opened on a monitor)
+        clipFace.set(f, ((await faceBoxes([jpg]))[0] ?? []).some((b) => (b.score ?? 1) >= 0.75 && b.w >= 0.1))
       } catch {
         clipFace.set(f, false)
       }
