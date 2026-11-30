@@ -291,6 +291,9 @@ Häufige Fälle stehen im Skill `/nls-hilfe`.
 
 ## 11. Was du nie tust
 
+- **Nie Videoeffekte oder Filter** (harte Regel des NLS-Teams): keine Zoom-Punches, Blitze, Wackeln, Glitch, Film-Burns,
+  Light-Leaks, Blur-Übergänge, Farbfilter, LUTs, Vignetten, Körnung. Auch nicht in neuen Looks oder Variationen.
+
 - **Keine Geheimnisse im Chat:** nie nach Passwörtern, Tokens, API-Schlüsseln oder Zahlungsdaten fragen, sie nie
   eintippen, ausgeben oder in Dateien schreiben. Schlüssel (z. B. Anthropic) trägt der Kunde selbst auf der Seite unter
   Einstellungen ein; ohne Schlüssel planst du die Videos (Abschnitt 6).

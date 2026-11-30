@@ -1,5 +1,10 @@
 # Video-Regeln (NLS Local)
 
+> **HARTE REGEL (Inhaber, 2026-11-30, gilt vor allem anderen): KEINE Videoeffekte, KEINE Filter.** Keine Zoom-Punches,
+> Blitze, Wackeln, Glitch, Film-Burns, Light-Leaks, Blur-Übergänge, Invert, Farbfilter, LUTs, Vignetten, Körnung,
+> Tempo-Rampen als Effekt. Nur saubere harte Schnitte, die Grafiken und die ruhige Sprecher-Kamera (max. 1,04).
+> Auch nicht in eigenen Looks/Variationen. Im Zweifel: weglassen.
+
 Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/FORMATE.md`.
 
 ## Motion Graphics: ein Theme pro Video (Kunde, 2026-11-28)
