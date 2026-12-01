@@ -15,6 +15,8 @@ export function planFrames(o) {
   const dur = Number(o.duration) || 0
   if (dur < 20) return []
   const portrait = o.orientation !== 'landscape'
+  // owner 2026-12-01: a 9:16 video never shows a 3:4 / 1:1 window inside its picture
+  if (portrait) return []
   const busy = o.busy ?? []
   const free = (a, b) => !busy.some(([x, y]) => a < y + 0.2 && b > x - 0.2)
   const cuts = (o.cuts ?? []).filter((t) => t > dur * 0.25 && t < dur * 0.85).sort((a, b) => a - b)

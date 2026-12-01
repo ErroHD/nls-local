@@ -19,6 +19,9 @@ import { planKfx } from './kfx.mjs'
 import { cutVoice, loadEnergy, speechSpans } from './voicecut.mjs'
 import { ensureMezz } from './mezz.mjs'
 import { writeSlotRoll } from './slotsfx.mjs'
+import { clipFits, dropFraming } from './aspect.mjs'
+import { mixCamera } from './mgcam.mjs'
+import { thinToGap } from './editstyle.mjs'
 import { fitScore, hasTopic, isParty, sceneOf, wantedTags } from './clip-match.mjs'
 import { captionSkip, directedSfx, PROFILE_AXES, pickProfile, placeGiants, profileName, storyAllowed, textFlySfx, thinGraphics, visibleSfx } from './storyfx.mjs'
 import { applyCaptionPlan } from './director.mjs'
@@ -705,14 +708,15 @@ const TEXT_FLY_SFX = false
 // inserts landing on their word, the pauses cut out. STORY_LAYER=nls brings back our layer.
 export const ERIK_11 = (env = process.env) => env.STORY_LAYER !== 'nls'
 
-export function buildProject({ words, chunks, clips, seed, history = {}, usage = {}, voice = 'voice.m4a', direction = null, erik11 = ERIK_11(), stacks = false }) {
+export function buildProject({ words, chunks, clips, seed, history = {}, usage = {}, voice = 'voice.m4a', direction = null, erik11 = ERIK_11(), stacks = false, editStyle = null }) {
   // this video's own profile: cut rhythm, camera movement, sounds, graphics family (never like the last two)
   const profile = pickProfile(seed, history.profiles ?? [])
   const rand = rng(seed)
   const dur = r2(words.at(-1).e + 0.5)
   const lastStyles = (history.styles ?? []).slice(-2)
   const style = pick(STYLES.filter((s) => !lastStyles.includes(s)), rand)
-  const edl = planCuts(chunks, clips, dur, rand, usage, PROFILE_AXES.cut[profile.cut], { avoidFace: (history.openers ?? []).slice(-3) })
+  // the editing style's shot length (lib/editstyle.mjs) before the profile's: Puls cuts every 1.5-2 s, Erzählung 3-3.5 s
+  const edl = planCuts(chunks, clips, dur, rand, usage, editStyle?.cut ?? PROFILE_AXES.cut[profile.cut], { avoidFace: (history.openers ?? []).slice(-3) })
   const sentences = sentencesOf(words)
   const { inserts, cues, hideCaps, impacts, slot, openKind } = planInserts(sentences, words, dur, rand, { lastOpen: (history.openKinds ?? []).at(-1) ?? null, faceY: clips.find((c) => c.id === edl[0]?.row[1])?.faceY ?? null })
   // camera shutter on every cut INTO an old-life block (his rule), not on every cut
@@ -735,6 +739,14 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
     // his insert moments becomes one of our designed graphics, by this video's structure template, theme and designs
     // (lib/storymg.mjs); they are laid over his render afterwards (worker renderStoryErik). STORY_MG=off: his inserts only
     const smg = process.env.STORY_MG === 'off' ? null : storyGraphics({ inserts, cues, hideCaps, words, dur, seed, history })
+    // the camera rig over the designed graphics too (owner 2026-12-01: Storytelling graphics always looked the same)
+    let camGrammars = []
+    if (smg?.hf?.length && process.env.MG_CAM !== 'off') {
+      if (editStyle?.gap) smg.hf = thinToGap(smg.hf, editStyle.gap)
+      const cr = mixCamera(smg.hf, { seed, recent: history?.camRuns ?? [], share: editStyle?.camShare, prefer: editStyle?.grammars })
+      smg.hf = cr.inserts
+      camGrammars = cr.grammars
+    }
     const ins0 = smg ? smg.inserts : inserts
     // owner 2026-11-30: the first second is always the picture, no card or graphic before 1 s (customer test: a quote card at 0.25 s)
     const after1 = (x, a = 'start', b = 'end') => {
@@ -749,7 +761,7 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
     const slot0 = smg && slot && !ins0.some((i) => i.kind === 'SlotNumber' || (i.kind === 'BalanceCard' && i.t0 === 0)) ? null : slot
     const ks = stacks ? erikStacks(chunks, { inserts: ins0, dur, seed, faces }) : { inserts: [], hide: [] }
     return {
-      cinema: { scenes: [], sfx: [], hide: [], erik11: true, openKind, ...(slot0 ? { slot: slot0 } : {}), ...(smg ? { hf: smg.hf, structure: smg.names.structure, storyDesign: smg.names.design, storyTheme: smg.names.theme, structureInfo: smg.structure } : {}) },
+      cinema: { scenes: [], sfx: [], hide: [], erik11: true, openKind, ...(slot0 ? { slot: slot0 } : {}), ...(smg ? { hf: smg.hf, structure: smg.names.structure, storyDesign: smg.names.design, storyTheme: smg.names.theme, structureInfo: smg.structure, camGrammars } : {}) },
       project: {
         voice,
         voice_ss: 0.0,
@@ -972,6 +984,8 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
   }
   // his balance cards too (a caption ran over 'HEUTE 30.112 €' in the 2026-11-14 test)
   cinema.scenes = pauseCaptions(cinema.scenes, [...hooks.scenes.map((x) => [x.start, x.end]), ...money.scenes.map((x) => [x.start, x.end]), ...vary.windows, ...moved, ...openWin])
+  // Storytelling is 9:16 only: no window / letterbox scene in the picture (owner 2026-12-01)
+  cinema.scenes = dropFraming('storytelling', cinema.scenes).scenes
   return {
     cinema,
     project: {
@@ -1172,7 +1186,7 @@ export async function renderErik(o) {
   const bright = JSON.parse(readFileSync(path.join(dataDir, 'bright.json'), 'utf8'))
   const cats = new Map(library.map((c) => [path.basename(c.file), c.categories]))
   const clips = Object.entries(info)
-    .filter(([f, v]) => cats.has(f) && v.h > v.w) // only portrait, never mixed (his rule)
+    .filter(([f, v]) => cats.has(f) && clipFits(v.w, v.h)) // 9:16 portrait only (his rule; owner 2026-12-01: no 3:4 / square)
     .map(([f, v]) => ({ id: v.id, file: f, dur: v.dur, w: v.w, h: v.h, bright: bright[String(v.id)], categories: cats.get(f), tags: sceneOf(f)?.tags, faceY: sceneOf(f)?.faceY, range: sceneOf(f)?.range, pastOnly: !!sceneOf(f)?.pastOnly, exclude: !!sceneOf(f)?.exclude }))
 
   // 2. voice + transcript with word timestamps (faster-whisper) + caption chunks
@@ -1220,7 +1234,7 @@ export async function renderErik(o) {
   let direction = null
   let costEur = null
   if (o.direct && !ERIK_11()) {
-    const probe = buildProject({ words, chunks, clips, seed, history, usage, voice: voiceUse })
+    const probe = buildProject({ words, chunks, clips, seed, history, usage, voice: voiceUse, editStyle: o.editStyle })
     const res = await o.direct({
       words: words.map((w) => ({ start: w.s, end: w.e, text: w.w })),
       sentences: sentencesOf(words).map((x) => ({ start: x.s, end: x.e, text: x.text })),
@@ -1232,7 +1246,7 @@ export async function renderErik(o) {
   }
   // the keyword collages need his overlay with the KeyStack insert (an older copy of his tools has none)
   const stacks = (process.env.KEYSTACK ?? 'off') !== 'off' && readFileSync(path.join(tools, 'overlay.py'), 'utf8').includes('class KeyStack')
-  const { project, cinema } = buildProject({ words, chunks, clips, seed, history, usage, voice: voiceUse, direction, stacks })
+  const { project, cinema } = buildProject({ words, chunks, clips, seed, history, usage, voice: voiceUse, direction, stacks, editStyle: o.editStyle })
   const keyIns = project.inserts.filter((i) => i.kind === 'KeyStack')
   if (keyIns.length) log(`  Schlagwort-Collage: ${keyIns.map((i) => `${i.items.find((x) => x[2] === 'script')?.[0] ?? '?'}@${i.t0}`).join(', ')}`)
   if (costEur != null) cinema.costEur = costEur

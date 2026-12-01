@@ -17,6 +17,8 @@ const KIT = path.join(MOGRAPH, 'dkit', 'dkit.js')
 const LIB_RUNTIME = path.join(MOGRAPH, 'library', 'runtime.js')
 // the camera-sequence templates rebuilt from the owner's references (mograph/library/templates.js)
 const TPL_RUNTIME = path.join(MOGRAPH, 'library', 'templates.js')
+// the camera rig (owner 2026-12-01: camera moves through a 3D world instead of card variants)
+const CAM_RUNTIME = path.join(MOGRAPH, 'library', 'camrig.js')
 
 /**
  * The kinds: `base` is the scene the planner names (its variables are the contract every design reads), `designs`
@@ -68,7 +70,8 @@ export function sceneSource(comp) {
   const src = readFileSync(path.join(MOGRAPH, 'compositions', `${comp}.html`), 'utf8')
   const withKit = src.includes('/*@dkit*/') ? src.replace('/*@dkit*/', () => readFileSync(KIT, 'utf8')) : src
   const withLib = withKit.includes('/*@mglib*/') ? withKit.replace('/*@mglib*/', () => readFileSync(LIB_RUNTIME, 'utf8')) : withKit
-  return withLib.includes('/*@mgtpl*/') ? withLib.replace('/*@mgtpl*/', () => readFileSync(TPL_RUNTIME, 'utf8')) : withLib
+  const withTpl = withLib.includes('/*@mgtpl*/') ? withLib.replace('/*@mgtpl*/', () => readFileSync(TPL_RUNTIME, 'utf8')) : withLib
+  return withTpl.includes('/*@mgcam*/') ? withTpl.replace('/*@mgcam*/', () => readFileSync(CAM_RUNTIME, 'utf8')) : withTpl
 }
 
 /** Only designs whose scene file exists (a design still being built never reaches a video), plus the customer's own. */

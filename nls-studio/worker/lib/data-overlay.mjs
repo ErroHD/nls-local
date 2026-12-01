@@ -24,12 +24,27 @@ export function overlayStamp(name, env = process.env) {
 }
 
 /** base merged with the overlay entries of `name` (a damaged layer is ignored, the rest stays). */
+/**
+ * One layer over the merged catalog, per entry: a later layer adds or replaces fields but never lifts a block
+ * (1.8.5: the material update's clip-scenes entries carried only tags and so dropped the shipped {"exclude":"balken"}
+ * of 5 clips with burned-in bars; Storytelling showed them letterboxed).
+ */
+export function mergeLayer(base, extra) {
+  const plain = (x) => x && typeof x === 'object' && !Array.isArray(x)
+  const out = { ...base }
+  for (const [k, v] of Object.entries(extra)) {
+    const b = out[k]
+    out[k] = plain(b) && plain(v) ? { ...b, ...v, ...(b.exclude && !v.exclude ? { exclude: b.exclude } : {}) } : v
+  }
+  return out
+}
+
 export function withOverlay(name, base, env = process.env) {
   let out = base
   for (const dir of layers(env)) {
     try {
       const extra = JSON.parse(readFileSync(path.join(dir, name), 'utf8'))
-      if (extra && typeof extra === 'object' && !Array.isArray(extra)) out = { ...out, ...extra }
+      if (extra && typeof extra === 'object' && !Array.isArray(extra)) out = mergeLayer(out, extra)
     } catch {
       /* missing or damaged layer */
     }

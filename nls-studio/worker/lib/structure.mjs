@@ -287,7 +287,7 @@ export function ensureFirstGraphic(inserts, { words, dur, by = JC_FIRST_BY, from
   if (graphicByStart(inserts, by)) return { inserts, added: null }
   const toks = words.filter((w) => Number.isFinite(w.s) && bare(w.w))
   const first = toks.find((w) => w.s >= from - 0.35) ?? toks[0]
-  const start = r2(Math.min(by - 0.2, Math.max(Math.min(from, first?.s ?? from) - 0.05, 0.2)))
+  const start = r2(Math.min(by - 0.2, Math.max(Math.min(from, first?.s ?? from) - 0.05, 1.0)))
   let next = inserts.filter((x) => x.end > start).sort((a, b) => a.start - b.start)[0]
   let maxEnd = Math.min(dur - 0.6, start + 3.2, next ? next.start - 0.3 : Infinity)
   let rest = inserts

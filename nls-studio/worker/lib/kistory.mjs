@@ -319,10 +319,10 @@ export function pickVariant(hist = {}, rand = Math.random, { money = true, quest
     for (let i = list.length - 1; i >= 0 && list[i] === v; i--) n++
     return n
   }
-  let layout
-  if (!layouts.length) layout = rand() < 0.4 ? 'full' : 'sq'
-  else if (layouts.at(-1) === 'full') layout = 'sq'
-  else layout = trail(layouts, 'sq') >= 2 || rand() < 0.5 ? 'full' : 'sq'
+  // Benya 2026-12-01 ("100 % Fehlerquote"): the 1:1 window (a small square on black in the 9:16 frame) read as a broken
+  // video. Every KI-Story is full 9:16 now; the 'sq' layout code stays for old projects only
+  const layout = 'full'
+  void trail
 
   const plain = trail(caps.map((c) => (String(c).startsWith('special') ? 'special' : 'standard')), 'standard')
   const special = caps.length > 0 && (plain >= 3 || (plain === 2 && rand() < 0.5))

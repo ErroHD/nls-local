@@ -259,12 +259,16 @@ export function moneyRisk(slots, said = '') {
   return slots.value < 1000 || /(pro|die|je|in der)\s+stunde|stundenlohn|\/\s*h\b|€\s*\/\s*h/i.test(String(said))
 }
 
+// a text that stops mid-clause (Benya 2026-12-01: "Leuten schicken oder" struck through with NEIN): its last word is a
+// conjunction, article, preposition or pronoun that needs the next word
+const OPEN_END = /^(und|oder|aber|denn|sondern|weil|dass|wenn|als|ob|der|die|das|den|dem|des|ein|eine|einen|einem|einer|mit|von|vom|zu|zum|zur|für|auf|in|im|an|am|bei|aus|nach|über|unter|ich|du|er|sie|es|wir|ihr|so|wie|was|mein|meine|dein|deine|sein|seine)$/i
+export const openEnd = (t) => OPEN_END.test((String(t ?? '').trim().split(/\s+/).at(-1) ?? '').replace(/[^\p{L}]/gu, ''))
 const NEGWORD = /\b(nicht|nichts|kein\w*|nie|niemals|nein)\b/i
 /** A negation the library may stamp or strike: every item a whole clause (>= 2 words, no sentence break inside) and
  * the speaker says a negation word in the window. */
 export function validNegation(slots, said = '') {
   const items = (slots?.items ?? []).filter(Boolean)
-  return items.length > 0 && items.every((t) => String(t).split(/\s+/).length >= 2 && !/[.!?]\s+\S/.test(String(t))) && NEGWORD.test(String(said))
+  return items.length > 0 && items.every((t) => String(t).split(/\s+/).length >= 2 && !/[.!?]\s+\S/.test(String(t)) && !openEnd(t)) && NEGWORD.test(String(said))
 }
 
 const CL_END = /[,.;:!?…]["“]?$/

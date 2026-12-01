@@ -287,13 +287,9 @@ describe('variety between videos (§1 Abwechslung)', () => {
   }
   for (const seed of [1, 99, 12345]) {
     const vs = run(24, seed)
-    it(`#${seed}: full 9:16 every 2nd-3rd video, never two in a row`, () => {
-      const L = vs.map((v) => v.layout).join('')
-      expect(L).not.toMatch(/fullfull/)
-      expect(L).not.toMatch(/(sq){3}/)
-      const full = vs.filter((v) => v.layout === 'full').length
-      expect(full / vs.length).toBeGreaterThan(0.3)
-      expect(full / vs.length).toBeLessThan(0.55)
+    // Benya 2026-12-01: the 1:1 window (a small square on black) looked broken; every KI-Story is full 9:16 now
+    it(`#${seed}: always full 9:16, never the 1:1 window`, () => {
+      expect(vs.every((v) => v.layout === 'full')).toBe(true)
     })
     it(`#${seed}: special captions every 3rd-4th video, standard styles rotate`, () => {
       const sp = vs.map((v, i) => (v.special ? i : -1)).filter((i) => i >= 0)

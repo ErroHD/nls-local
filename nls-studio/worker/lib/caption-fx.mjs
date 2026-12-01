@@ -210,7 +210,8 @@ export function applyCapLook(caps, look) {
      box    the same stack, the key word in dark type on a box in the key colour (reference 10.30.12)
      serif  lower-case small lines, the key word in a large italic serif (reference 10.30.12)
      punch  one or two words at a time, all big, content words in the key colour (reference 10.30.14) */
-export const CAP_SYSTEMS = ['stack', 'box', 'serif', 'punch']
+// no 'box' (the key word on a box) since 1.8.5: never a box behind text (owner 2026-11-29)
+export const CAP_SYSTEMS = ['stack', 'serif', 'punch']
 const SMALLWORD = /^(und|oder|aber|der|die|das|den|dem|des|ein|eine|einen|einem|ich|du|er|sie|es|wir|ihr|in|im|an|am|auf|zu|zum|zur|mit|von|vom|für|ist|bin|bist|war|hat|hab|habe|so|da|wie|was|wo|nur|noch|schon|mal|ja|nein|nicht|kein|dann|wenn|dass|weil|auch|bei|aus|um)$/i
 const bareW = (w) => String(w).replace(/[^\p{L}\p{N}-]/gu, '')
 

@@ -1273,7 +1273,7 @@
         for (let i = 1; i < n; i++) {
           const m = moves[i - 1] || "pan", at = cards[i].at, f = focus(i, hold === "push" ? 1.05 : 1.15);
           dof(i, at - 0.45);
-          if (m === "whip") { mv(f, at - 0.3, 0.32, "expo.inOut"); tl.to(cam, { blur: 1.2 * U, duration: 0.15, ease: "power2.in", yoyo: true, repeat: 1, onUpdate: apply }, Math.max(0, at - 0.3)); }
+          if (m === "whip") { mv(f, at - 0.3, 0.32, "expo.inOut"); }
           else if (m === "dolly") mv(Object.assign({}, f, { s: 1.02 }), at - 0.6, 0.7, "power2.inOut");
           else if (m === "orbit") { mv(f, at - 0.55, 0.65, "power3.inOut"); tl.to(cam, { ry: "+=14", duration: 0.32, ease: "sine.out", yoyo: true, repeat: 1, onUpdate: apply }, Math.max(0, at - 0.55)); }
           else if (m === "pushpan") { mv({ s: 0.85 }, at - 0.7, 0.3, "power2.out"); mv(f, at - 0.4, 0.5, "power3.inOut"); }
