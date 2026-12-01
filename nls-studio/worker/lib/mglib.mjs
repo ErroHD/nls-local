@@ -422,7 +422,8 @@ export function mixLibrary(inserts, { seed = 1, lib = loadLibrary(), used = [], 
   const pool = lib.filter((e) => e.family === famName)
   if (!pool.length) return { inserts, picked: [], log: [] }
   const tri = new Set(lib.flatMap(tripleKeys))
-  const shareV = share ?? (famName === 'theme' ? 0.55 + 0.25 * r() : 0.8 + 0.15 * r())
+  // owner 2026-12-01 "immer die gleichen": the library takes almost every fitting graphic (MG_LIB_SHARE overrides)
+  const shareV = share ?? (Number(process.env.MG_LIB_SHARE) || 0.85 + 0.15 * r())
   const said = (x) => words.filter((w) => w.s >= x.start - 0.4 && w.s < x.end).map((w) => w.w).join(' ')
   const out = []
   const picked = []

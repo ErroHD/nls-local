@@ -477,7 +477,7 @@
   ]
  },
  "1_T7E4PFjUcueXb8-YfsIT-U3vgt2J3LU__IMG_0730.mov": {
-  "exclude": "dark"
+  "exclude": "balken"
  },
  "1bMg4Szm4jrsrZboAEdr9GCzoeB17soJ8__Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mp4": {
   "tags": [
@@ -748,7 +748,7 @@
   "pastOnly": true
  },
  "1xCKCR0MKHbYG-Ebm5h8cVY0v_R5hXZPL__IMG_9076.mov": {
-  "exclude": "dark"
+  "exclude": "balken"
  },
  "1xQQT5yPg3LoJELQxhnDmmvvriZL6GBMV__d3f87456aa404ad48bb0fa2aff1580fc.mov": {
   "tags": [
@@ -802,5 +802,20 @@
    0,
    0.8
   ]
+ },
+ "12-b6Wm5QA1-DuAm9UBFMrWI0aqMnbSgj__copy_37B4A13C-B4F4-4EBB-9200-F40B3CA42958.mov": {
+  "exclude": "balken"
+ },
+ "12Bc4o4OfmKagaa6sPTz0h7I2FPxSMAoU__copy_714C2861-65A9-474D-9E05-DD09A9E879D1.mov": {
+  "exclude": "balken"
+ },
+ "18Oe2p06DgpUjG-vLcP3uyhK86ofXntBt__copy_007155F7-CC25-4EF1-AC66-C5282B8992DF.mov": {
+  "exclude": "balken"
+ },
+ "1emjmib94BAkj0a62aQeSx1OqyoW43gmq__copy_EECE7E95-63B4-4F0F-8541-F6911C4C1C2F.mov": {
+  "exclude": "balken"
+ },
+ "1hipQwMgu7SXh0R_3HJe9Z0nsBntkv7er__copy_36A61F2B-EF9D-4117-8123-9A226718DE30.mov": {
+  "exclude": "balken"
  }
 }

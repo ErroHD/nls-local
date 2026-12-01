@@ -33,9 +33,13 @@ export const SFX = {
   shutter: [{ file: 'Camera Clicks.WAV', off: -0.025, dur: 0.34 }, { file: 'Camera Burst.MP3', off: -0.025, dur: 0.4 }],
 }
 
-const AMOUNT = /(\d{1,3}(?:[.\s]\d{3})+|\d+(?:,\d+)?)\s*(k\b|tausend|€|euro)/i
-/** "5000 Euro" -> { value: 5000, display: "5.000 €" }; "12k" -> 12000. null without a money amount. */
+// only a dot separates thousands: "500 600 €" was read as 500.600 € (owner 2026-12-01: the speaker meant 500 to 600)
+const AMOUNT = /(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(k\b|tausend|€|euro)/i
+// a range ("500-600 €", "500 bis 600 Euro", "500 600 Euro") is never one number on a counter
+const RANGE2 = /\d+(?:\.\d{3})*\s*(?:-|–|bis\b)\s*\d|\d+(?:\.\d{3})*\s+\d+(?:\.\d{3})*\s*(?:k\b|tausend|€|euro)/i
+/** "5000 Euro" -> { value: 5000, display: "5.000 €" }; "12k" -> 12000. null without a money amount or for a range. */
 export function parseAmount(text) {
+  if (RANGE2.test(String(text || ''))) return null
   const m = String(text || '').match(AMOUNT)
   if (!m) return null
   let n = Number(m[1].replace(/[.\s]/g, '').replace(',', '.'))
