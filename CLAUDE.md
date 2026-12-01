@@ -85,7 +85,9 @@ die Kamera oder eingebranntem Text sperren). Ist ein Anthropic-Schlüssel einget
 
 **Sound-Topf:** `~/NLS/Material/Sounds/<Format>/` (Viral, Slideshow, …; `Sounds/Alle` oder Dateien direkt im Ordner =
 alle Formate). Pro Video wird ein Sound daraus genommen und mitgeliefert. Beat-Drop-Schnitte gibt es nur mit echtem
-Sound; ist der Viral-Topf leer, macht NLS ruhige Schnitte ohne Drop.
+Sound; ist der Viral-Topf leer, macht NLS ruhige Schnitte ohne Drop. Storytelling, Just Cut und KI-Story bekommen einen
+echten Song aus ihrem Ordner leise unter die Stimme (beim Sprechen leiser, am Ende ausgeblendet; `MUSIC_BED=off` schaltet ab).
+Nimmt das NLS-Team Songs oder Clips aus dem Download, verschwinden sie beim nächsten Material-Update auch hier.
 
 ## 4. Starten und bedienen
 

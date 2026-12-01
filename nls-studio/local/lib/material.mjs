@@ -56,6 +56,12 @@ export function deltaFiles(manifest) {
 }
 
 /** Files this machine still needs: not installed with that hash. */
+/** Paths installed by an earlier update that no delta of the manifest lists any more. */
+export function staleFiles(manifest, state) {
+  const now = new Set(deltaFiles(manifest).map((f) => f.path))
+  return Object.keys(state.installed ?? {}).filter((p) => !now.has(p))
+}
+
 export function pendingFiles(manifest, state) {
   return deltaFiles(manifest).filter((f) => state.installed[f.path] !== f.sha256)
 }
@@ -149,6 +155,23 @@ export async function runUpdate({ home, assets, busy = () => false, log = () => 
     state.meta = meta.ids
     writeState(home, state)
   }
+  // files the team took out of the download (a replaced sound delta, a removed clip) leave this machine too: moved to
+  // material-update/entfernt, never deleted
+  for (const rel of staleFiles(manifest, state)) {
+    const src = localPath(rel, { home, assets })
+    try {
+      if (src && existsSync(src)) {
+        const dest = path.join(updateDir(home), 'entfernt', rel)
+        mkdirSync(path.dirname(dest), { recursive: true })
+        renameSync(src, dest)
+      }
+      delete state.installed[rel]
+      log(`Material: entfernt ${rel}`)
+    } catch (e) {
+      log(`Material: ${rel} nicht entfernt (${e.message})`)
+    }
+  }
+  writeState(home, state)
   const todo = pendingFiles(manifest, state)
   let installed = 0
   let failed = 0

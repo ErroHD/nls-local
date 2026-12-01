@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { overlayStamp, withOverlay } from '../../worker/lib/data-overlay.mjs'
-import { deltaFiles, fetchFile, localPath, mergedMeta, pendingFiles, readState, runUpdate } from './material.mjs'
+import { deltaFiles, fetchFile, localPath, mergedMeta, pendingFiles, readState, runUpdate, staleFiles } from './material.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const CLIP = Buffer.from('fake clip bytes '.repeat(64))
@@ -112,4 +112,10 @@ test('update pass: catalog first, files verified into place, busy stops it, noth
   assert.equal(r.installed, 0)
   assert.equal(readState(home).version, 2)
   rmSync(home, { recursive: true, force: true })
+})
+
+test('files the team removed from the download leave the machine (replaced sound delta)', () => {
+  const manifest = { material: { deltas: [{ id: 'b', files: [{ path: 'home/Material/Sounds/Viral/neu.mp3', sha256: 'x' }] }] } }
+  const state = { installed: { 'home/Material/Sounds/Viral/neu.mp3': 'x', 'home/Material/Sounds/Storytelling/alt.mp3': 'y' } }
+  assert.deepEqual(staleFiles(manifest, state), ['home/Material/Sounds/Storytelling/alt.mp3'])
 })
