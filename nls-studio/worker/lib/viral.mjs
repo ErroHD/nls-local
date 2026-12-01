@@ -276,18 +276,26 @@ export async function writeGrid(grid, out, len = 30) {
 // by the TikTok id in the file name) is moved to where the edit switches: the quote's reading time for a drop story,
 // the first cut (1.5 s) for a cut story.
 
-/** Seconds the sound still plays once its drop sits at `target` (null when unknown). */
-export function potLength(file, target, sounds = loadSounds()) {
-  const id = /(\d{15,})/.exec(path.basename(file))?.[1]
+/** Drop and length measured into the file name ("…-d4.20-l15-<id>.mp3", account sounds 2026-11-30), else the
+ *  catalogue entry by the TikTok id; null when neither knows the song. */
+export function potInfo(file, sounds = loadSounds()) {
+  const base = path.basename(file)
+  const m = /-d(\d+(?:\.\d+)?)-l(\d+(?:\.\d+)?)-/.exec(base)
+  if (m) return { drop: Number(m[1]), dur: Number(m[2]) }
+  const id = /(\d{15,})/.exec(base)?.[1]
   const s = id && sounds.find((x) => x.id === id)
-  return s && Number.isFinite(s.dur) && Number.isFinite(s.drop) ? s.dur - s.drop + target : null
+  return s && Number.isFinite(s.drop) ? { drop: s.drop, dur: s.dur } : null
 }
 
-/** Measured drop (s) of a pot sound, or null when it is not in the catalogue. */
+/** Seconds the sound still plays once its drop sits at `target` (null when unknown). */
+export function potLength(file, target, sounds = loadSounds()) {
+  const s = potInfo(file, sounds)
+  return s && Number.isFinite(s.dur) ? s.dur - s.drop + target : null
+}
+
+/** Measured drop (s) of a pot sound, or null when it is not known. */
 export function potDrop(file, sounds = loadSounds()) {
-  const id = /(\d{15,})/.exec(path.basename(file))?.[1]
-  const s = id && sounds.find((x) => x.id === id)
-  return s && Number.isFinite(s.drop) ? s.drop : null
+  return potInfo(file, sounds)?.drop ?? null
 }
 
 /** Where the edit wants the drop: after the quote can be read (drop story), on the first cut (cut story). */
@@ -304,7 +312,8 @@ export function dropTarget(story) {
 export function alignArgs(file, drop, target, out, len = 30) {
   const shift = Math.round((drop - target) * 1000) / 1000
   const pre = shift > 0 ? ['-ss', String(shift)] : []
-  const af = shift < 0 ? ['-af', `adelay=${Math.round(-shift * 1000)}:all=1`] : []
+  // every song at the same TikTok level (some pot sounds were 20 dB quieter than others)
+  const af = ['-af', [shift < 0 ? `adelay=${Math.round(-shift * 1000)}:all=1` : null, 'loudnorm=I=-14:TP=-1.5:LRA=11'].filter(Boolean).join(',')]
   return ['-v', 'error', '-y', ...pre, '-i', file, ...af, '-t', String(len), '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', out]
 }
 

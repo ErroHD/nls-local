@@ -92,6 +92,7 @@ import { loadEigene } from './lib/eigene.mjs'
 import { loadSlidePhotos, makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
 import { fitScore, photoFits, photoNeeds, tagsAllow } from './lib/photofit.mjs'
 import { listPool, pickSound } from './lib/soundpool.mjs'
+import { addMusicBed } from './lib/musicbed.mjs'
 import { alignArgs, dropTarget, enough, gridFor, loadSounds, makeJob, pickClips, potDrop, potLength, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
 import { comboIds, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
 import { checkKi, faceCrops, probeClip, renderKi, transcribeVoice } from './lib/kirender.mjs'
@@ -1492,6 +1493,19 @@ async function processJob(job) {
     }
     // the finished picture checked before delivery: black, flashes, odd single frames, the zoom budget (lib/qagate.mjs)
     if (job.format === 'justcut') file = await qaDeliver(job, file, { temps, short })
+    // a real song quietly under the voice (owner 2026-12-01; lib/musicbed.mjs); MUSIC_BED=off keeps the voice alone
+    if (['justcut', 'storytelling', 'ki'].includes(job.format) && process.env.MUSIC_BED !== 'off') {
+      const hist = (await loadHistory())[job.owner_email]?.beds ?? []
+      const mb = await addMusicBed(file, { format: job.format, seed: jobSeed(job), recent: hist, tmp: TMP, probe: probeDuration, log }).catch((e) => (log(`  Musik unter der Stimme übersprungen: ${String(e.message).slice(0, 120)}`), { file, song: null }))
+      if (mb.song) {
+        temps.push(mb.file)
+        file = mb.file
+        const all = await loadHistory()
+        all[job.owner_email] = { ...(all[job.owner_email] ?? {}), beds: [...hist, path.basename(mb.song)].slice(-40) }
+        mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
+        await writeFile(HISTORY_FILE, JSON.stringify(all))
+      }
+    }
     const duration = await probeDuration(file)
     // quality checks: WORKER_KEEP_MASTER=<folder> keeps a copy of the video before the delivery encode
     if (process.env.WORKER_KEEP_MASTER) {
