@@ -5,8 +5,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H = 1080, 1920
 import os
 FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts') + '/'
-CAP_Y = int(H * 0.68)
+# 0.62 (was 0.68): never in the red zone above the TikTok description (owner 2026-12-03, same as Just Cut 0.58-0.65)
+CAP_Y = int(H * 0.62)
 MAX_W = 520
+# big titles and numbers 72 % of their old size (owner 2026-12-03: "überall die Schrift ... Texte müssen kleiner")
+TITLE_SCALE = 0.72
 EMOJI = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'
 _fc = {}
 # NLS: one design per video (accent / alert colour, card and plate colours, faces), set by render.py from
@@ -207,7 +210,7 @@ class Insert:
 class BigTitle(Insert):
     """Big bold title (number) with pop-in; optional sub line."""
     def __init__(self, t0, t1, text, sub=None, y=0.36, size=170, col=(255, 255, 255), fnt=('mont', 'Black'), punch=None):
-        super().__init__(t0, t1); self.text, self.sub, self.y, self.size, self.col, self.fnt, self.punch = text, sub, y, size, tuple(col), tuple(fnt), punch
+        super().__init__(t0, t1); self.text, self.sub, self.y, self.size, self.col, self.fnt, self.punch = text, sub, y, int(size * TITLE_SCALE), tuple(col), tuple(fnt), punch
     def draw(self, img, t):
         if not self.on(t): return
         a = self.ap(t, 0.2, 0.15); sc = ease_back((t - self.t0) / 0.25)
@@ -526,7 +529,7 @@ class VideoCounter(Insert):
 class StrikeTitle(Insert):
     """Huge title pops in, then a red bar slashes through it (anti-hook)."""
     def __init__(self, t0, t1, text, strike, sub=None, y=0.33, size=150, fnt=('mont', 'Black')):
-        super().__init__(t0, t1); self.text, self.strike, self.sub, self.y, self.size, self.fnt = text, strike, sub, y, size, tuple(fnt)
+        super().__init__(t0, t1); self.text, self.strike, self.sub, self.y, self.size, self.fnt = text, strike, sub, y, int(size * TITLE_SCALE), tuple(fnt)
     def draw(self, img, t):
         if not self.on(t): return
         a = self.ap(t, 0.12, 0.15); A = int(255 * a); sc = ease_back((t - self.t0) / 0.22)
@@ -609,7 +612,7 @@ class DayCard(Insert):
 class WordPop(Insert):
     """One big word at a time (e.g. LAGER / BAU / BÜRO), punch-in on each change."""
     def __init__(self, t0, t1, words, y=0.34, size=170, col=(255, 255, 255)):
-        super().__init__(t0, t1); self.words, self.y, self.size, self.col = words, y, size, tuple(col)
+        super().__init__(t0, t1); self.words, self.y, self.size, self.col = words, y, int(size * TITLE_SCALE), tuple(col)
     def draw(self, img, t):
         if not self.on(t): return
         cur = [(w, ti) for w, ti in self.words if t >= ti]
@@ -642,7 +645,7 @@ class PauseFreeze(Insert):
 class SlotNumber(Insert):
     """Number whose digits roll like a slot machine and lock in left to right."""
     def __init__(self, t0, t1, text, lock0, lock_dt=0.12, sub=None, y=0.33, size=170, col_end=(255, 255, 255)):
-        super().__init__(t0, t1); self.text, self.l0, self.dt, self.sub, self.y, self.size, self.ce = text, lock0, lock_dt, sub, y, size, tuple(col_end)
+        super().__init__(t0, t1); self.text, self.l0, self.dt, self.sub, self.y, self.size, self.ce = text, lock0, lock_dt, sub, y, int(size * TITLE_SCALE), tuple(col_end)
         self.rng = random.Random(7)
     def draw(self, img, t):
         if not self.on(t): return
@@ -792,7 +795,7 @@ class EuroBurst(Insert):
 class StackTitle(Insert):
     """Lines stack in one after another (e.g. MARKETING / VERTRIEB)."""
     def __init__(self, t0, t1, lines, y=0.32, size=110, col=(255, 255, 255)):
-        super().__init__(t0, t1); self.lines, self.y, self.size, self.col = lines, y, size, tuple(col)   # [(text, time)]
+        super().__init__(t0, t1); self.lines, self.y, self.size, self.col = lines, y, int(size * TITLE_SCALE), tuple(col)   # [(text, time)]
     def draw(self, img, t):
         if not self.on(t): return
         a = self.ap(t, 0.12, 0.15); L = Image.new('RGBA', (W, 600), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
@@ -940,3 +943,51 @@ class KeyStack(Insert):
             if op < 0.995: lay.putalpha(lay.split()[3].point(lambda v: int(v * op)))
             dy = 0 if script else (1 - e) * 0.22 * it['size']
             _paste(img, lay, int(round(it['x'] - pl)), int(round(it['base'] - yb + dy)))
+
+
+# ---- NLS: every insert a size smaller and inside the TikTok-safe box (owner 2026-12-03: "die Schrift ist überall zu
+# groß. Die darf nicht an den Rand gehen, links und rechts ... rechts ist das Profilbild. Außerdem auch nicht oben und
+# unten"). The insert is drawn on its own layer, scaled down around its centre and moved into the box.
+INSERT_SCALE = 0.8
+SAFE_BOX = (90, 270, 870, 1480)   # x0, y0, x1, y1: clear of the edges, the top tabs, the action column and the caption
+READS_FRAME = ('FakeSwipe', 'PauseFreeze', 'LockScreen')   # these work on the picture itself, drawn as they are
+
+ANCHOR = ((SAFE_BOX[0] + SAFE_BOX[2]) / 2, (SAFE_BOX[1] + SAFE_BOX[3]) / 2)
+_fits = {}
+
+def _alpha_box(lay):
+    return lay.split()[3].point(lambda v: 255 if v > 6 else 0).getbbox()
+
+def fit_of(o, size):
+    """(scale, dx, dy) for one insert, the same on every frame (no jumping while it animates): its whole drawn area
+    over its lifetime scaled a size smaller about the safe box's centre, then moved into the box if it still sticks out."""
+    key = id(o)
+    if key in _fits: return _fits[key]
+    u = None
+    for i in range(14):
+        t = o.t0 + (o.t1 - o.t0) * (0.02 + 0.96 * i / 13)
+        lay = Image.new('RGBA', size, (0, 0, 0, 0))
+        try: o.draw(lay, t)
+        except Exception: continue
+        bb = _alpha_box(lay)
+        if bb: u = bb if u is None else (min(u[0], bb[0]), min(u[1], bb[1]), max(u[2], bb[2]), max(u[3], bb[3]))
+    if u is None: _fits[key] = (INSERT_SCALE, 0.0, 0.0); return _fits[key]
+    bx0, by0, bx1, by1 = SAFE_BOX; ax, ay = ANCHOR
+    k = min(INSERT_SCALE, (bx1 - bx0) / max(1, u[2] - u[0]), (by1 - by0) / max(1, u[3] - u[1]))
+    m = (ax + k * (u[0] - ax), ay + k * (u[1] - ay), ax + k * (u[2] - ax), ay + k * (u[3] - ay))
+    dx = bx0 - m[0] if m[0] < bx0 else (bx1 - m[2] if m[2] > bx1 else 0.0)
+    dy = by0 - m[1] if m[1] < by0 else (by1 - m[3] if m[3] > by1 else 0.0)
+    _fits[key] = (k, dx, dy)
+    return _fits[key]
+
+def draw_safe(img, o, t):
+    if type(o).__name__ in READS_FRAME or not o.on(t):
+        o.draw(img, t); return
+    k, dx, dy = fit_of(o, img.size)
+    lay = Image.new('RGBA', img.size, (0, 0, 0, 0)); o.draw(lay, t)
+    bb = _alpha_box(lay)
+    if not bb: return
+    part = lay.crop(bb)
+    if k < 0.999: part = part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))), Image.LANCZOS)
+    ax, ay = ANCHOR
+    _paste(img, part, int(round(ax + k * (bb[0] - ax) + dx)), int(round(ay + k * (bb[1] - ay) + dy)))

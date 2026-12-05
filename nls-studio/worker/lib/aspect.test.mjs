@@ -96,9 +96,12 @@ test('the slideshow job renders its slides 9:16 (renderSlides defaults to 3:4)',
   expect(call).toContain("ratio: '9:16'")
 })
 
-test('KI-Story never picks the 1:1 window layout (Benya 2026-12-01)', async () => {
+test('KI-Story: every third video 9:16, the others the square window (owner 2026-12-03, replaces Benya 2026-12-01)', async () => {
   const { pickVariant } = await import('./kistory.mjs')
   if (typeof pickVariant !== 'function') return
   let hist = {}
-  for (let i = 0; i < 12; i++) { const v = pickVariant(hist, () => (i * 0.37) % 1); expect(v.layout).toBe('full'); hist = { layouts: [...(hist.layouts ?? []), v.layout] } }
+  const got = []
+  for (let i = 0; i < 12; i++) { const v = pickVariant(hist, () => (i * 0.37) % 1); got.push(v.layout); hist = { layouts: [...(hist.layouts ?? []), v.layout] } }
+  expect(got.filter((l) => l === 'full').length).toBe(4)
+  expect(got.filter((l) => l === 'sq').length).toBe(8)
 })

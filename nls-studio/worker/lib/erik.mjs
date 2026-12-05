@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { moneyName, moneyScenes, nextMoney, openAmount } from './moneyfx.mjs'
 import { HOOK_FAMILIES, planHooks } from './hookfx.mjs'
-import { fixWords } from './wordfix.mjs'
+import { fixVoice, fixWords } from './wordfix.mjs'
 import { applySoundKit, pickKit } from './soundkit.mjs'
 import { pauseCaptions, sfx as sfxAt, spreadStyles, varyErik } from './erikvary.mjs'
 import { ERIK_SOUNDS, gainFor } from './sfx-levels.mjs'
@@ -22,7 +22,7 @@ import { writeSlotRoll } from './slotsfx.mjs'
 import { clipFits, dropFraming } from './aspect.mjs'
 import { mixCamera } from './mgcam.mjs'
 import { thinToGap } from './editstyle.mjs'
-import { fitScore, hasTopic, isParty, sceneOf, wantedTags } from './clip-match.mjs'
+import { clashes, fitScore, hasTopic, isParty, sceneOf, wantedTags } from './clip-match.mjs'
 import { captionSkip, directedSfx, PROFILE_AXES, pickProfile, placeGiants, profileName, storyAllowed, textFlySfx, thinGraphics, visibleSfx } from './storyfx.mjs'
 import { applyCaptionPlan } from './director.mjs'
 import { cuesToSfx, spaceSfx } from './sfx-levels.mjs'
@@ -172,14 +172,14 @@ export function planCuts(chunks, clips, dur, rand, usage = {}, [g0, g1] = [1.8, 
     const strength = /(fünfstellig|sechsstellig|vierstellig|[4-7]-stellig|im monat|umsatz)/i.test(text) ? 3 : (want.get('vergangenheit') ?? 0) >= 2.5 ? 2 : 1
     // the old self only where THIS shot's words talk about it (not the next sentence)
     const past = (wantedTags(text).get('vergangenheit') ?? 0) >= 2.5
-    return { j, t0, t1, want, strength, past }
+    return { j, t0, t1, text, want, strength, past }
   })
   // the first shot shows his face (user 2026-11-11: "am Anfang soll immer ein Gesicht zu sehen sein, das baut
   // Vertrauen auf"): picked first, from the clips tagged 'gesicht', another one than the last videos opened on
   const order = [shots[0], ...shots.slice(1).sort((a, b) => b.strength - a.strength || a.t0 - b.t0)]
   const isFace = (c) => (c.tags ?? []).includes('gesicht')
   const picked = new Map()
-  for (const { j, t0, t1, want, past } of order) {
+  for (const { j, t0, t1, text, want, past } of order) {
     const len = t1 - t0
     const tagsOf = (c) => c.tags ?? c.categories ?? []
     const isPast = (c) => tagsOf(c).includes('vergangenheit') || (c.categories ?? []).includes('vergangenheit')
@@ -201,11 +201,15 @@ export function planCuts(chunks, clips, dur, rand, usage = {}, [g0, g1] = [1.8, 
     const scored = pool.map((c) => {
       const [lo, hi] = span(c)
       const inPoint = Math.min(Math.max(lo, hi - len - 0.2), lo + 0.3 + rand() * Math.max(0, hi - lo - len - 0.5))
-      const k = -3 * fitScore(tagsOf(c), want) + Math.abs(brightAt(c, inPoint, len) - target) / 80 + (usage[c.file] ?? 0) + (used.has(c.id) ? 50 : 0) + rand() * 0.6
+      const k = -3 * fitScore(tagsOf(c), want) + Math.abs(brightAt(c, inPoint, len) - target) / 80 + (usage[c.file] ?? 0) + (used.has(c.id) ? 50 : 0) + (clashes(tagsOf(c), text) ? 80 : 0) + rand() * 0.6
       return { c, inPoint, k }
     })
     scored.sort((a, b) => a.k - b.k)
-    const pickd = scored[0]
+    // the opener: any clip with his face, drawn at random (owner 2026-12-03 "fängt alles mit dem ersten Clip an, wo er
+    // im Auto sitzt ... Hauptsache, da ist dein Gesicht drin. Ansonsten kannst du fast jeden Clip nehmen"); the best
+    // score kept winning the same car clip
+    const fine = j === 0 ? scored.filter((x) => !clashes(tagsOf(x.c), text)) : []
+    const pickd = fine.length ? fine[Math.floor(rand() * fine.length)] : scored[0]
     used.add(pickd.c.id)
     const [plo, phi] = span(pickd.c)
     const slow = phi - plo < len + 0.4 ? Math.max(0.6, Math.min(1, (phi - plo - 0.15) / len)) : 1
@@ -716,7 +720,7 @@ export function buildProject({ words, chunks, clips, seed, history = {}, usage =
   const lastStyles = (history.styles ?? []).slice(-2)
   const style = pick(STYLES.filter((s) => !lastStyles.includes(s)), rand)
   // the editing style's shot length (lib/editstyle.mjs) before the profile's: Puls cuts every 1.5-2 s, Erzählung 3-3.5 s
-  const edl = planCuts(chunks, clips, dur, rand, usage, editStyle?.cut ?? PROFILE_AXES.cut[profile.cut], { avoidFace: (history.openers ?? []).slice(-3) })
+  const edl = planCuts(chunks, clips, dur, rand, usage, editStyle?.cut ?? PROFILE_AXES.cut[profile.cut], { avoidFace: (history.openers ?? []).slice(-8) })
   const sentences = sentencesOf(words)
   const { inserts, cues, hideCaps, impacts, slot, openKind } = planInserts(sentences, words, dur, rand, { lastOpen: (history.openKinds ?? []).at(-1) ?? null, faceY: clips.find((c) => c.id === edl[0]?.row[1])?.faceY ?? null })
   // camera shutter on every cut INTO an old-life block (his rule), not on every cut
@@ -1212,7 +1216,7 @@ export async function renderErik(o) {
     mkdirSync(path.dirname(shared), { recursive: true })
     copyFileSync(wordsFile, shared)
   }
-  let words = fixWords(normalizeWords(JSON.parse(readFileSync(wordsFile, 'utf8'))))
+  let words = fixWords(normalizeWords(fixVoice(hash, JSON.parse(readFileSync(wordsFile, 'utf8')))))
   if (!words.length) throw new Error('Kein Text in der Audio erkannt')
   // pauses out of the voice (user 2026-11-08): words move to the tightened timeline
   let voiceUse = voice

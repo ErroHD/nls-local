@@ -25,7 +25,7 @@ export function ensureVariantFont(font, dir) {
   if (!TEXT_FONTS[font] || !key.startsWith('tv-')) return null
   return ensureTtf(requireMod.resolve(fontFile(font, 'latin', 'woff')), path.join(dir, CAP_FONTS[key].file))
 }
-import { buildAss, CAP_MAX_W, CAP_X, cropFrac, envelopeHoles, faceStandIns, facesInside, finalArgs, voiceArgs, FPS, H_FULL, otherIns, segmentArgs, sourceNeed, spliceWords, SQ, W, wantsFace, wordGaps, yearSpans } from './kistory.mjs'
+import { buildAss, CAP_MAX_W, CAP_X, CAP_Y_SQ, cropFrac, envelopeHoles, faceStandIns, facesInside, finalArgs, voiceArgs, FPS, H_FULL, otherIns, segmentArgs, sourceNeed, spliceWords, SQ, W, wantsFace, wordGaps, yearSpans } from './kistory.mjs'
 
 const execFileP = promisify(execFile)
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -275,7 +275,10 @@ export async function renderKi({ plan, words, dur, voice, variant, fontsDir, wor
     const plated = cols.filter((c) => c.back.plate).length
     const thick = cols.filter((c) => c.back.bord > 1 && !c.back.plate).length
     log(`  Untertitel-Kit ${variant.capKit}, Palette ${variant.palette}: ${cols.map((c) => c.hi).join(' ')}; Absicherung: ${plated}/${cols.length} Schnitte mit Platte, ${thick} mit dicker Kontur`)
-  } else ass = buildAss({ words, dur, capStyle: variant.capStyle, layout: variant.layout, years: yearSpans(plan) })
+  } else {
+    ensureEdelFonts(path.join(workDir, 'fonts')) // the documentary faces (kistory DOC_STYLES)
+    ass = buildAss({ words, dur, capStyle: variant.capStyle, layout: variant.layout, years: yearSpans(plan) })
+  }
   writeFileSync(path.join(workDir, 'sub.ass'), ass.text)
   await run('ffmpeg', voiceArgs({ voice, dur, out: 'voice.wav' }), { cwd: workDir, timeout: 5 * 60_000 })
   await run('ffmpeg', finalArgs({ cat: 'cat.mp4', audio: 'voice.wav', ass: 'sub.ass', fontsDir: 'fonts', layout: variant.layout, dur, out, encode }), { cwd: workDir, timeout: 20 * 60_000 })
@@ -292,7 +295,7 @@ export async function sampleClipColors(segs, workDir, { layout = 'full' } = {}) 
   // the band in the cut's own picture: full 9:16 as is, the 1:1 window sits at y 420 of the final frame
   // the area the caption lines really cover: x 180-900 (CAP_MAX_W around CAP_X), y 1100-1350 (up to three lines
   // around y 1225); in the 1:1 window that is 420 px higher in the cut's own picture
-  const band = { x: CAP_X - CAP_MAX_W / 2, w: CAP_MAX_W, y: layout === 'sq' ? 1100 - SQ.top : 1100, h: 250 }
+  const band = { x: CAP_X - CAP_MAX_W / 2, w: CAP_MAX_W, y: layout === 'sq' ? CAP_Y_SQ - 125 - SQ.top : 1100, h: 250 }
   const grab = (s, t, vf) =>
     execFileP('ffmpeg', ['-v', 'error', '-ss', t.toFixed(3), '-i', s.file, '-frames:v', '1', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: workDir, encoding: 'buffer', maxBuffer: 1 << 20, windowsHide: true }).then((r) => r.stdout)
   const dark = { lum: 0, hue: null, colour: 0, band: { p10: 0, p50: 0, p90: 0 } }

@@ -511,6 +511,14 @@ export function cloneScene(src, comp, inst, n) {
   return s
 }
 
+// owner 2026-12-03 "die Schrift ist überall zu groß ... nicht an den Rand": the scenes on the shared kits (dkit, nkit) shrink
+// their text themselves; the older stand-alone scenes get every CSS font size scaled down here
+export const TYPE_SCALE = 0.78
+export function smallerType(src, k = TYPE_SCALE) {
+  if (/\bdk-t\b|\bnk-t\b/.test(src)) return src
+  return src.replace(/(font-size\s*:\s*)([\d.]+)(vh|vw|vmin|px)/g, (_, a, n, u) => `${a}${+(Number(n) * k).toFixed(2)}${u}`)
+}
+
 /** Renders all inserts in one HyperFrames pass; returns the clip (inserts get .offset into it) or null. */
 export async function renderHf(inserts, { width, height, tmpDir, tag, log = () => {}, alpha = false, calm = true }) {
   if (!inserts.length) return null
@@ -529,7 +537,7 @@ export async function renderHf(inserts, { width, height, tmpDir, tag, log = () =
     // sceneSource: the design variants (d*.html) get their shared kit inlined (lib/mgdesign.mjs)
     let src = sceneSource(x.comp).replace(/data-width="\d+" data-height="\d+"/, `data-width="${w}" data-height="${h}"`)
     if (k) src = cloneScene(src, x.comp, x.inst, k + 1)
-    src = themeScene(src, x.inst, x.vars)
+    src = smallerType(themeScene(src, x.inst, x.vars))
     writeFileSync(path.join(dir, 'compositions', `${x.inst}.html`), src)
   }
   // fonts the scenes bring along (Instrument Serif is not bundled with HyperFrames)

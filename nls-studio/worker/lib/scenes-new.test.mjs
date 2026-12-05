@@ -71,7 +71,9 @@ async function check(sc, vars, { W, H, dur, px = true, hidden = false }) {
       await seek(page, t)
       if (px) {
         const p = await pixels(page)
-        if (p.lit < 500) bad.push(`${name}: empty frame (${p.lit} lit px)`)
+        // 500 lit px scaled with the smaller type (owner 2026-12-03, nkit.js 0.78)
+        // 500 lit px, scaled with the smaller type (owner 2026-12-03, nkit.js 0.78)
+        if (p.lit < 390) bad.push(`${name}: empty frame (${p.lit} lit px)`)
         if (p.mean > 70) bad.push(`${name}: flash (mean ${p.mean.toFixed(0)})`)
       }
       const boxes = await textBoxes(page)

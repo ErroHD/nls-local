@@ -4,6 +4,7 @@
 // foreign text under our captions read as broken.
 import { readFileSync } from 'node:fs'
 import { overlayStamp, withOverlay } from './data-overlay.mjs'
+import { aboutOthers } from './topics.mjs'
 
 const FILE = new URL('../data/clip-scenes.json', import.meta.url)
 let cache = null
@@ -57,8 +58,15 @@ const WANT = [
 ]
 const CALM = ['aussicht', 'gehen', 'abend', 'luxus', 'dubai', 'hotel']
 
+// his success on screen: never while he talks about scammers and gurus (topics.mjs aboutOthers)
+export const FLEX = new Set(['luxus', 'auto', 'fahren', 'ferrari', 'cockpit', 'geld', 'bargeld', 'scheine', 'fuenfstellig', 'dashboard', 'umsatz', 'verkauf', 'benachrichtigung', 'app', 'sperrbildschirm', 'erfolg', 'traum', 'lifestyle', 'dubai', 'hotel', 'pool', 'whirlpool', 'jetski', 'boot', 'golf', 'shopping', 'mall', 'flugzeug', 'urlaub', 'reisen', 'lounge', 'strand', 'meer', 'restaurant', 'quad', 'abenteuer'])
+const OTHERS_WANT = [['handy', 3], ['scrollen', 2.85], ['bildschirm', 2.7], ['nacht', 2.4], ['nachdenken', 2.2], ['gehen', 1.5], ['strasse', 1.2]]
+/** True when a clip may not stand under the text (his lifestyle under talk about scammers). */
+export const clashes = (tags, text) => aboutOthers(text) && (tags || []).some((t) => FLEX.has(t))
+
 /** Tags the text asks for, weighted (first rule that matches weighs most). */
 export function wantedTags(text) {
+  if (aboutOthers(text)) return new Map(OTHERS_WANT)
   const w = new Map()
   let rank = 0
   for (const [re, tags] of WANT) {

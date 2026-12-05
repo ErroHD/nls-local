@@ -19,9 +19,9 @@ export const FAMILY = 'doubter'
 export const BEATS = ['', '•••']
 /** Font size / width: bigger than the bank slideshows (0.047), customer: "die Schrift muss groß sein". */
 export const DOUBTER_SIZE = 0.056
-/** Every second slideshow order is a doubter slideshow (Benya: "alle unsere Slideshows sind so aufgebaut"), and
- *  every one while the text bank has no viral texts. */
-export const DOUBTER_EVERY = 2
+/** Every slideshow order is a doubter slideshow (Benya: "alle unsere Slideshows sind so aufgebaut"; owner 2026-12-05:
+ *  the other texts were "kacke"). The bank only when the folder has no money photo. */
+export const DOUBTER_EVERY = 1
 
 // group: who is talking, so the answer fits them (peer: "Bro … ihr", boss: "Sie")
 export const QUOTES = [
@@ -39,6 +39,21 @@ export const QUOTES = [
   { id: 'urlaub', who: 'Chef', group: 'boss', text: 'Urlaub?\nVielleicht nächstes Jahr.' },
   { id: 'gehalt', who: 'Chef', group: 'boss', text: 'Mehr Gehalt?\nDa muss ich erst nachfragen.' },
   { id: 'pause-zu-lang', who: 'Chef', group: 'boss', text: 'Deine Pause war\nfünf Minuten zu lang.' },
+  // 2026-12-05: more lines in the same workplace shape, so hundreds of installs don't post the same ones
+  { id: 'handy-schon-wieder', who: 'Kollege', group: 'peer', text: 'Bro, wieso hängst du\nschon wieder am Handy?' },
+  { id: 'grinsen', who: 'Kollege', group: 'peer', text: 'Bro, warum grinst du\ndie ganze Zeit aufs Handy?' },
+  { id: 'chef-sucht', who: 'Kollege', group: 'peer', text: 'Bro, der Chef sucht dich.\nDu warst zu lange weg.' },
+  { id: 'traeumen', who: 'Kollege', group: 'peer', text: 'Bro, hör auf zu träumen\nund pack mit an.' },
+  { id: 'sicher', who: 'Kollege', group: 'peer', text: 'Bro, bleib lieber hier.\nDas ist wenigstens sicher.' },
+  { id: 'rente', who: 'Kollege', group: 'peer', text: 'Bro, nur noch 35 Jahre\nbis zur Rente.' },
+  { id: 'fake', who: 'Kumpel', group: 'peer', text: 'Bro, das mit dem Online-Geld\nist doch alles Fake.' },
+  { id: 'wer-schreibt', who: 'Kollege', group: 'peer', text: 'Bro, wer schreibt dir\ndie ganze Zeit?' },
+  { id: 'fruehschicht', who: 'Kollege', group: 'peer', text: 'Bro, morgen wieder\nFrühschicht um 6.' },
+  { id: 'handy-chef', who: 'Chef', group: 'boss', text: 'Handy weg.\nHier wird gearbeitet.' },
+  { id: 'einspringen', who: 'Chef', group: 'boss', text: 'Kannst du am Sonntag\neinspringen?' },
+  { id: 'leistung', who: 'Chef', group: 'boss', text: 'Wir müssen mal über\ndeine Leistung reden.' },
+  { id: 'abgelehnt', who: 'Chef', group: 'boss', text: 'Dein Urlaubsantrag\nist abgelehnt.' },
+  { id: 'gut-gelaunt', who: 'Chef', group: 'boss', text: 'Warum bist du in letzter Zeit\nso gut gelaunt?' },
 ]
 
 // groups: whose line this answers; '*' answers anyone
@@ -53,7 +68,18 @@ export const FLEXES = [
   { id: 'chef-tag-woche', groups: ['boss'], text: 'Nein, ich verdiene am Tag,\nwas Sie mir in der Woche zahlen.' },
   { id: 'kuendige', groups: ['*'], text: 'Ich kündige.\nIch mache in der Woche,\nwas ich hier im Jahr bekomme.' },
   { id: 'nicht-mehr-lange', groups: ['*'], text: 'Nicht mehr lange.\nIch verdiene im Monat,\nwas ich hier im Jahr bekomme.' },
+  { id: 'abschluss', groups: ['peer'], text: 'Lass mich kurz, Bro.\nIch hab gerade einen Kunden\nabgeschlossen.' },
+  { id: 'letzter-monat', groups: ['peer'], text: 'Genieß es, Bro.\nDas ist mein letzter Monat hier.' },
+  { id: 'handy-zahlt', groups: ['peer'], text: 'Bro, mein Handy zahlt mir mehr\nals diese ganze Schicht.' },
+  { id: 'ein-call', groups: ['peer'], text: 'Bro, ein Call am Handy bringt mir\nmehr als die ganze Woche hier.' },
+  { id: 'kuendigungsfrist', groups: ['peer'], text: 'Bro, ich bin nur noch hier,\nbis meine Kündigungsfrist um ist.' },
+  { id: 'chef-kuendigung', groups: ['boss'], text: 'Kein Problem.\nMeine Kündigung liegt eh schon\nauf Ihrem Tisch.' },
+  { id: 'chef-ein-abschluss', groups: ['boss'], text: 'Ein Abschluss am Handy bringt mir\nmehr, als Sie mir im Monat zahlen.' },
+  { id: 'hts-nebenbei', groups: ['*'], text: 'Ich mache nebenbei High-Ticket Sales.\nBald nicht mehr nebenbei.' },
+  { id: 'laecheln', groups: ['*'], text: 'Ich lächle nur.\nDie wissen noch nichts davon.' },
 ]
+/** Apple emoji after the answer now and then (owner 2026-12-05: Apple's artwork, not the font's). */
+export const FLEX_EMOJI = ['', '', '', ' 🤫', ' 😂']
 
 // START is the keyword (Benya: „Schreib START für meine kostenlose Anleitung“)
 export const CTAS = [
@@ -61,6 +87,9 @@ export const CTAS = [
   { id: 'schick', w: 1, text: 'Schreib „START“ und ich schick dir\nmeine kostenlose Anleitung.' },
   { id: 'funktioniert', w: 1, text: 'Schreib „START“ und ich zeige dir,\nwie das Ganze funktioniert.' },
   { id: 'hts', w: 1, text: 'Schreib „START“ und ich zeige dir,\nwie du mit High-Ticket Sales anfängst.' },
+  { id: 'raus', w: 1, text: 'Schreib „START“, wenn du auch\nraus aus dem 9-to-5 willst.' },
+  { id: 'weg', w: 1, text: 'Schreib „START“ und ich zeige dir\nmeinen Weg raus aus dem Job.' },
+  { id: 'kommentier', w: 1, text: 'Kommentier „START“\nfür meine kostenlose Anleitung 👇' },
 ]
 
 const CAPTIONS = ['Lass sie reden.', 'Pause vorbei.', 'Nicht mehr lange.', 'Leise arbeiten, laut liefern.', 'Danke fürs Zweifeln.']
@@ -111,8 +140,11 @@ export function makeDoubter(seed, counts = null, skip = 0) {
     othersOf(counts, s.id) * 1e9 + (counts?.mine?.get(s.id) ?? 0) * 1e6 + partUse(counts, 0, s.q.id) * 1000 + partUse(counts, 1, s.f.id) * 10 + s.k
   const list = [...seen.values()].sort((a, b) => score(a) - score(b))
   const { q, f, c, short, id } = list[Math.min(skip, list.length - 1)]
-  // no speech emoji: the slide font has no colour emoji, it rendered as a blue dot (owner test 2026-11-30)
-  const quote = `„${q.text}“`
+  // the reference's speech emoji, drawn as Apple's artwork (lib/slideshow.mjs appleEmojiImages; the font's 🗣️ was a
+  // blue dot, owner test 2026-11-30)
+  const quote = `🗣️ „${q.text}“`
+  const emo = FLEX_EMOJI[Math.floor(r() * FLEX_EMOJI.length)]
+  const flex = f.text + (f.text.split('\n').at(-1).length <= 34 ? emo : '') // never on a line that is already long
   const hashtags = [...HASHTAGS].map((h) => [r(), h]).sort((a, b) => a[0] - b[0]).slice(0, 2).map((x) => x[1])
   const caption = [CAPTIONS[Math.floor(r() * CAPTIONS.length)], '#fyp', ...hashtags].join(' ')
   const beat = BEATS[Math.floor(r() * BEATS.length)]
@@ -122,7 +154,7 @@ export function makeDoubter(seed, counts = null, skip = 0) {
     kind: 'viral',
     who: q.who,
     roles: short ? ['quote', 'flex', 'cta'] : ['quote', 'flex', 'proof', 'cta'],
-    slides: short ? [quote, f.text, c.text] : [quote, f.text, beat, c.text],
+    slides: short ? [quote, flex, c.text] : [quote, flex, beat, c.text],
     caption,
     size: DOUBTER_SIZE,
   }

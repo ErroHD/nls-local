@@ -9,6 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { isParty, sceneOf } from './clip-match.mjs'
+import { genStory } from './viralgen.mjs'
 
 const execFileP = promisify(execFile)
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -79,7 +80,17 @@ export function loadSounds(file = SOUNDS) {
 }
 
 /** A story not among the last ones (history.stories), formats alternating; null when the bank is empty. */
-export function pickStory(seed, history = {}, { modes, stories = STORIES, taken } = {}) {
+// owner 2026-12-03: mostly the before/after on the drop, built new from parts every time (lib/viralgen.mjs)
+export const GEN_SHARE = Number(process.env.VIRAL_GEN_SHARE ?? 0.7)
+export function pickStory(seed, history = {}, { modes, stories = STORIES, taken, gen = GEN_SHARE, family = null } = {}) {
+  // an order titled with a family name ("stimmen", "frueher" ...) gets that family
+  if (family) return genStory(seed, history, { family })
+  if ((!modes || modes.includes('drop')) && rng((seed >>> 0) ^ 0x51ed27)() < gen) {
+    for (let k = 0; k < 4; k++) {
+      const g = genStory(seed + k * 104729, history)
+      if (!taken?.has(g.id)) return g
+    }
+  }
   const r = rng(seed)
   // stories another person already got (lib/unique.mjs) are left out while any other story is free
   if (taken?.size) {
@@ -106,33 +117,71 @@ export function soundFor(story, sounds = loadSounds()) {
  * Clips for the story from the anonym library: items { id, name, local: { path } } with content tags
  * (data/clip-scenes.json). Never party clips, faces into the camera, dark or excluded clips, none of the recently used.
  */
-export function pickClips(items, story, seed, { recent = [], exclude = {}, scenes, fresh = newClipKeys() } = {}) {
+export function pickClips(items, story, seed, { recent = [], openers = [], exclude = {}, excludeOld = null, scenes, fresh = newClipKeys() } = {}) {
   const r = rng(seed ^ 0x5bd1e995)
   const usable = []
   for (const it of items) {
-    if (exclude[it.id] || (it.kind && it.kind !== 'video')) continue
+    // owner 2026-12-03 ("beim Früher immer alte Clips"): his old clips are 1.5-3 s snippets; they may open the drop
+    // story as short shots (excludeOld: the shorter limit for them), never the part after the drop
+    const shortOnly = !!exclude[it.id] && !!excludeOld && !excludeOld[it.id]
+    if ((exclude[it.id] && !shortOnly) || (it.kind && it.kind !== 'video')) continue
     const sc = (it.local?.path && sceneOf(path.basename(it.local.path), scenes)) || sceneOf(it.id, scenes) || sceneOf(it.name ?? '', scenes)
     if (!sc || sc.exclude || !sc.tags?.length || isParty(sc.tags)) continue
-    usable.push({ file: it.local?.path ?? null, id: it.id, tags: sc.tags, fresh: isNew(it, fresh) ? 2.5 : 0 }) // file is filled in after the download
+    if (shortOnly && !(sc.tags.some((t) => OLD.includes(t)) && !sc.tags.some((t) => FLEX.includes(t) || t === 'lifestyle' || t === 'luxus'))) continue
+    usable.push({ file: it.local?.path ?? null, id: it.id, tags: sc.tags, fresh: isNew(it, fresh) ? 2.5 : 0, shortOnly }) // file is filled in after the download
   }
   const used = new Set(recent)
+  // a clip in many of the last videos sinks further (owner 2026-12-05: the night car clip was in almost every one)
+  const times = new Map()
+  for (const id of recent) times.set(id, (times.get(id) ?? 0) + 1)
   const take = (want, n, avoid, old = false) => {
     // the old life before the drop never shows a jet, a pool or money (owner 2026-11-30 test: jet clip under "Mach doch erstmal deinen Job weiter")
-    const score = (c) => (old && (c.tags.some((t) => FLEX.includes(t) || t === 'lifestyle' || t === 'luxus') || !c.tags.some((t) => OLD.includes(t))) ? -99 : 0) + c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 5 : 0) + r() * 1.5 + c.fresh
-    const cands = usable.filter((c) => !avoid.has(c.id) && score(c) > 0.5).sort((a, b) => score(b) - score(a))
+    const score = (c) => (old && (c.tags.some((t) => FLEX.includes(t) || t === 'lifestyle' || t === 'luxus') || !c.tags.some((t) => OLD.includes(t))) ? -99 : 0) + c.tags.reduce((k, t) => k + (want.includes(t) ? 3 - want.indexOf(t) / want.length : 0), 0) - (used.has(c.id) ? 3 + 2 * (times.get(c.id) ?? 1) : 0) + r() * 1.5 + c.fresh
+    // owner 2026-12-05 ("die Texte passen nicht dazu"): a clip comes in only when it shows something the line is about
+    const hits = (c) => old || c.tags.some((t) => want.includes(t))
+    const cands = usable.filter((c) => !avoid.has(c.id) && (old || !c.shortOnly) && hits(c) && score(c) > 0.5).sort((a, b) => score(b) - score(a))
     const out = []
     for (const c of cands) {
       if (out.length >= n) break
+      // owner 2026-12-04: one jet clip per video at most ("es muss nicht alles einen Jet-Clip haben")
+      if (isJet(c) && jets.n >= 1) continue
+      if (isJet(c)) jets.n++
       out.push(c)
       avoid.add(c.id)
     }
     return out
   }
   const avoid = new Set()
+  const isJet = (c) => c.tags.includes('flugzeug')
+  const jets = { n: 0 }
+  const lastOpeners = new Set(openers.slice(-8))
   const [nBefore, nAfter] = story.clips ?? [0, 6]
   // owner 2026-11-30: the first second is always his face: a clip tagged gesicht opens the video when there is one
   const isOld = (c) => c.tags.some((t) => OLD.includes(t)) && !c.tags.some((t) => FLEX.includes(t) || t === 'lifestyle' || t === 'luxus')
+  // owner 2026-12-04: every video opens with another clip (the same night car clip opened five in a row): a face
+  // clip not among the last openers, drawn at random among those that fit
   const faceFirst = (list, fits) => {
+    const fresh = list.filter((c) => c.tags.includes('gesicht') && !lastOpeners.has(c.id))
+    const extra = usable.filter((c) => !avoid.has(c.id) && c.tags.includes('gesicht') && !lastOpeners.has(c.id) && fits(c) && !(isJet(c) && jets.n >= 1))
+    const pool = [...fresh, ...extra]
+    if (lastOpeners.size && pool.length) {
+      const f = pool[Math.floor(r() * pool.length)]
+      const at = list.indexOf(f)
+      if (at >= 0) list.splice(at, 1)
+      else {
+        avoid.add(f.id)
+        if (isJet(f)) jets.n++
+        if (list.length >= 1) list.pop() // keep the story's clip count
+      }
+      list.unshift(f)
+      return list
+    }
+    // no fresh face clip: at least no clip that opened one of the last videos goes first
+    if (lastOpeners.size && list.length && lastOpeners.has(list[0].id)) {
+      const j = list.findIndex((c) => !lastOpeners.has(c.id))
+      if (j > 0) list.unshift(...list.splice(j, 1))
+      return list
+    }
     const i = list.findIndex((c) => c.tags.includes('gesicht'))
     if (i > 0) list.unshift(...list.splice(i, 1))
     else if (i < 0) {
@@ -145,6 +194,8 @@ export function pickClips(items, story, seed, { recent = [], exclude = {}, scene
     }
     return list
   }
+  // a line about today (before_tags): him now before the drop, never the old clips (owner 2026-12-05)
+  if (story.mode === 'drop' && story.before_tags) return { before: faceFirst(take(story.before_tags, nBefore, avoid), (c) => c.tags.some((t) => story.before_tags.includes(t))), after: take(story.tags ?? FLEX, nAfter, avoid) }
   if (story.mode === 'drop') return { before: faceFirst(take(OLD, nBefore, avoid, true), isOld), after: take(story.tags ?? FLEX, nAfter, avoid) }
   if (story.mode === 'cuts') return { before: [], after: faceFirst(take(story.tags ?? FLEX, nAfter, avoid), (c) => c.tags.some((t) => (story.tags ?? FLEX).includes(t))) }
   return { before: [], after: [] }
@@ -214,7 +265,9 @@ export function offFace(story, faces = []) {
 export function enough(story, clips, photo) {
   if (story.mode === 'photo') return !!photo
   const [nb, na] = story.clips ?? [0, 6]
-  return clips.before.length >= nb && clips.after.length >= Math.min(na, 4)
+  // generated drop stories cut the old part into as many short shots as there are old clips (at least two)
+  const needB = String(story.id ?? '').startsWith('gen:') ? Math.min(nb, 2) : nb
+  return clips.before.length >= needB && clips.after.length >= Math.min(na, 4)
 }
 
 /** Renders the job with Erik's generator and checks the sync rules (test_sync.py); returns { mp4, plan }. */

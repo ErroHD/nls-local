@@ -3,7 +3,7 @@
 // word-by-word captions synced to the voice. This module is the pure planning: word fixes, cut times, the clip of
 // each cut, the crop that keeps faces in the picture, the caption file and the look of this video against the
 // owner's last ones. lib/kirender.mjs does the ffmpeg / Python work, worker.mjs renderKiJob the job around it.
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { REPO_ROOT } from './paths.mjs'
 import { rng } from './broll.mjs'
@@ -17,13 +17,16 @@ import { pickVariant as pickTextVariant, variantWeight } from '../../shared/text
 export const FPS = 60
 export const W = 1080
 export const H_FULL = 1920
-/** 1:1 window: the picture sits at y 420-1500, black above and below (ANLEITUNG §1 Abwechslung). */
-export const SQ = { top: 420, size: 1080 }
+/** 1:1 window: the picture sits at y 360-1440, black above and below (ANLEITUNG §1 Abwechslung); a bit above the
+ * middle like the owner's documentary references of 2026-12-03 (@therealgoldmann) */
+export const SQ = { top: 360, size: 1080 }
 /** Nothing at y < 220 or y > 1545; nothing right of x = 900 while y is 970-1545 (§1 Gestaltung). */
 export const SAFE = { top: 220, bottom: 1545, right: 900, rightFrom: 970 }
 export const CAP_X = 540
 export const CAP_Y = 1225
 export const CAP_Y_SPECIAL = 1250
+/** In the 1:1 window the word sits in the picture's lower middle (references: on the picture, not under it). */
+export const CAP_Y_SQ = SQ.top + 650
 /** Widest a caption may be: centred on x 540 it must end left of x 900. */
 export const CAP_MAX_W = 2 * (SAFE.right - CAP_X)
 export const YELLOW = '&H0033D6FF'
@@ -269,6 +272,13 @@ const TOPICS = [
   // his revenue: 80.000 / 50.000 € or "Umsatz"; 4.000 (an average salary) is not his
   ['money', (w) => /^\d{2,3}\.\d{3}/.test(w) || /^(umsatz|umsätze|fünfstellig|sechsstellig)/i.test(w)],
   ['past', (w) => /^(kinderzimmer|früher|früheres|damals|schule|klassenzimmer)/i.test(w)],
+  // owner 2026-12-05: what he talks about is what we see ("wo er über seine Rolex redet, zeigst du einen Clip von der
+  // Uhr", the private jet -> a clip in the jet)
+  ['jet', (w) => /^(privatjets?|jets?|flugzeugs?|fliegen|fliege|geflogen|flug|flüge)$/i.test(w)],
+  ['watch', (w) => /^(rolex|uhr|uhren|armbanduhr|audemars|patek|richard)$/i.test(w)],
+  ['car', (w) => /^(auto|autos|wagen|ferrari|lamborghini|lambo|porsche|mercedes|amg|g-klasse|bmw|audi|fahre|fahren|gefahren)$/i.test(w)],
+  ['dubai', (w) => /^(dubai|burj|emirate)$/i.test(w)],
+  ['sea', (w) => /^(meer|strand|urlaub|pool|insel|bali|thailand)$/i.test(w)],
   ['collab', (w) => /^(zusammen|zusammenarbeit|zusammenarbeitet|unternehmern?|kunden|anderen|gespräche?n?|zeigt)$/i.test(w)],
   ['laptop', (w) => /^(laptop|beigebracht|gelernt|lernen|marketing|vertrieb|online|internet|anleitung|aufgeschrieben|high-ticket|sales)/i.test(w)],
 ]
@@ -277,6 +287,20 @@ export function topicOfWord(w) {
   return TOPICS.find(([, f]) => f(c))?.[0] ?? null
 }
 const topicRank = (t) => (t ? TOPICS.findIndex(([k]) => k === t) : 99)
+// what a clip shows, from its hand-made note/group/name or its tags (never the jet ski as a jet)
+const CLIP_TOPIC = {
+  jet: /privatjet|flugzeug|\bjet\b|jet-|plane|cockpit/i,
+  watch: /\buhr\b|rolex|watch/i,
+  car: /\bauto\b|car-|\bcar\b|fahrt|fahren|autohaus/i,
+  dubai: /dubai|burj/i,
+  sea: /\bmeer\b|strand|beach|\bpool\b|\bsea\b|terrace-sea/i,
+}
+export const clipShows = (c, topic) => {
+  if (!CLIP_TOPIC[topic]) return false
+  if (topic === 'jet' && /jetski/i.test(`${c.group ?? ''} ${c.note ?? ''}`) && !c.jet) return false
+  if (c[topic]) return true
+  return CLIP_TOPIC[topic].test(`${c.note ?? ''} ${c.group ?? ''} ${c.name ?? ''} ${(c.tags ?? []).join(' ')}`.replace(/jetski/gi, ''))
+}
 
 // ---------- variety between one owner's videos ------------------------------------------------------------------
 
@@ -285,6 +309,16 @@ export const CAP_STYLES = {
   barlow: 'Style: S,Barlow Condensed,58,&H00FFFFFF,&H00FFFFFF,&H40000000,&H80000000,-1,0,0,0,100,100,1,0,1,2.6,2,5,0,0,0,1',
   anton: 'Style: S,Anton,54,&H00FFFFFF,&H00FFFFFF,&H40000000,&H80000000,0,0,0,0,100,100,1,0,1,2.4,2,5,0,0,0,1',
 }
+// documentary captions in calm faces, a size smaller (owner 2026-12-03: "das muss viel kleiner und das muss seriöse
+// Schriftarten sein ... muss zwar Variationen auch reinbringen können"): the default pool, never the same face twice in
+// a row. The faces come as TTF from kirender ensureEdelFonts (te-pop5 = "Poppins Medium" ...).
+export const DOC_STYLES = {
+  docpop: 'Style: S,Poppins,40,&H00FFFFFF,&H00FFFFFF,&H40000000,&H80000000,-1,0,0,0,100,100,0.5,0,1,2.2,2,5,0,0,0,1',
+  docpop6: 'Style: S,Poppins SemiBold,41,&H00FFFFFF,&H00FFFFFF,&H40000000,&H80000000,0,0,0,0,100,100,0.5,0,1,2.2,2,5,0,0,0,1',
+  docpop5: 'Style: S,Poppins Medium,42,&H00FFFFFF,&H00FFFFFF,&H40000000,&H80000000,0,0,0,0,100,100,0.5,0,1,2.2,2,5,0,0,0,1',
+  doctiktok: 'Style: S,TikTok Sans Medium,42,&H00FFFFFF,&H00FFFFFF,&H40000000,&H80000000,0,0,0,0,100,100,0.5,0,1,2.2,2,5,0,0,0,1',
+}
+Object.assign(CAP_STYLES, DOC_STYLES)
 /** Special captions (§4): a big single word popping 140 % -> 100 %, keywords in a box. */
 export const SPECIAL_STYLES = {
   barlow: [
@@ -298,13 +332,16 @@ export const SPECIAL_STYLES = {
 }
 export const YEAR_STYLE = 'Style: Y,Barlow Condensed,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,3,0,1,1.5,1,7,0,0,0,1'
 // average glyph width per font size (bold, measured loosely on the three fonts) and whether the style is capitals
-const GLYPH = { poppins: 0.62, barlow: 0.5, anton: 0.47 }
-const UPPER = { poppins: false, barlow: true, anton: false }
-const SIZE = { poppins: 46, barlow: 58, anton: 54, 'special-barlow': 66, 'special-anton': 66 } // Anton 66 since 22.11. (NACHTRAG §1, Audio 10)
+const GLYPH = { poppins: 0.62, barlow: 0.5, anton: 0.47, docpop: 0.62, docpop6: 0.6, docpop5: 0.59, doctiktok: 0.57 }
+const UPPER = { poppins: false, barlow: true, anton: false, docpop: false, docpop6: false, docpop5: false, doctiktok: false }
+const SIZE = { docpop: 40, docpop6: 41, docpop5: 42, doctiktok: 42, poppins: 46, barlow: 58, anton: 54, 'special-barlow': 66, 'special-anton': 66 } // Anton 66 since 22.11. (NACHTRAG §1, Audio 10)
 
 /** Spannungs-Techniken (§3), alternated between videos. */
 // 'zoom' is out (owner 2026-11-30: no effects)
-export const TECHNIQUES = ['slowfast', 'black', 'freeze', 'openq', 'slowmo', 'minicuts']
+// serious like a documentary (owner 2026-12-02: "seriös, keine Clips, wie er in den Pool springt, oder was halt einfach mal
+// zwei Geschwindigkeit ist, was nicht so lustig dargestellt werden soll"): no speed ramps and no slow motion any more
+export const TECHNIQUES = ['black', 'freeze', 'openq', 'minicuts']
+export const ALL_TECHNIQUES = ['slowfast', 'black', 'freeze', 'openq', 'slowmo', 'minicuts']
 
 /**
  * The look of the next video from the owner's KI history ({layouts, caps, styles, techniques}, oldest first):
@@ -319,36 +356,47 @@ export function pickVariant(hist = {}, rand = Math.random, { money = true, quest
     for (let i = list.length - 1; i >= 0 && list[i] === v; i--) n++
     return n
   }
-  // Benya 2026-12-01 ("100 % Fehlerquote"): the 1:1 window (a small square on black in the 9:16 frame) read as a broken
-  // video. Every KI-Story is full 9:16 now; the 'sq' layout code stays for old projects only
-  const layout = 'full'
-  void trail
+  // Benya 2026-12-01 had all of them full 9:16; the owner 2026-12-03 (two documentary references): "jedes dritte Video
+  // nur in 9:16 ... grundsätzlich soll das so 'n Quadratformat der Rest sein": two square windows, then one 9:16
+  const layout = trail(layouts, 'sq') >= 2 ? 'full' : 'sq'
 
   const plain = trail(caps.map((c) => (String(c).startsWith('special') ? 'special' : 'standard')), 'standard')
-  const special = caps.length > 0 && (plain >= 3 || (plain === 2 && rand() < 0.5))
+  // documentary captions (owner 2026-12-02: "die Untertitel sind viel zu groß und die Farben passen nicht, das muss wie
+  // eine Dokumentation aussehen, so seriös"): the look of his approved KI-Storys of 21-23.11. (small Poppins, white,
+  // one word at a time, only amounts in yellow) on every video; KI_CAPS=kits brings back the special and kit looks
+  const kits = process.env.KI_CAPS === 'kits'
+  const special = kits && caps.length > 0 && (plain >= 3 || (plain === 2 && rand() < 0.5))
   let capStyle
-  if (special) {
+  if (!kits) {
+    const last = [...caps].reverse().find((c) => DOC_STYLES[c])
+    const opts = Object.keys(DOC_STYLES).filter((k) => k !== last)
+    capStyle = opts[Math.floor(rand() * opts.length)]
+  } else if (special) {
     const last = [...caps].reverse().find((c) => String(c).startsWith('special-'))
     capStyle = last === 'special-barlow' ? 'special-anton' : last === 'special-anton' ? 'special-barlow' : rand() < 0.5 ? 'special-barlow' : 'special-anton'
   } else {
     const last = [...caps].reverse().find((c) => CAP_STYLES[c])
-    const opts = Object.keys(CAP_STYLES).filter((k) => k !== last)
+    const opts = Object.keys(CAP_STYLES).filter((k) => k !== last && !DOC_STYLES[k])
     capStyle = opts[Math.floor(rand() * opts.length)]
   }
 
   const lastTech = new Set((hist.techniques ?? []).at(-1) ?? [])
   const ok = TECHNIQUES.filter((t) => (t !== 'black' || money) && ((t !== 'freeze' && t !== 'openq') || question))
   const fresh = ok.filter((t) => !lastTech.has(t))
-  const from = fresh.length >= 2 ? fresh : ok
-  const technique = []
-  const bag = [...from]
-  while (technique.length < 2 && bag.length) {
-    const t = bag.splice(Math.floor(rand() * bag.length), 1)[0]
-    // one question technique per video (a frozen frame and a long calm clip on the same question contradict)
-    if ((t === 'freeze' || t === 'openq') && technique.some((x) => x === 'freeze' || x === 'openq')) continue
-    if (t === 'minicuts' && technique.includes('slowfast')) continue
-    technique.push(t)
+  const draw = (from, technique = []) => {
+    const bag = from.filter((t) => !technique.includes(t))
+    while (technique.length < 2 && bag.length) {
+      const t = bag.splice(Math.floor(rand() * bag.length), 1)[0]
+      // one question technique per video (a frozen frame and a long calm clip on the same question contradict)
+      if ((t === 'freeze' || t === 'openq') && technique.some((x) => x === 'freeze' || x === 'openq')) continue
+      if (t === 'minicuts' && technique.includes('slowfast')) continue
+      technique.push(t)
+    }
+    return technique
   }
+  // fewer techniques since 2026-12-02: the fresh ones may not give two that go together, then any two that do
+  let technique = draw(fresh)
+  if (technique.length < 2) technique = draw(ok, technique)
   return { layout, capStyle, special: capStyle.startsWith('special'), technique }
 }
 
@@ -372,7 +420,8 @@ const KI_FILE = new URL('../data/ki-clips.json', import.meta.url)
 let kiCache = null
 let kiStamp = 0
 export function loadKiClips(file = KI_FILE) {
-  const stamp = file === KI_FILE ? overlayStamp('ki-clips.json') : 0
+  // the shipped list counts too: a clip blocked while the worker runs is out from the next video on
+  const stamp = file === KI_FILE ? Math.max(overlayStamp('ki-clips.json'), statSync(file).mtimeMs) : 0
   if (!kiCache || stamp !== kiStamp) {
     const base = JSON.parse(readFileSync(file, 'utf8'))
     kiCache = file === KI_FILE ? withOverlay('ki-clips.json', base) : base
@@ -385,15 +434,23 @@ export function loadKiClips(file = KI_FILE) {
  * The KI role of a library clip: from data/ki-clips.json (looked at by hand), else from its tags in
  * clip-scenes.json (old clips, money screens, laptop, the rest as a scene without known face). null = never.
  */
+// playful clips never carry a case story (owner 2026-12-02, same message): jumping into the pool, jet ski, quad, arcade
+// owner 2026-12-03 again ("nur seriöse Clips ... unseriöse Clips wie das mit dem Billard"): also the green smoke at the
+// restaurant, the energy-drink can, cash spread on a table and the lounge table with drinks and snacks
+const PLAYFUL_GROUPS = new Set(['jetski', 'arcade', 'quad', 'golf', 'money-whirlpool', 'boat', 'smoke-terrace', 'hands', 'cash'])
+const PLAYFUL_TAGS = new Set(['schwimmen', 'jetski', 'quad', 'arcade', 'spass', 'abenteuer', 'golf', 'whirlpool', 'zocken', 'boot', 'billard', 'shisha', 'feiern', 'drinks'])
+const PLAYFUL_NOTE = /spring|sprung|jetski|quad|arcade|whirlpool|rutsch|tanz|wirft|schwimm|billard|kicker|bowling|dose|rauch|bargeld/i
+export const playful = (k, tags = []) => PLAYFUL_GROUPS.has(k?.group) || PLAYFUL_NOTE.test(`${k?.note ?? ''} ${k?.name ?? ''}`) || tags.some((t) => PLAYFUL_TAGS.has(t))
+
 export function kiRole(id, name, { ki = loadKiClips(), scene } = {}) {
   const k = ki[id]
-  if (k) return k.block ? null : k
+  if (k) return k.block || playful(k) ? null : k
   const sc = scene !== undefined ? scene : sceneOf(`${id}__${name}`)
-  if (!sc || sc.exclude || isParty(sc.tags)) return null
+  if (!sc || sc.exclude || isParty(sc.tags) || playful(null, sc.tags ?? [])) return null
   const t = new Set(sc.tags ?? [])
   if (/selfie|sperrbildschirm/.test([...t].join(' '))) return null
   const role = sc.pastOnly || t.has('vergangenheit') ? 'old' : t.has('dashboard') || t.has('umsatz') ? 'money' : 'scene'
-  return { role, group: `tag-${[...t].slice(0, 2).join('-') || id}`, laptop: t.has('laptop'), calm: t.has('sonnenuntergang') || t.has('meer'), range: sc.range, auto: true }
+  return { role, group: `tag-${[...t].slice(0, 2).join('-') || id}`, laptop: t.has('laptop'), calm: t.has('sonnenuntergang') || t.has('meer'), range: sc.range, auto: true, tags: [...t] }
 }
 
 /** Library items (+ probe {dur, w, h, fps}) to pool entries; blocked and party clips are left out. */
@@ -618,6 +675,7 @@ export function assignClips(cuts, pool, { seed = 1, recent = [] } = {}) {
   const seen = new Set(recent)
   let prevGroup = null
   let scenesInRow = 0
+  const wanted = [...new Set(cuts.map((s) => s.topic).filter((t) => CLIP_TOPIC[t]))]
   const out = []
   for (let i = 0; i < cuts.length; i++) {
     const s = cuts[i]
@@ -650,11 +708,16 @@ export function assignClips(cuts, pool, { seed = 1, recent = [] } = {}) {
           return c.strong ? v + 8 : c.calm ? v + 3 : -Infinity
       }
       if (c.role === 'old' || c.role === 'revenue') return -Infinity
-      if (i === 0) return c.role === 'him' && !c.calm && !c.rare ? v + 6 + (c.face ? 3 : 0) + (c.motion ? 2 : 0) : -Infinity
+      // the opener: any clip of him with his face, drawn at random (owner 2026-12-03 "fängt alles mit dem ersten Clip
+      // an, wo er im Auto sitzt ... Hauptsache, da ist dein Gesicht drin. Ansonsten kannst du fast jeden Clip nehmen");
+      // the clips checked on the contact sheet of 2026-12-03 as a clear shot of his face carry `opener` (no hug, no hands only)
+      // a clip a later cut's words ask for (the Rolex, the jet) stays for that cut
+      if (i === 0) return c.role === 'him' && c.face && !c.rare && !playful(c) ? v * 8 + (c.opener ? 50 : 0) - (wanted.some((t) => clipShows(c, t)) ? 400 : 0) : -Infinity
       if (i === cuts.length - 1 && c.rare) return -Infinity
       if (s.topic === 'money') v += c.role === 'money' ? 6 : c.money ? 4 : 0
       if (s.topic === 'collab') v += c.with || c.table ? 6 : 0
       if (s.topic === 'laptop') v += c.laptop ? 6 : 0
+      if (CLIP_TOPIC[s.topic]) v += clipShows(c, s.topic) ? 14 : 0
       if (c.role === 'him') v += 3 + (c.face ? 1.5 : 0)
       if (c.role === 'money' && s.topic !== 'money') v -= 2
       if (c.role === 'scene') v += scenesInRow >= 1 ? -4 : 0.5
@@ -812,14 +875,14 @@ export function buildAss({ words, dur, capStyle, layout, years = [] }) {
     const box = special && key
     const fit = Math.min(100, Math.floor((CAP_MAX_W / textWidth(txt, capStyle, box)) * 100))
     const pop = special ? Math.min(Math.round(fit * 1.4), Math.floor((CAP_MAX_W / textWidth(txt, capStyle, box)) * 100)) : Math.round(fit * 0.92)
-    const y = special ? CAP_Y_SPECIAL : CAP_Y
+    const y = layout === 'sq' ? CAP_Y_SQ : special ? CAP_Y_SPECIAL : CAP_Y
     const anim = `{\\pos(${CAP_X},${y})\\fscx${pop}\\fscy${pop}\\t(0,${special ? 120 : 90},\\fscx${fit}\\fscy${fit})}`
     const col = !special && key ? `{\\c${YELLOW}}` : ''
     events.push({ s: x.s, e, scale: Math.max(pop, fit), text: txt, box, line: `Dialogue: 0,${assTime(x.s)},${assTime(e)},${box ? 'K' : 'S'},,0,0,0,,${anim}${col}${txt.replace(/[{}]/g, '')}` })
   })
-  const yy = layout === 'sq' ? 448 : 250
+  const yy = layout === 'sq' ? SQ.top + 28 : 250
   for (const [a, b] of years) lines.push(`Dialogue: 3,${assTime(a)},${assTime(b)},Y,,0,0,0,,{\\pos(70,${yy})\\fad(200,200)}2024`)
-  return { text: [...lines, ...events.map((x) => x.line)].join('\n') + '\n', events, y: special ? CAP_Y_SPECIAL : CAP_Y, yearY: yy }
+  return { text: [...lines, ...events.map((x) => x.line)].join('\n') + '\n', events, y: layout === 'sq' ? CAP_Y_SQ : special ? CAP_Y_SPECIAL : CAP_Y, yearY: yy }
 }
 
 /** Spans of the "2024" label: the old-clip cuts, joined when they follow each other. */
@@ -908,7 +971,7 @@ export function envelopeHoles(src, out, { speech = -45, drop = 20, win = 0.1 } =
  * One video's plan: the look from the owner's history (force overrides parts of it), the cuts and their clips.
  * Full 9:16 takes portrait clips only (§1). attempt > 0 gives another plan for the same job (a taken combination).
  */
-export function planKi({ words, dur, pool, hist = {}, seed = 1, attempt = 0, force = {} }) {
+export function planKi({ words, dur, pool, hist = {}, seed = 1, attempt = 0, force = {}, tail = null }) {
   const s = (seed + attempt * 7919) >>> 0
   const rand = rng(s)
   const money = words.some((w) => topicOfWord(w.w) === 'money')
@@ -916,7 +979,7 @@ export function planKi({ words, dur, pool, hist = {}, seed = 1, attempt = 0, for
   const variant = { ...pickVariant(hist, rand, { money, question }), ...force }
   variant.special = String(variant.capStyle).startsWith('special')
   // the caption kit and palette (lib/kicaps.mjs): one per video, never the last ones; KI_CAPS=classic keeps the old captions
-  if (process.env.KI_CAPS !== 'classic') {
+  if (process.env.KI_CAPS === 'kits') {
     const look = pickCapLook(hist, rand, variant.special)
     variant.capKit = variant.special ? 'single' : force.capKit && force.capKit !== 'single' ? force.capKit : look.kit
     variant.palette = force.palette ?? look.palette
@@ -932,9 +995,34 @@ export function planKi({ words, dur, pool, hist = {}, seed = 1, attempt = 0, for
     }
   }
   const clips = variant.layout === 'full' ? pool.filter((c) => c.h > c.w) : pool
-  const cuts = planCuts({ words, dur, technique: variant.technique, seed: s })
+  // Audio 10 (owner 2026-12-04 §6): the voice part ends on the drop, the beat edit after it (beatTail)
+  const cuts = tail ? [...planCuts({ words, dur: tail[0].t0, technique: variant.technique, seed: s }), ...tail] : planCuts({ words, dur, technique: variant.technique, seed: s })
   const plan = assignClips(cuts, clips, { seed: s, recent: hist.clips ?? [] })
   return { variant, plan }
+}
+
+// ---------- Audio 10 (owner 2026-12-04, §6) -----------------------------------------------------------------
+/**
+ * KI-Audio 10 (9 s, no call to action) is the one voice with a song of its own: the whole video in the 1:1 window,
+ * the TwoFaced sound from its 13.5 s on so its drop (23.1 s) lands on video second 9.6, about -9 dB under the voice,
+ * silent from 9.25 to 9.6 (the pause before the drop), about -3.5 dB from the drop; after the drop an edit up to
+ * 17.3 s with a clip change every 0.55 s and longer ones at the end (1.1, 1.1, 2.2 s). Captions only while she speaks.
+ */
+export const A10 = { pauseAt: 9.25, drop: 9.6, end: 17.3, songFrom: 13.5, under: -9, after: -3.5, beat: 0.55, last: [1.1, 1.1, 2.2] }
+export const isAudio10 = (title = '') => /audio[\s_-]*0?10(?!\d)/i.test(String(title))
+/** The cuts of the beat edit after the drop: 0.55 s each, then the longer ones, the last ending on A10.end. */
+export function beatTail({ from = A10.drop, end = A10.end, beat = A10.beat, last = A10.last } = {}) {
+  const tailLen = last.reduce((a, b) => a + b, 0)
+  const fast = Math.max(0, Math.round((end - from - tailLen) / beat))
+  const lens = [...Array(fast).fill(beat), ...last]
+  const out = []
+  let t = from
+  for (const [i, len] of lens.entries()) {
+    const t1 = i === lens.length - 1 ? end : t + len
+    out.push({ t0: frame(t), t1: frame(t1), kind: 'cut', topic: null, beat: true })
+    t = t1
+  }
+  return out.map((c) => ({ ...c, frames: Math.round((c.t1 - c.t0) * FPS) }))
 }
 
 /** The material that makes this video: claimed once in studio_used_combos (lib/unique.mjs). */

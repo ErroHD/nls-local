@@ -3,6 +3,7 @@
 // travel); a photo fits when its tags (worker/data/slide-photos.json, overlay of new photos) and the faces found in it
 // (worker/tools/face_boxes.py) give what the text needs. Hard needs exclude, soft ones rank.
 
+export const DEEP = /\b(träum\w*|traum|träume|schlaf\w*|allein\w*|einsam\w*|niemand|schmerz\w*|opfer\w*|verzicht\w*|kämpf\w*|kampf|stille|zweifel\w*|aufgeben|aufgegeben|verlier\w*|verloren|leid\w*|nachts|dunkel\w*|tränen|vermiss\w*)\b/i
 const RULES = [
   // a second person: the bro, friends, "wir"
   { re: /\b(bro|brudi|kumpel|freunde?n?|wir|uns|zusammen)\b/i, minFaces: 2, need: ['bro'], never: ['alone', 'selfie'] },
@@ -10,6 +11,10 @@ const RULES = [
   { re: /\b(business|geld|million|chef|connections|outperform\w*|hustle|arbeit\w*|ziele?)\b/i, prefer: ['business', 'laptop', 'desk', 'call', 'phone', 'lifestyle', 'discipline'] },
   { re: /\b(dubai|urlaub|reisen|freiheit|fliegen)\b/i, prefer: ['dubai', 'travel', 'sea', 'hotel', 'pool', 'sunset'] },
   { re: /\b(jung|25)\b/i, prefer: ['young', 'selfie', 'lifestyle'] },
+  // a deep line (owner 2026-12-02: "Lieber keinen Schlaf für meine Ziele, anstatt nur von ihnen zu träumen" stood on
+  // a bright bathtub photo; "da musst du so ein dunkles Bild von ihm nehmen, damit der Vibe zum Text passt"): a dark,
+  // night photo of him, never a bright fun one; viralPicture also measures the photo (needs.dark)
+  { re: DEEP, dark: true, need: ['night'], never: ['fun', 'golf', 'pool', 'sea', 'sunrise', 'sunset', 'gift', 'travel'], prefer: ['night', 'calm', 'alone', 'back', 'desk'] },
   { re: /\b(familie)\b/i, prefer: ['family'] },
 ]
 // photos that never carry a viral quote: screenshots and money shots belong to the doubter slideshow
@@ -20,10 +25,11 @@ const PERSON = ['selfie', 'back', 'alone', 'bro', 'young', 'discipline', 'family
 /** What a text asks of its photo: { minFaces, need (any of), never, prefer }. */
 export function photoNeeds(text) {
   const t = String(text ?? '')
-  const out = { minFaces: 1, need: [], never: [], prefer: [] }
+  const out = { minFaces: 1, need: [], never: [], prefer: [], dark: false }
   for (const r of RULES) {
     if (!r.re.test(t)) continue
     out.minFaces = Math.max(out.minFaces, r.minFaces ?? 1)
+    if (r.dark) out.dark = true
     out.need.push(...(r.need ?? []))
     out.never.push(...(r.never ?? []))
     out.prefer.push(...(r.prefer ?? []))

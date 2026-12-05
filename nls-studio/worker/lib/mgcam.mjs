@@ -15,7 +15,49 @@ const short = (t, n) => String(t ?? '').trim().length > 0 && String(t).trim().le
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length
 const items = (s) => (Array.isArray(s?.items) ? s.items.filter(Boolean) : [])
 const hasNum = (s) => s?.value != null && Number.isFinite(Number(s.value)) && String(s.unit ?? '').trim() !== ''
-const phraseOk = (s, min = 1, max = 12) => { const n = nWords(s?.phrase || s?.word); return n >= min && n <= max }
+// key words only now (see keyWords): one word is enough for every grammar
+const phraseOk = (s, min = 1, max = 12) => { const n = nWords(s?.phrase || s?.word); return n >= 1 && n <= max }
+
+// owner 2026-12-03 (reference "schick das an Claude"): a graphic never mirrors the sentence 1:1, "kein halben Roman",
+// "nur Stichpunkte": a statement / question shows its key words only (nouns, numbers; at most 3), a graphic whose
+// sentence has none is left out (the picture carries that moment)
+const NOT_KEY = /^(ich|du|er|sie|es|wir|ihr|man|der|die|das|den|dem|des|ein|eine|einen|einem|einer|und|oder|aber|sondern|denn|doch|nur|einfach|alles|ganze|ganzen|wirklich|immer|halt|mal|so|ja|nein|nicht|kein|keine|auch|noch|schon|dann|wenn|weil|dass|mit|von|zu|zum|zur|für|auf|in|im|an|am|bei|aus|nach|über|unter|vor|wie|was|wer|hier|da|jetzt|heute|Leute|Dinge|Sachen|Mal|Zeit|schau|guck|stell|lass|mach|geh|komm|ganze|glaub|weißt|denk)$/i
+// Key words are one piece of what he said, in his order (owner 2026-12-03: "Umfeld Leuten" made no sense): the noun
+// (or number) with the words that describe it right before it ("großes Umfeld", "80.000 €"), never words picked from
+// all over the sentence. The first word of a sentence is capitalised anyway, so it counts as a noun only with a number.
+const DET = /^(irgendwie|eigentlich|ohne|null|nie|manche|viele|alle|jeder|jede|jedes|dieser|diese|dieses|deswegen|deshalb|also|heutzutage|früher|damals|irgendwann|mittlerweile|sehr|so|zu|mehr|weniger|meine|mein|meinen|deine|dein|seine|sein|unsere|eure)$/i
+export function keyWords(text, max = 3) {
+  const toks = String(text ?? '').split(/\s+/).map((raw) => raw.replace(/^[„"'(]+|[.,!?;:“"')]+$/g, '')).filter(Boolean)
+  const isHead = (w, i) => /\d/.test(w) || (/^\p{Lu}/u.test(w) && i > 0 && !NOT_KEY.test(w) && !DET.test(w))
+  // a describing word before the noun is inflected ("großes", "kostenlose", "erfolgreichen"); helper verbs and
+  // participles are no description ("habe Videos", "gepostet")
+  const VERB = /^(habe|hab|hat|haben|hatte|hatten|bin|bist|ist|sind|war|waren|wird|werde|werden|kann|kannst|muss|musst|will|willst|soll|gibt|geht|mache|macht|gehe|sage|liege|stelle|zeige|schicke|bekomme|nehme|brauche)$/i
+  const isMod = (w) => /\d/.test(w) || (/^\p{Ll}/u.test(w) && !NOT_KEY.test(w) && !DET.test(w) && !VERB.test(w) && !/^ge\p{Ll}+(t|en)$/u.test(w) && /(e|en|er|es|em)$/.test(w) && w.length > 3) || w === '€' || w === '%'
+  let best = null
+  toks.forEach((w, i) => {
+    if (!isHead(w, i)) return
+    let a = i
+    while (a > 0 && i - a + 1 < max && isMod(toks[a - 1])) a--
+    let e = i
+    if (toks[e + 1] && /^(€|%|euro|eur|k)$/i.test(toks[e + 1])) e++
+    const span = toks.slice(a, e + 1)
+    // "kein Startkapital" never loses its "kein" (that would say the opposite); a filler in between goes
+    const NEG = /^(kein|keine|keinen|keiner|keinem|ohne|nie|null|nicht)$/i
+    const neg = NEG.test(toks[a - 1] ?? '') ? toks[a - 1] : /^(irgendwie|wirklich|eigentlich|so|mal|einfach)$/i.test(toks[a - 1] ?? '') && NEG.test(toks[a - 2] ?? '') ? toks[a - 2] : null
+    if (neg) span.unshift(neg)
+    const score = span.length + (/\d.*(€|%|k\b|euro)|\d{3,}/i.test(span.join(' ')) ? 2 : 0) // an amount, not a bare age
+    if (!best || score > best.score) best = { score, text: span.join(' ') }
+  })
+  return best ? best.text : ''
+}
+const keyed = (k, s) => {
+  if (!s) return s
+  const t = { ...s }
+  if (t.phrase && (k === 'statement' || k === 'question')) t.phrase = keyWords(t.phrase)
+  // an item is its key words, or the whole short item; a long item without key words goes (no cut-off "haben dann")
+  if (Array.isArray(t.items)) t.items = t.items.map((x) => keyWords(x) || (String(x).trim().split(/\s+/).length <= 4 ? String(x).trim() : '')).filter(Boolean)
+  return t
+}
 
 /** Each grammar: the content kinds it can show and whether the slots suffice. */
 export const GRAMMARS = {
@@ -58,11 +100,19 @@ export function mixCamera(inserts, { seed = 1, recent = [], share = null, palett
   inserts.forEach((x, i) => {
     // planner windows carry no type (only the rule-made ones say hfInsert): every scene with a comp counts
     const kind = x.comp && (x.type == null || x.type === 'hfInsert') && !KEEP.has(x.comp) && !x.fixedComp ? contentKind(x) : null
-    const slots = kind ? slotsOf(x) : null
+    const raw = kind ? slotsOf(x) : null
+    const slots = kind ? keyed(kind, raw) : null
+    // a statement without a single key word: no graphic at all (never the sentence again as text)
+    // the opening graphic stays (customer rule: a graphic in the first 2.75 s), as the short spoken clause it is
+    if (slots && (kind === 'statement' || kind === 'question') && !slots.phrase) {
+      if (x.start <= 2.75) { out.push(x); log.push(`Einstieg ohne Stichwort bleibt@${x.start}`) } else log.push(`ohne Stichwort weg@${x.start}`)
+      prev = null
+      return
+    }
     // nothing that reads wrong: a broken number in a phrase ("von 10.20"), a small or hourly amount as income
-    const broken = slots && /(^|[^\d.])\d+\.\d{1,2}(?![\d.])/.test(`${slots.phrase ?? ''} ${(slots.items ?? []).join(' ')}`)
+    const broken = raw && /(^|[^\d.])\d+\.\d{1,2}(?![\d.])/.test(`${raw.phrase ?? ''} ${(raw.items ?? []).join(' ')}`)
     // a text that stops mid-clause never becomes a camera graphic (Benya 2026-12-01)
-    const cut = slots && [slots.phrase, ...(slots.items ?? [])].filter(Boolean).some(openEnd)
+    const cut = raw && [raw.phrase, ...(raw.items ?? [])].filter(Boolean).some(openEnd)
     const fit = broken || cut || (slots && moneyRisk(slots)) ? [] : fitting(kind, slots).filter((g) => g !== prev)
     if (!fit.length || x.end - x.start < 2 || r() > shareV) { out.push(x); prev = null; return }
     const inVideo = new Set(used)

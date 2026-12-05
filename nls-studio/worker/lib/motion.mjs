@@ -7,6 +7,7 @@ import { execFile, spawn } from 'node:child_process'
 import { cpuBudget } from './cpu.mjs'
 import { freshProfile, removeProfile } from './chrome.mjs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { totalmem } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
@@ -161,6 +162,9 @@ export function laneCuts(times, scenes, lanes) {
 
 /** Frames per overlay chunk (one PNG sequence, one clip area). */
 export const CHUNK = 120
+/** A screenshot normally takes well under a second: 3 min without an answer is a hung Chrome, not a slow one. */
+const PROTOCOL_TIMEOUT = Number(process.env.MOTION_PROTOCOL_TIMEOUT) || 180_000
+const LANE_RETRIES = 3
 /** MOTION_CLIP=1 switches the clipping on (not yet verified on all scene types, so off by default). */
 const CLIP = process.env.MOTION_CLIP === '1' // off until checked pixel for pixel on every scene type
 /** Reach of the widest shadow or glow outside an element's box (box-shadow up to 120 px blur + offset). */
@@ -185,9 +189,24 @@ export function chunkClip(boxes, stageW, stageH, k = 1) {
 
 /** Parallel Chrome instances for the overlay frames: MOTION_PAGES, else half the cores (each Chrome keeps
  *  about two busy: renderer and raster), at most 8. */
-export function pagesFor(env = process.env, cores = cpuBudget(env)) {
+// one capturing Chrome per 4 GB of memory: on an 8 GB Mac three Chromes pushed it into swap until a single
+// screenshot took longer than puppeteer's 180 s and the whole video failed (2026-12-02)
+const GB = 1024 ** 3
+/** `caffeinate -du -w <worker>`: display on (and woken if it was off) until killed or the worker exits. */
+export function keepDisplayAwake(pid = process.pid) {
+  try {
+    const p = spawn('caffeinate', ['-d', '-u', '-w', String(pid)], { stdio: 'ignore' })
+    p.on('error', () => undefined)
+    return p
+  } catch {
+    return null
+  }
+}
+
+export function pagesFor(env = process.env, cores = cpuBudget(env), mem = totalmem()) {
   const n = Number(env.MOTION_PAGES)
-  return Number.isInteger(n) && n > 0 ? n : Math.max(1, Math.min(8, Math.floor(cores / 2)))
+  if (Number.isInteger(n) && n > 0) return n
+  return Math.max(1, Math.min(8, Math.floor(cores / 2), Math.floor(mem / (4 * GB))))
 }
 
 export async function renderMotion({ cards, video, out, tmpDir, log = () => {}, launch, profileRoot = '', sfx = [], sfxDir = '', master = false, baseFilter = null, finalFilter = null, extraInputs = [], encode = null, layers = null }) {
@@ -211,7 +230,7 @@ export async function renderMotion({ cards, video, out, tmpDir, log = () => {}, 
   const doLaunch = launch ?? (async () => {
     const userDataDir = profileRoot ? freshProfile(profileRoot) : undefined
     const browser = await (await import('puppeteer')).default
-      .launch({ headless: true, args: ['--disable-gpu', '--hide-scrollbars'], ...(userDataDir ? { userDataDir } : {}) })
+      .launch({ headless: true, protocolTimeout: PROTOCOL_TIMEOUT, args: ['--disable-gpu', '--hide-scrollbars'], ...(userDataDir ? { userDataDir } : {}) })
       .catch((e) => {
         if (userDataDir) removeProfile(userDataDir)
         throw e
@@ -275,19 +294,38 @@ export async function renderMotion({ cards, video, out, tmpDir, log = () => {}, 
     for (const c of chunks) Object.assign(c, chunkClip(c.jobs.map((j) => j.box), stageW, stageH, k))
   }
   // 2. capture, each lane in parallel, each chunk clipped to its area
+  // a Chrome that hangs on one screenshot (seen on an 8 GB Mac under swap, 2026-12-02: the same frame never came
+  // back, not even after 10 min) is closed and a fresh one goes on from that frame. Every frame is a pure
+  // function of its time, so the restart draws exactly what the hung one would have.
   const lane = async (part) => {
-    const { browser, page } = await open()
-    try {
-      for (const j of part) {
-        await page.evaluate((t) => window.seek(t), j.t)
-        const clip = j.chunk.clip ? { ...j.chunk.clip, scale: 1 } : undefined
-        await writeFile(j.file, await page.screenshot({ type: 'png', omitBackground: true, optimizeForSpeed: true, ...(clip ? { clip } : {}) }))
+    let x = 0
+    for (let attempt = 0; ; attempt++) {
+      const { browser, page } = await open()
+      try {
+        for (; x < part.length; x++) {
+          const j = part[x]
+          await page.evaluate((t) => window.seek(t), j.t)
+          const clip = j.chunk.clip ? { ...j.chunk.clip, scale: 1 } : undefined
+          await writeFile(j.file, await page.screenshot({ type: 'png', omitBackground: true, optimizeForSpeed: true, ...(clip ? { clip } : {}) }))
+        }
+        return
+      } catch (e) {
+        if (attempt >= LANE_RETRIES || !/timed out|Target closed|Session closed|detached/i.test(String(e?.message))) throw e
+        log(`  Motion Graphics: Chrome hing bei Bild ${x + 1}/${part.length}, neu gestartet (${attempt + 1}/${LANE_RETRIES})`)
+      } finally {
+        await browser.close().catch(() => undefined)
       }
-    } finally {
-      await browser.close().catch(() => undefined)
     }
   }
-  if (jobs.length) await Promise.all(parts.map(lane))
+  // macOS: while the display sleeps, headless Chrome stops drawing and a screenshot never returns (2026-12-02:
+  // every failed Just Cut on the Mac fell exactly into a display-off span, every one with the screen on passed).
+  // Keep the display awake just for the capture; caffeinate ends with us even if the worker is killed.
+  const awake = process.platform === 'darwin' && jobs.length ? keepDisplayAwake() : null
+  try {
+    if (jobs.length) await Promise.all(parts.map(lane))
+  } finally {
+    awake?.kill()
+  }
   if (errors.length) throw new Error(`Overlay-Fehler: ${errors[0]}`)
   const area = chunks.reduce((a, c) => a + c.jobs.length * (c.clip ? c.clip.width * c.clip.height : stageW * stageH), 0) / Math.max(1, frames * stageW * stageH)
   log(`  Motion Graphics: ${nSegments} Einblendung(en), ${frames} Frames, ${lanes} parallel, ${Math.round(area * 100)} % der Fläche ⏱ Aufnahme ${((performance.now() - tCap) / 1000).toFixed(1)} s`)

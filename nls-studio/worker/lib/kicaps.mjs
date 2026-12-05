@@ -24,7 +24,7 @@ import { POOL } from '../../shared/textvariants-pool.js'
 import { EDEL_FONTS, edelEvents, edelVariantsAll } from './kiedel.mjs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { ABBR, assTime, CAP_MAX_W, CAP_X, CAP_Y, CAP_Y_SPECIAL, DISPLAY, isKeyword, SAFE, YEAR_STYLE } from './kistory.mjs'
+import { ABBR, assTime, CAP_MAX_W, CAP_X, CAP_Y, CAP_Y_SPECIAL, DISPLAY, isKeyword, SAFE, SQ, YEAR_STYLE } from './kistory.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -733,7 +733,7 @@ export function buildKitAss({ words, dur, look, layout, years = [], colours, cut
       } else word(2, ps, pe, k, '#FFFFFF', anim)
     }
   })
-  const yy = layout === 'sq' ? 448 : 250
+  const yy = layout === 'sq' ? SQ.top + 28 : 250
   for (const [a, b] of years) out.push(dlg(3, a, b, 'Y', `{\\pos(70,${yy})\\fad(200,200)}2024`))
   return { text: [...lines, ...out].join('\n') + '\n', events, plates, phrases, emphasis, y, yearY: yy, size, kit }
 }
@@ -751,7 +751,7 @@ function buildEdelAss({ words, dur, look, layout, years, colours, cutStarts, mea
   const texts = words.map((x) => shownWord(x.w, { upper: false, single: false }))
   const colourAt = colours ?? (() => cutColours(null, 'sunny'))
   const r = edelEvents({ words, phrases, emphasis, texts, dur, look, colourAt, backstopFor, measure, keys, size, CAP_X, maxW: CAP_MAX_W })
-  const yy = layout === 'sq' ? 448 : 250
+  const yy = layout === 'sq' ? SQ.top + 28 : 250
   const head = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', 'WrapStyle: 2', 'ScaledBorderAndShadow: yes', '', '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     st('S', keys.sans, size), st('I', keys.serif, measure.assSize(keys.serif, em * look.ascale)), st('X', keys.script, measure.assSize(keys.script, em * 2.6)), st('T', keys.title, measure.assSize(keys.title, 92)), st('B', keys.sans, size), YEAR_STYLE, '', '[Events]',

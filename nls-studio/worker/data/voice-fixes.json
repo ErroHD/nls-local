@@ -1,0 +1,13 @@
+{
+  "_": "Checked transcripts of the 19 Storytelling voiceovers (owner 2026-12-03: 'Untertitel immer passend zu dem, was gesagt wird ... viel umgangssprachlich'). Key: sha1 of the voice file (12 hex, as erik.mjs caches it). [word index, word Whisper gave, right text]; '' drops a misheard filler, several words share the old word's time. Only clear mishearings, each cross-checked against the second transcript (data words/<hash>-medium.json) or the sentence.",
+  "0c5ba000b3da": [[206, "sich", "nicht alles"], [224, "Scamp,", "Scam,"], [313, "ill", ""]],
+  "1466e41b4cfd": [[58, "Scroll", "Scrollen"]],
+  "357eb9140e63": [[79, "Scrolling,", "Scrollen,"], [116, "weitergeschrottet,", "weitergescrollt,"], [223, "fünfstellige", "fünfstellig"]],
+  "4427cc03992a": [[274, "nachwärts,", "nachweisbar,"]],
+  "453323f18800": [[63, "Herz", "Härteste"], [195, "Gutsvideo,", "gutes Video,"], [197, "Gutsgespräch", "gutes Gespräch"], [262, "erklärt", "erklärt,"], [263, "in", ""], [264, "einem", ""], [265, "Gibt", ""], [266, "das", ""], [267, "Eimer,", ""]],
+  "63ddbffc16c9": [[0, "Dies", "Dieses"], [8, "und", "unter"], [47, "Drittslayer,", "Drittes Lehrjahr,"], [48, "gehalten,", "Gehalt:"]],
+  "7c6726a68359": [[215, "zählt.", "Sales."], [261, "Skill", "Skill."], [262, "-On.", ""]],
+  "ad5656f3365d": [[183, "um", "und"]],
+  "dc01a702962e": [[107, "hat", "hatte"], [108, "sich", "ich"], [109, "mein", "meinen"], [149, "schreien", "schreiben"], [218, "wie", "viel"]],
+  "e1d0341ad790": [[0, "Piwi,", "POV:"], [11, "Jahre", "Tage"]]
+}

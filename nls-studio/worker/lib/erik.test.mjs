@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildProject, keywordsOf, planCuts, planInserts, sentencesOf, STYLES } from './erik.mjs'
 import { rng } from './broll.mjs'
 import { captionSkip } from './storyfx.mjs'
+import { LOUDER } from './sfx-levels.mjs'
 
 // a fake transcript: "word" timestamps every 0.35 s
 function transcript(text) {
@@ -115,7 +116,7 @@ test('buildProject: cards between his inserts, continuous captions instead of hi
     expect(f.file).not.toMatch(/pro_sub_drop_quick|impact_punch|pro_impact_short|shimmer_m2|whoosh_big_thump|riser_build/)
     // the soft swell only as a short text fly-in (first 0.45 s of the file)
     if (/pro_whoosh_big_swell/.test(f.file)) expect(f.maxDur).toBeLessThanOrEqual(0.45)
-    expect(f.gainDb).toBeLessThanOrEqual(6)
+    expect(f.gainDb).toBeLessThanOrEqual(6 + LOUDER) // owner 2026-12-03: sounds louder (sfx-levels LOUDER)
   }
   for (let i = 1; i < cinema.sfx.length; i++) expect(cinema.sfx[i].t - cinema.sfx[i - 1].t).toBeGreaterThanOrEqual(0.12)
 })

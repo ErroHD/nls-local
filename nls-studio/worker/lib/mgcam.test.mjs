@@ -61,7 +61,7 @@ test('a grammar only takes content it can show (nothing invented)', () => {
   expect(fitting('number', { value: 50000, unit: '€', label: 'im Monat' })).toEqual(expect.arrayContaining(['reveal', 'tunnel', 'track']))
   expect(fitting('steps', { items: ['eine sehr lange Aufzählung hier', 'b'] })).not.toContain('iso')
   expect(fitting('comparison', { a: { t: 'Angestellt' }, b: { t: 'Selbstständig' } })).toEqual(expect.arrayContaining(['orbit', 'portal', 'iso']))
-  expect(fitting('statement', { phrase: 'Ja' })).toEqual([])
+  expect(fitting('statement', { phrase: '' })).toEqual([])
   // the comment card and the money card keep their own design
   const keep = mixCamera([{ type: 'hfInsert', comp: 'kommentar', start: 0, end: 3, vars: { word: 'X' } }], { seed: 3, share: 1 })
   expect(keep.inserts[0].comp).toBe('kommentar')
@@ -84,4 +84,19 @@ test('a phrase that stops mid-clause never becomes a graphic (Benya 2026-12-01: 
 test('no photo template (stills of his take as small cards) unless MG_TPL_PHOTOS=on', () => {
   const src = readFileSync(new URL('../worker.mjs', import.meta.url), 'utf8')
   expect(src).toMatch(/process\.env\.MG_TPL_PHOTOS === 'on' \? \[0\.15, 0\.35, 0\.55, 0\.75\] : \[\]/)
+})
+
+test('key words are one connected piece of what he said (owner 2026-12-03: "Umfeld Leuten" made no sense)', async () => {
+  const { keyWords } = await import('./mgcam.mjs')
+  expect(keyWords('sehr großes Umfeld von erfolgreichen Leuten')).toBe('großes Umfeld')
+  expect(keyWords('ich habe eine kostenlose Anleitung aufgenommen')).toBe('kostenlose Anleitung')
+  expect(keyWords('über 100.000 € schon alleine auf dem Account')).toBe('100.000 €')
+  expect(keyWords('Mit 18 führt er sein eigenes Unternehmen')).toBe('eigenes Unternehmen')
+  // the capital of the first word is no noun; nothing left = no graphic
+  expect(keyWords('Heutzutage ist einfacher')).toBe('')
+  expect(keyWords('Manche haben einfach durchgezogen')).toBe('')
+  expect(keyWords('habe Videos für die gepostet')).toBe('Videos')
+  // a denial keeps its word
+  expect(keyWords('Dafür brauchst du kein Startkapital')).toBe('kein Startkapital')
+  expect(keyWords('ohne irgendwie Vorkenntnisse zu haben')).toBe('ohne Vorkenntnisse')
 })

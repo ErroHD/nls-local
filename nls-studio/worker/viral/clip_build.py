@@ -70,7 +70,9 @@ W, H, FPS = 1080, 1920, 30
 SAFE_W = 0.50      # text block <= 50 % of the width (measured: 35-50 %, ~20-26 characters per line), never past x=0.84
 TEXT_Y = 0.46      # centre of the text block, as in the hits (45-52 %)
 TEXT_SIZE = 46
-HOOK_SCALE = 1.4  # 46 -> 64 px on 1080: the size of TikTok's own text hook
+HOOK_SCALE = 1.1  # 46 -> 51 px on 1080 (owner 2026-12-03 "die Schrift ist überall zu groß", was 1.4 = 64 px)
+SAFE_X = (0.10, 0.80)  # left edge .. start of TikTok's action column (profile picture, likes); owner 2026-12-03
+SAFE_Y = (0.15, 0.75)  # under the top tabs, above the caption / description
 
 
 # ---------- text ----------
@@ -81,7 +83,7 @@ def text_layer(text, size=TEXT_SIZE, width=SAFE_W, align="center", color=(255, 2
     # SemiBold at ~6 % of the width, white, a solid black outline, no shadow, no box
     size = round(size * HOOK_SCALE)
     font = ImageFont.truetype(str(FONT), size)
-    maxw = int(W * min(max(width, 0.7), 0.8))
+    maxw = int(W * min(max(width, 0.58), SAFE_X[1] - SAFE_X[0] - 0.06))
     lines = []
     for para in text.split("\n"):
         cur = ""
@@ -390,7 +392,8 @@ def build(job_path: Path):
             ys = job.get("y", [TEXT_Y, TEXT_Y])  # [before/first text, after/answer]
             y = int(H * ys[1 if after else 0] - (0 if isinstance(texts, dict) and not after else layer.height / 2))
             inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(png)]
-            x = int(min(W * 0.84 - layer.width, max(W * 0.08, W * job.get("x", 0.5) - layer.width / 2)))
+            x = int(min(W * SAFE_X[1] - layer.width, max(W * SAFE_X[0], W * job.get("x", 0.46) - layer.width / 2)))
+            y = int(min(H * SAFE_Y[1] - layer.height, max(H * SAFE_Y[0], y)))
             chain.append(f"[{last}][{K + 1 + k}:v]overlay=x={x}:y={y}:shortest=1:enable='gte(t,{a})*lt(t,{b})'[v{k}]")
             last = f"v{k}"
         out = Path(job["out"]) if job.get("out") else job_path.with_suffix(".mp4")

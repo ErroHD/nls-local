@@ -76,3 +76,13 @@ describe('storytelling designed graphics', () => {
     }
   })
 })
+
+describe('joinHighTicket', () => {
+  it('keeps High-Ticket Sales together', async () => {
+    const { joinHighTicket } = await import('./storymg.mjs')
+    const w = (x, s) => ({ w: x, s, e: s + 0.2 })
+    expect(joinHighTicket([w('auf', 0), w('High-Ticket', 0.3), w('Sales,', 0.6), w('es', 0.9)]).map((x) => x.w)).toEqual(['auf', 'High-Ticket Sales,', 'es'])
+    expect(joinHighTicket([w('High', 0), w('-Ticket', 0.2), w('Sales', 0.4)]).map((x) => x.w)).toEqual(['High-Ticket Sales'])
+    expect(joinHighTicket([w('Sales', 0)]).map((x) => x.w)).toEqual(['Sales'])
+  })
+})

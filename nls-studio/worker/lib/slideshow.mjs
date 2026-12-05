@@ -39,6 +39,41 @@ export function registerSlideFonts() {
   fontReady = true
 }
 
+// Apple's emoji artwork (emoji-datasource-apple, 64 px), owner 2026-12-05: "die Emojis sind kacke, benutze dafür die
+// Apple-Emojis". Noto stays registered for the layout (the advance of each emoji); the image is drawn in its place.
+let appleIndex = null
+const hexKey = (s) => [...s].map((c) => c.codePointAt(0).toString(16)).filter((h) => h !== 'fe0f').join('-')
+/** The Apple PNG path for one emoji grapheme, or null (unknown emoji, package missing). Tolerates a missing/extra FE0F. */
+export function appleEmojiFile(grapheme) {
+  if (!appleIndex) {
+    appleIndex = new Map()
+    try {
+      const root = require.resolve('emoji-datasource-apple/emoji.json').replace(/emoji\.json$/, '')
+      for (const e of require('emoji-datasource-apple/emoji.json')) {
+        for (const v of [e, ...Object.values(e.skin_variations ?? {})]) {
+          if (!v.has_img_apple) continue
+          appleIndex.set(v.unified.toLowerCase().split('-').filter((h) => h !== 'fe0f').join('-'), `${root}img/apple/64/${v.image}`)
+        }
+      }
+    } catch {
+      /* without the package the font's emoji stay */
+    }
+  }
+  return appleIndex.get(hexKey(grapheme)) ?? null
+}
+/** grapheme -> loaded image for every emoji in texts (a sync lookup for drawing). */
+export async function appleEmojiImages(texts) {
+  const map = new Map()
+  const seg = new Intl.Segmenter('de', { granularity: 'grapheme' })
+  for (const t of texts)
+    for (const { segment: g } of seg.segment(String(t ?? ''))) {
+      if (map.has(g) || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g)) continue
+      const f = appleEmojiFile(g)
+      map.set(g, f ? await loadImage(f).catch(() => null) : null)
+    }
+  return (g) => map.get(g) ?? null
+}
+
 const score = (counts, id) => othersOf(counts, id) * 1e6 + (counts.mine.get(id) ?? 0) * 1000 + (counts.all.get(id) ?? 0)
 
 /** Nothing another person got first (lib/unique.mjs), then least used by this customer, then least used overall,
@@ -64,7 +99,8 @@ export function pickPhotos(library, count, counts, seed) {
  * unreadable photo is skipped, never a black slide. opts.faces[i] are the face boxes of photoBuffers[i]
  * (normalised, worker/tools/face_boxes.py) so the text block sits off the face; opts.ratio '3:4' (default) or '9:16';
  * opts.size the font size / width (default the shared look's 0.047; bigger scales the style up), opts.style one of
- * SLIDE_STYLES (default "classic"), opts.info an array that receives each slide's { style, treatment, box }.
+ * SLIDE_STYLES (default "classic"), opts.positions[i] a fixed SLIDE_POSITIONS key for slide i ('top' for a headline;
+ * null = centred, only a face pushes the text), opts.info an array that receives each slide's { style, treatment, box }.
  */
 export async function renderSlides(slides, photoBuffers, opts = {}) {
   registerSlideFonts()
@@ -74,11 +110,12 @@ export async function renderSlides(slides, photoBuffers, opts = {}) {
     const img = await loadImage(b).catch(() => null)
     if (img) photos.push({ img, faces: opts.faces?.[i] ?? [] })
   }
+  const emoji = opts.emoji === false ? null : await appleEmojiImages(slides)
   return slides.map((text, i) => {
     const c = createCanvas(W, H)
     const p = photos.length ? photos[i % photos.length] : null
     const info = {}
-    drawViralSlide(c.getContext('2d'), text, p?.img ?? null, { W, H, faces: p?.faces, size: opts.size, style: opts.style, info })
+    drawViralSlide(c.getContext('2d'), text, p?.img ?? null, { W, H, faces: p?.faces, size: opts.size, style: opts.style, safe: opts.safe, position: opts.positions?.[i] ?? undefined, emoji, info })
     opts.info?.push(info)
     return c.toBuffer('image/png')
   })

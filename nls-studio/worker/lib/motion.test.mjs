@@ -81,6 +81,35 @@ describe('render (real Chrome + ffmpeg)', () => {
     expect(audio).toBe('audio')
   }, 120_000)
 
+  test('a Chrome that hangs on a screenshot is replaced and the frames still all arrive', async () => {
+    const base = path.join(dir, 'base-hang.mp4')
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x336699:s=540x960:r=30:d=2', '-f', 'lavfi', '-i', 'sine=d=2', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', base])
+    const cards = { seed: 3, events: [{ type: 'hook', start: 0.2, end: 1.2, text: 'Test Hook' }] }
+    const puppeteer = (await import('puppeteer')).default
+    let launches = 0
+    const launch = async () => {
+      const browser = await puppeteer.launch({ headless: true, args: ['--disable-gpu', '--hide-scrollbars'] })
+      if (++launches === 2) {
+        // launch 1 measures nothing (CLIP off) and captures: hang its 5th screenshot like the 8 GB Mac did
+        const newPage = browser.newPage.bind(browser)
+        browser.newPage = async () => {
+          const page = await newPage()
+          const shot = page.screenshot.bind(page)
+          let n = 0
+          page.screenshot = (o) => (++n === 5 ? Promise.reject(new Error('Page.captureScreenshot timed out.')) : shot(o))
+          return page
+        }
+      }
+      return browser
+    }
+    const logs = []
+    const out = path.join(dir, 'out-hang.mp4')
+    const r = await renderMotion({ cards, video: base, out, tmpDir: dir, launch: async () => (launches === 0 ? (launches++, launch()) : launch()), log: (m) => logs.push(m) })
+    expect(r.segments).toBe(1)
+    expect(existsSync(out)).toBe(true)
+    expect(logs.some((m) => /neu gestartet/.test(m))).toBe(true)
+  }, 120_000)
+
   test('readCards returns null for a missing or broken file', async () => {
     expect(await readCards(path.join(dir, 'nothing.mp4'))).toBeNull()
     writeFileSync(path.join(dir, 'bad.cards.json'), '{')

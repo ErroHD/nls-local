@@ -40,8 +40,10 @@ for k in range(k0, k1):
     last = buf; t = k / FPS
     im = Image.frombuffer('RGBA', (W, H), buf, 'raw', 'RGBA', 0, 1).copy()
     im = hook.frame(im, t)
-    for o in objs: o.draw(im, t)
-    if not any(a <= t < b for a, b in hide): caps.draw(im, t)
+    for o in objs: O.draw_safe(im, o, t)
+    # one focus point (owner 2026-12-03, reference "schick das an Claude"): never a title and the captions at once
+    busy = any(o.on(t) and type(o).__name__ not in O.READS_FRAME for o in objs)
+    if not busy and not any(a <= t < b for a, b in hide): caps.draw(im, t)
     writer.stdin.write(im.tobytes())
 writer.stdin.close(); writer.wait(); reader.kill()
 os.replace(out + '.tmp.mp4', out); print('ok', out)

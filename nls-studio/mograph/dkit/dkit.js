@@ -79,6 +79,7 @@
         const glowText = (c, k) => (GLOW ? "0 0 " + (1.2 * (k || 1) * U).toFixed(1) + "px " + c + ", 0 0 " + (3.2 * (k || 1) * U).toFixed(1) + "px " + mix(c, BG, 0.45) : "none");
         // ---- type: measured with the real font, kept inside `max` (share of the width), wrapped to `lines` or shrunk
         const fits = [], afters = [];
+        const TXT = Number(V.mgText) > 0 ? Number(V.mgText) : 0.78, TXT_MAX = 0.66;
         const text = (content, cls, p) => {
           p = p || {};
           const e = p.el || mk("div", "dk-t " + (cls || ""), p.par);
@@ -87,8 +88,10 @@
           else if (content != null) e.textContent = content;
           if (p.color) e.style.color = p.color;
           const fit = () => {
-            const max = (typeof p.max === "function" ? p.max() : p.max ?? 0.76) * W;
-            const size = (typeof p.size === "function" ? p.size() : p.size ?? 4) * U;
+            // owner 2026-12-03 "die Schrift ist überall zu groß ... nicht an den Rand, rechts ist das Profilbild": every
+            // text a size smaller and never wider than the TikTok-safe middle (17-83 % when centred)
+            const max = Math.min(TXT_MAX, typeof p.max === "function" ? p.max() : p.max ?? 0.76) * W;
+            const size = (typeof p.size === "function" ? p.size() : p.size ?? 4) * U * TXT;
             const lines = p.lines || 1;
             e.style.fontSize = size + "px";
             e.style.whiteSpace = "nowrap"; e.style.width = "auto";

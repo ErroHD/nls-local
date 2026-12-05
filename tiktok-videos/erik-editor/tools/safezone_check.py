@@ -19,7 +19,7 @@ hide = [tuple(x) for x in p.get('hide_caps', [])]; bad = []; t = 0.0
 while t < p['dur']:
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     act = [k for k, ins, o in objs if o.on(t)]
-    for k, ins, o in objs: o.draw(im, t)
+    for k, ins, o in objs: O.draw_safe(im, o, t)
     if not any(a <= t < b for a, b in hide): caps.draw(im, t)
     a = im.split()[3].point(lambda v: 255 if v > 90 else 0); bb = a.getbbox()
     if bb:
@@ -33,7 +33,7 @@ while t < p['dur']:
 shots = []
 for k, ins, o in objs:
     tt = min(ins['t1'] - 0.05, max([ins['t0'] + 0.6] + [v for kk, v in ins.items() if kk in ('t_end', 'strike', 'punch') and isinstance(v, (int, float))]) + 0.35)
-    bg = Image.new('RGBA', (W, H), (70, 80, 90, 255)); o.draw(bg, tt)
+    bg = Image.new('RGBA', (W, H), (70, 80, 90, 255)); O.draw_safe(bg, o, tt)
     if not any(a <= tt < b for a, b in hide): caps.draw(bg, tt)
     d = ImageDraw.Draw(bg); d.rectangle([45, 220, 1035, 1545], outline=(255, 0, 0, 255), width=4)
     d.rectangle([900, 970, 1035, 1545], outline=(255, 0, 0, 255), width=4)

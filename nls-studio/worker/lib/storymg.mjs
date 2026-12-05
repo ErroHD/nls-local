@@ -21,8 +21,29 @@ const SHARE = { light: 0.35, half: 0.55, heavy: 0.8 }
 /** His insert kinds that stay his: they have no designed counterpart (the clock, the alarm, the freeze frame). */
 const KEEP = new Set(['DigitalAlarm', 'SpinClock', 'PauseFreeze', 'KeyStack', 'CommentCard'])
 
+/**
+ * "High-Ticket Sales" as one word (owner rule: always "High-Ticket Sales", never "Sales" alone): a design that shows only
+ * the key word of a phrase showed a bare "Sales" (5bde45, 2026-12-03). The transcript has "High-Ticket"/"High" "-Ticket".
+ */
+export function joinHighTicket(words) {
+  const out = []
+  const bare = (w) => String(w ?? '').toLowerCase().replace(/[^a-z]/g, '')
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]
+    const two = bare(w.w) === 'high' && bare(words[i + 1]?.w) === 'ticket'
+    const head = bare(w.w) === 'highticket' ? 1 : two ? 2 : 0
+    const s = words[i + head]
+    if (head && s && /^sales\b/i.test(String(s.w))) {
+      out.push({ ...w, w: 'High-Ticket ' + String(s.w), e: s.e ?? w.e })
+      i += head
+    } else out.push(w)
+  }
+  return out
+}
+
 /** The words said from a to b ([w, s from a, 0]) and their text. */
 function said(words, a, b, max = 7) {
+  words = joinHighTicket(words)
   const ws = words.filter((w) => w.s >= a - 0.05 && w.s < b).slice(0, max)
   return { text: ws.map((w) => String(w.w).replace(/[,;:.]+$/, '')).join(' '), words: ws.map((w, i) => [String(w.w).replace(/[,;:.]+$/, ''), r2(Math.max(0.02 + i * 0.03, w.s - a)), 0]) }
 }

@@ -123,7 +123,39 @@ const setSpacing = (ctx, px) => {
  * Draws centred rows (empty string = an empty line) at x, the first row's middle at y0, with the treatment t.
  * Returns the drawn box [x0, y0, x1, y1] in pixels (text, outline and boxes).
  */
-export function drawStyledRows(ctx, rows, { x, y0, pitch, size, style, t }) {
+const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+const graphemes = (s) => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(s)].map((g) => g.segment) : [...s])
+
+/**
+ * One centred row, drawn with op ('fillText' | 'strokeText'). emoji(grapheme) -> an image (Apple's artwork, owner
+ * 2026-12-05: "die Emojis sind kacke, benutze Apple-Emojis") draws each emoji as that image in the advance the font
+ * gives it, so the layout measured with the font stays right; outlines skip emoji. Without emoji: plain text.
+ */
+export function drawRow(ctx, op, row, x, y, size, emoji) {
+  if (!emoji || !PICTO.test(row)) return ctx[op](row, x, y)
+  const runs = []
+  for (const g of graphemes(row)) {
+    const img = PICTO.test(g) ? emoji(g) : null
+    if (img) runs.push({ img, text: g })
+    else if (runs.length && !runs[runs.length - 1].img) runs[runs.length - 1].text += g
+    else runs.push({ text: g })
+  }
+  const align = ctx.textAlign
+  let cx = x - ctx.measureText(row).width / 2
+  ctx.textAlign = 'left'
+  for (const r of runs) {
+    const w = ctx.measureText(r.text).width
+    if (!r.img) ctx[op](r.text, cx, y)
+    else if (op === 'fillText') {
+      const s = size * 1.18
+      ctx.drawImage(r.img, cx + (w - s) / 2, y - s / 2 - size * 0.04, s, s)
+    }
+    cx += w
+  }
+  ctx.textAlign = align
+}
+
+export function drawStyledRows(ctx, rows, { x, y0, pitch, size, style, t, emoji }) {
   ctx.save()
   ctx.font = fontOf(style, size)
   setSpacing(ctx, style.tracking * size)
@@ -152,7 +184,7 @@ export function drawStyledRows(ctx, rows, { x, y0, pitch, size, style, t }) {
       grow(x - w / 2, ys[i] - hBox / 2, x + w / 2, ys[i] + hBox / 2)
     })
     ctx.fillStyle = t.fill
-    rows.forEach((r, i) => r && ctx.fillText(r, x, ys[i] + size * 0.02))
+    rows.forEach((r, i) => r && drawRow(ctx, 'fillText', r, x, ys[i] + size * 0.02, size, emoji))
   } else {
     const half = (t.outline * size) / 2
     rows.forEach((r, i) => r && grow(x - widths[i] / 2 - half, ys[i] - size * 0.62 - half, x + widths[i] / 2 + half, ys[i] + size * 0.62 + half))
@@ -163,7 +195,7 @@ export function drawStyledRows(ctx, rows, { x, y0, pitch, size, style, t }) {
         ctx.shadowColor = `rgba(0,0,0,${alpha * t.shadow})`
         ctx.shadowBlur = blur * size
         ctx.shadowOffsetY = size * 0.04
-        rows.forEach((r, i) => r && ctx.fillText(r, x, ys[i]))
+        rows.forEach((r, i) => r && drawRow(ctx, 'fillText', r, x, ys[i], size, emoji))
       }
     } else {
       ctx.lineWidth = t.outline * size
@@ -174,13 +206,13 @@ export function drawStyledRows(ctx, rows, { x, y0, pitch, size, style, t }) {
         ctx.shadowBlur = size * 0.3
         ctx.shadowOffsetY = size * 0.05
       }
-      rows.forEach((r, i) => r && ctx.strokeText(r, x, ys[i]))
+      rows.forEach((r, i) => r && drawRow(ctx, 'strokeText', r, x, ys[i], size, emoji))
     }
     ctx.shadowColor = 'transparent'
     ctx.shadowBlur = 0
     ctx.shadowOffsetY = 0
     ctx.fillStyle = t.fill
-    rows.forEach((r, i) => r && ctx.fillText(r, x, ys[i]))
+    rows.forEach((r, i) => r && drawRow(ctx, 'fillText', r, x, ys[i], size, emoji))
   }
   ctx.restore()
   return ext.x0 === Infinity ? null : [ext.x0, ext.y0, ext.x1, ext.y1]

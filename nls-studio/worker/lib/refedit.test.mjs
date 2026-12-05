@@ -305,3 +305,35 @@ describe('smooth zoom track (keyframes + speed curves instead of jump cuts)', ()
     expect(tr.find((g) => Math.abs(g.a - 11) < 0.01)?.z1).toBe(1)
   })
 })
+
+describe('portrait captions under the chin (owner 2026-12-05)', async () => {
+  const { captionBase, captionChunks, josephCaptions } = await import('./refedit.mjs')
+  it('chunks of one to three words, at most 18 characters', () => {
+    const g = 'Ihr habt mich mit den ganzen Fragen auseinandergenommen'.split(' ').map((w, i) => ({ w, s: i * 0.5 }))
+    const c = captionChunks(g)
+    expect(c.every((x) => x.length <= 3)).toBe(true)
+    expect(c.every((x) => x.length === 1 || x.map((w) => w.w).join(' ').length <= 18)).toBe(true)
+    expect(c.flat().length).toBe(g.length)
+  })
+  it('fast speech: chunks stay longer, at most four words', () => {
+    const g = 'Ihr habt mich mit den ganzen Fragen auseinandergenommen'.split(' ').map((w, i) => ({ w, s: i * 0.2 }))
+    const c = captionChunks(g)
+    expect(c.every((x) => x.length <= 4)).toBe(true)
+    expect(c.every((x) => x.length === 1 || x.map((w) => w.w).join(' ').length <= 24)).toBe(true)
+    expect(c[0].length).toBe(4)
+    expect(c.flat().length).toBe(g.length)
+  })
+  it('sits under the face, inside 0.5-0.72', () => {
+    const faces = [{ t: 1, cx: 0.5, cy: 0.45, w: 0.28 }]
+    const y = captionBase(1, { faces })
+    expect(y).toBeGreaterThan(0.45 + 0.1)
+    expect(y).toBeLessThanOrEqual(0.72)
+    expect(captionBase(1, { faces: [{ t: 1, cx: 0.5, cy: 0.25, w: 0.2 }] })).toBe(0.5)
+    expect(captionBase(1)).toBe(0.62)
+  })
+  it('portrait captions are one line each', () => {
+    const S = [{ words: 'Ihr habt mich mit den ganzen Fragen auseinandergenommen, hab letzten Monat viel verdient.'.split(' ').map((w, i) => ({ w, s: i * 0.35, e: i * 0.35 + 0.3 })) }]
+    const caps = josephCaptions(S, { landscape: false, dur: 10, faces: [{ t: 0, cx: 0.5, cy: 0.45, w: 0.28 }] })
+    expect(caps.every((c) => c.lines.length === 1 && c.words.length <= 4)).toBe(true)
+  })
+})

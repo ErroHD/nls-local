@@ -123,7 +123,14 @@ function exec(cmd, args, { input, onSpawn } = {}) {
 export async function makeSheet(file, kind, out, { run = exec } = {}) {
   mkdirSync(path.dirname(out), { recursive: true })
   if (kind === 'photo') {
-    await run('ffmpeg', ['-y', '-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'scale=-2:512', out])
+    try {
+      await run('ffmpeg', ['-y', '-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'scale=-2:512', out])
+    } catch (e) {
+      // a tiled HEIC (iPhone) is joined by ffmpeg 8+ in its own filter graph, where -vf is refused: scale the tile group
+      // exec keeps only the last 200 characters of ffmpeg's message: match its tail
+      if (!/cannot be used together for the same stream/i.test(String(e.message))) throw e
+      await run('ffmpeg', ['-y', '-v', 'error', '-i', file, '-filter_complex', '[0:g:0]scale=-2:512', '-frames:v', '1', '-update', '1', out])
+    }
     return out
   }
   const d = Number((await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])).toString()) || 3

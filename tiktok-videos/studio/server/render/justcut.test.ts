@@ -80,6 +80,15 @@ describe('just cut planning', () => {
     expect(full.duration).toBeGreaterThan(1.5)
   })
 
+  it('plays a quick run of clips as ~0.5 s shots, the cap does not cut it short', () => {
+    const p = project()
+    const run = { ...p, justcut: { ...p.justcut, brollMax: 1 }, sentences: p.sentences.map((r) => (r.brollId === 'img' ? { ...r, brollBurst: ['b2', 'b3', 'b4'] } : r)) }
+    const shots = brollOverlays(run, cutPlan(run))
+    expect(shots.map((o) => o.sourceId)).toEqual(['img', 'b2', 'b3', 'b4'])
+    expect(shots.every((o) => o.burst && o.duration <= 0.5 + 1e-9)).toBe(true)
+    expect(shots[1].at - shots[0].at).toBeCloseTo(shots[0].duration, 6)
+  })
+
   it('never lets one B-roll start inside the previous one', () => {
     const p = project()
     const both = { ...p, sentences: p.sentences.map((r) => (r.id === 't2:1' ? { ...r, brollId: 'img2', auto: false } : r)) }

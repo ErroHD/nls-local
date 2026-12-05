@@ -56,6 +56,10 @@ const valid = (v) => {
   if (v.font === 'anton' && v.weight !== 700) return false // one weight only
   return true
 }
+/** Height of the caption centre in the frame. The band axis (0.70-0.79) keeps its values so the variant ids stay the
+ *  same, but it lands at 0.58-0.65 (owner 2026-12-03, second time: "diese Red Zone beachten, dass du da keine Schriften
+ *  machst"; at 0.73-0.79 the lines sat in TikTok's description area at the bottom). Still under his mouth. */
+export const safeY = (band) => Math.round((0.58 + ((band - 0.7) / 0.09) * 0.07) * 1000) / 1000
 /** Every structurally distinct caption variant, before the perceptual check. */
 export const capVariantsAll = () => [...distinctPool(CE_AXES, { seed: 0xede1c, cap: 1200, colour: ['keyInk'], prefix: 'CE' }).map((v) => ({ ...v, layout: 'edel' })), ...distinctPool(C_AXES, { seed: 0xc0ffee, cap: 4200, colour: ['keyInk'], valid, prefix: 'C' })]
 /** Picking weight of the edel look (owner 2026-11-29: "THE look they like") against one other variant. */
@@ -88,12 +92,12 @@ export function capLookOf(v) {
     if (v.align === 'left') Object.assign(look, { align: 'left', x: 0.12 })
     return { look, system: 'stack' }
   }
-  const look = { name: v.id, ...FACE[v.font], weight: v.font === 'anton' ? 400 : v.weight, upper: v.case === 'upper' || v.font === 'anton', keyInk: v.keyInk, y: v.band }
+  const look = { name: v.id, ...FACE[v.font], weight: v.font === 'anton' ? 400 : v.weight, upper: v.case === 'upper' || v.font === 'anton', keyInk: v.keyInk, y: safeY(v.band) }
   let system = 'stack'
   if (v.layout === 'slide') Object.assign(look, { system: 'slide', motion: 'slide' })
   else if (v.layout === 'snap') Object.assign(look, { system: 'snap', motion: 'cut' })
-  else if (v.layout === 'karaoke') Object.assign(look, { system: 'karaoke', motion: 'cut', karaoke: true, size: 0.11, dim: 0.55, y: Math.min(0.8, v.band + 0.03) })
-  else if (v.layout === 'line') Object.assign(look, { system: 'line', motion: 'cut', ...FLAT, flatSize: 0.034, y: Math.min(0.8, v.band + 0.04) })
+  else if (v.layout === 'karaoke') Object.assign(look, { system: 'karaoke', motion: 'cut', karaoke: true, size: 0.11, dim: 0.55, y: safeY(v.band) + 0.02 })
+  else if (v.layout === 'line') Object.assign(look, { system: 'line', motion: 'cut', ...FLAT, flatSize: 0.034, y: safeY(v.band) + 0.03 })
   else {
     Object.assign(look, { system: 'slide', motion: 'slide' })
     system = v.layout // box / serif / punch
@@ -128,7 +132,7 @@ const SMALL = /^(und|oder|aber|der|die|das|den|dem|ein|eine|ich|du|er|sie|es|wir
 function edelCaps(caps, v, applyCapLook) {
   const { look } = capLookOf(v)
   const out = []
-  const centre = 0.72 + ((v.band - 0.7) / 0.09) * 0.06
+  const centre = safeY(v.band)
   const pitch = EDEL_EM * 1.32
   for (const c of applyCapLook(caps, look)) {
     const ws = c.words ?? []

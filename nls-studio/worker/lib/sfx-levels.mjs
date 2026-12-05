@@ -34,8 +34,15 @@ const MMAX_HPF = {
   'digital_counting.mp3': -14.9, 'ding_g5.wav': -16.8, 'swish_click.wav': -24.2,
   'Timer.WAV': -26.2, 'Woosh.WAV': -16.2, 'iPhone Charging.WAV': -22.3,
 }
-// LU under the voice by kind (SPEC §4.1, matched to K2's measured whooshes and thuds)
-export const DELTA = { hit: 8, whoosh: 11, pop: 11, chime: 11, click: 12, swish: 12, tick: 14, typing: 16, flyin: 14 }
+// LU under the voice by kind (SPEC §4.1, matched to K2's measured whooshes and thuds), all 5 LU closer to the voice
+// since owner 2026-12-03: "die Sounds sind viel zu leise, du musst lauter machen" (was hit 8, whoosh 11, ... typing 16)
+export const LOUDER = 5
+export const DELTA = Object.fromEntries(Object.entries({ hit: 8, whoosh: 11, pop: 11, chime: 11, click: 12, swish: 12, tick: 14, typing: 16, flyin: 14 }).map(([k, v]) => [k, v - LOUDER]))
+
+/** Measured levels of more files (the generated kits, lib/soundkit.mjs). */
+export function registerLevels(map) {
+  Object.assign(MMAX_HPF, map)
+}
 
 /** gainDb for motion.mjs: file (path or name) at `delta` LU under the voice. */
 export function gainFor(file, delta) {

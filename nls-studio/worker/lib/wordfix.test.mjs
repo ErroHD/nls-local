@@ -22,6 +22,15 @@ describe('fixWords', () => {
     expect(fixWords(W('durch', 'High-Ticket', 'Zelt.')).map((x) => x.w)).toEqual(['durch', 'High-Ticket', 'Sales.'])
     expect(fixText('High-Ticket Zelt, Kunden')).toBe('High-Ticket Sales, Kunden')
   })
+  it('2026-12-02: folg, Kommentier Skill, High-Ticket Zelz, Todsbissenmodell', () => {
+    expect(fixWords(W('mal', 'Skill', '-Folk', 'rein')).map((x) => x.w)).toEqual(['mal', 'Skill', 'Folg', 'rein'])
+    expect(fixWords(W('Folk', 'mir,')).map((x) => x.w)).toEqual(['Folg', 'mir,'])
+    expect(fixWords(W('mir', 'Kommentierskill.')).map((x) => x.w)).toEqual(['mir', 'Kommentier Skill.'])
+    expect(fixWords(W('High', '-Ticket', 'Zelz', 'ist')).map((x) => x.w)).toEqual(['High', '-Ticket', 'Sales', 'ist'])
+    expect(fixText('erklärt, High-Ticket Zelz ist')).toBe('erklärt, High-Ticket Sales ist')
+    expect(fixWords(W('ein', 'Todsbissenmodell', 'wie')).map((x) => x.w)).toEqual(['ein', 'totes Business-Modell', 'wie'])
+    expect(fixWords(W('anderen', 'Bissenmodelle,')).map((x) => x.w)).toEqual(['anderen', 'Business-Modelle,'])
+  })
   it('leaves other words alone', () => {
     expect(fixWords(W('bis', 'morgen'))).toEqual(W('bis', 'morgen'))
   })

@@ -14,6 +14,9 @@ export function rng(seed) {
 }
 
 const NEUTRAL_P = 0.45
+/** Share of Just Cut videos with one quick run of four clips; its extra clips sit in the plan under BURST + sentence id. */
+export const BURST_P = 0.4
+export const BURST = 'burst:'
 
 /**
  * Chooses Storytelling clips to cut into a Just Cut video.
@@ -26,7 +29,7 @@ const NEUTRAL_P = 0.45
  * @param {{seed:number, usage?:Record<string,number>}} opts
  * @returns {Record<string,string>} sentence id -> clip id
  */
-export function planBroll(sentences, clips, { seed, usage = {}, dense = false, sparse = false }) {
+export function planBroll(sentences, clips, { seed, usage = {}, dense = false, sparse = false, cover = new Set() }) {
   const rand = rng(seed)
   const used = new Set()
   const plan = {}
@@ -45,10 +48,42 @@ export function planBroll(sentences, clips, { seed, usage = {}, dense = false, s
   // clips of, at least three sentences after the last one; the speaker carries the rest
   if (sparse) {
     let last = -9
+    // now and then (owner 2026-12-03: "kleine Catches ... 4 schnelle Clips, so alles 0,5 Sekunden ... tak, tak, tak,
+    // tak"; "die musst du nicht immer machen, ab und zu für Variation"): in about 4 of 10 videos one topic sentence
+    // of at least 1.6 s becomes a quick run of four clips of that topic
+    let burstLeft = rand() < BURST_P ? 1 : 0
     active.forEach((s, i) => {
+      // a sentence over a dark stretch of the take (lib/darkstart.mjs) always gets a clip, also the first one
+      if (cover.has(s.id)) {
+        const topic = topicOf(s.text)
+        const clip = (topic && topic !== 'vergangenheit' && pick((c) => c.categories.includes(topic) && neutral(c))) || pick(neutral)
+        if (clip) {
+          used.add(clip.id)
+          plan[s.id] = clip.id
+          last = i
+        }
+        return
+      }
       if (i === 0 || i - last < 4) return
       const topic = topicOf(s.text)
       if (!topic || topic === 'vergangenheit') return
+      if (burstLeft && (s.end ?? 0) - (s.start ?? 0) >= 1.6) {
+        const run = []
+        for (let k = 0; k < 4; k++) {
+          const c = pick((x) => x.categories.includes(topic) && neutral(x) && !run.includes(x))
+          if (!c) break
+          run.push(c)
+          used.add(c.id)
+        }
+        if (run.length === 4) {
+          plan[s.id] = run[0].id
+          plan[BURST + s.id] = run.slice(1).map((c) => c.id)
+          burstLeft = 0
+          last = i
+          return
+        }
+        run.forEach((c) => used.delete(c.id))
+      }
       const clip = pick((c) => c.categories.includes(topic) && neutral(c))
       if (!clip) return
       used.add(clip.id)
@@ -99,14 +134,14 @@ export function seedOf(id) {
  */
 export function brollEdits(project, anonymLibrary, catalog, usage, seed, categoriesOf = defaultCategories, opts = {}) {
   const clips = anonymLibrary.filter((i) => i.kind === 'video').map((i) => ({ id: i.id, categories: categoriesOf(i.title, catalog) }))
-  const plan = planBroll(project.sentences ?? [], clips, { seed, usage, dense: Boolean(opts.dense), sparse: Boolean(opts.sparse) })
+  const plan = planBroll(project.sentences ?? [], clips, { seed, usage, dense: Boolean(opts.dense), sparse: Boolean(opts.sparse), cover: new Set(opts.cover ?? []) })
   const sentences = (project.sentences ?? []).map((s) => {
     // sparse: no Studio auto pick either, the speaker stays
-    const row = plan[s.id] ? { id: s.id, brollId: plan[s.id], auto: false, dropped: Boolean(s.dropped) } : opts.sparse ? { id: s.id, brollId: null, auto: false, dropped: Boolean(s.dropped) } : { id: s.id, brollId: s.brollId ?? null, auto: s.auto ?? true, dropped: Boolean(s.dropped) }
+    const row = plan[s.id] ? { id: s.id, brollId: plan[s.id], auto: false, dropped: Boolean(s.dropped), ...(plan[BURST + s.id] ? { brollBurst: plan[BURST + s.id] } : {}) } : opts.sparse ? { id: s.id, brollId: null, auto: false, dropped: Boolean(s.dropped) } : { id: s.id, brollId: s.brollId ?? null, auto: s.auto ?? true, dropped: Boolean(s.dropped) }
     if (s.manualDrop) row.manualDrop = true
     return row
   })
-  return { edits: { sentences }, clipIds: Object.values(plan) }
+  return { edits: { sentences }, clipIds: Object.values(plan).flat() }
 }
 
 /**

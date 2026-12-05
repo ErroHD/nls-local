@@ -721,24 +721,64 @@ export const JC_CAP_STYLES = {
 }
 
 /** Captions, Look A (landscape) / B-like (portrait): laid out first, revealed word by word in place. */
-export function josephCaptions(sentences, { landscape = true, dur = Infinity, accent = JOSEPH.accent, style = 'serif' } = {}) {
+/**
+ * Portrait caption chunks (owner 2026-12-05, reference @poehmerers): one to three words on one line, never two
+ * staggered lines that run into the left edge.
+ */
+export function captionChunks(group, { maxWords = 3, maxChars = 18, minDur = 1.0 } = {}) {
+  const out = []
+  let cur = []
+  for (const w of group) {
+    const len = [...cur, w].map((x) => x.w).join(' ').length
+    // fast speech: a chunk stays at least minDur on screen, so it may take one more word (owner 2026-12-05: "geht viel zu schnell weg")
+    const short = cur.length && w.s - cur[0].s < minDur && cur.length < maxWords + 1 && len <= maxChars + 6
+    if (cur.length && (cur.length >= maxWords || len > maxChars) && !short) {
+      out.push(cur)
+      cur = []
+    }
+    cur.push(w)
+  }
+  if (cur.length) out.push(cur)
+  return out
+}
+
+/**
+ * Where a portrait caption sits (0-1 of the height, baseline): just under his chin at time t (owner 2026-12-05:
+ * "die Untertitel nicht genau im Gesicht ... ein bisschen darunter"), through the framing of that moment (zoom z,
+ * anchor ay); never below 0.72 (TikTok's description) nor above 0.5. Without a face 0.62.
+ */
+export function captionBase(t, { faces = [], frames = [] } = {}) {
+  const f = faceNear(faces, t)
+  if (!f) return 0.62
+  const fr = frames.find((x) => t >= x.a - 1e-6 && t < x.b) ?? { z: 1, ay: 0.5 }
+  const z = fr.z ?? 1
+  const ay = z > 1.0001 ? fr.ay ?? 0.5 : 0
+  const cy = (f.cy - ay * (1 - 1 / z)) * z
+  const faceH = (f.w ?? 0.3) * (1080 / 1920) * 1.35 * z
+  return r3(clamp(cy + faceH / 2 + 0.065, 0.5, 0.72))
+}
+
+export function josephCaptions(sentences, { landscape = true, dur = Infinity, accent = JOSEPH.accent, style = 'serif', faces = [], frames = [] } = {}) {
   const st = JC_CAP_STYLES[style] ?? JC_CAP_STYLES.serif
-  const groups = refGroups(sentences)
-  const size = landscape ? JOSEPH.capSize : 0.026
-  const maxChars = landscape ? JOSEPH.maxChars : 24
+  // portrait: short one-line chunks under the chin; landscape keeps its clauses in the band
+  const groups = landscape ? refGroups(sentences) : refGroups(sentences).flatMap((g) => captionChunks(g))
+  // portrait smaller (owner 2026-12-05: "Schrift zu groß")
+  const size = landscape ? JOSEPH.capSize : 0.027
+  const maxChars = landscape ? JOSEPH.maxChars : 40
   return groups.map((g, gi) => {
     const acc = josephAccent(g)
     const text = g.map((w) => w.w).join(' ')
     const two = text.length > maxChars
     const cut = two ? Math.ceil(g.length / 2) : g.length
-    const bases = landscape ? (two ? [0.815, 0.875] : [JOSEPH.base]) : two ? [0.74, 0.785] : [0.76]
+    // portrait: out of TikTok's description zone at the bottom (owner 2026-12-03: middle at ~58-65 %, not 70-79 %)
+    const bases = landscape ? (two ? [0.815, 0.875] : [JOSEPH.base]) : [captionBase(g[0].s, { faces, frames })]
     const next = groups[gi + 1]
     const start = r2(Math.max(0, g[0].s - 0.033))
-    let end = r2(Math.min(dur - 0.05, (g.at(-1).e ?? g.at(-1).s + 0.3) + 0.6, next ? next[0].s - 0.05 : Infinity))
+    let end = r2(Math.min(dur - 0.05, (g.at(-1).e ?? g.at(-1).s + 0.3) + (landscape ? 0.6 : 0.9), next ? next[0].s - 0.05 : Infinity))
     if (end < start + 0.3) end = r2(start + 0.3)
     const words = g.map((w, i) => [i === acc && st.upper ? String(w.w).toUpperCase() : w.w, w.s, i === acc ? { face: st.face, ink: accent, glow: st.glow, wipe: true, weight: st.weight, size: r3(size * JOSEPH.accentScale * st.scale) } : { shadow: true, ink: '#F3F3F3' }])
     const lines = (two ? [g.slice(0, cut), g.slice(cut)] : [g]).map((ln, li) => ({ w: ln.map((_, i) => (li ? cut : 0) + i), size, align: 'center', x: 0.5, base: bases[li] }))
-    return { type: 'wordCluster', caption: true, ref: true, start, end, key: -1, words, lines, anim: 'jo', motion: 'cut', full: true, lead: 0, leadAll: 0.033, weight: 500, track: -0.01 }
+    return { type: 'wordCluster', caption: true, ref: true, start, end, key: -1, words, lines, anim: 'jo', motion: 'cut', full: true, lead: 0, leadAll: 0.033, weight: landscape ? 500 : 700, track: -0.01 }
   })
 }
 

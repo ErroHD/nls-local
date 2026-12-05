@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { enhanceCaptions, flyInSfx } from './caption-fx.mjs'
+import { LOUDER } from './sfx-levels.mjs'
 
 // a caption every 0.8 s, key word "Startkapital" at index 1
 const caps = Array.from({ length: 40 }, (_, i) => ({
@@ -30,7 +31,7 @@ test('fly-in sounds: on key words, apart, never on top of another sound, quiet',
   for (let i = 1; i < sfx.length; i++) expect(sfx[i].t - sfx[i - 1].t).toBeGreaterThanOrEqual(1.1)
   for (const f of sfx) {
     for (const t of taken) expect(Math.abs(f.t - t)).toBeGreaterThanOrEqual(0.3)
-    expect(f.gainDb).toBeLessThanOrEqual(2) // measured level: 14 LU under the voice
+    expect(f.gainDb).toBeLessThanOrEqual(2 + LOUDER) // measured level: 9 LU under the voice (14 before LOUDER)
     expect(f.file).toMatch(/\.(wav|mp3)$/i)
   }
   // strobed words are skipped (they get their swish from captionSfx)

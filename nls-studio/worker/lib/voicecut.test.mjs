@@ -1,5 +1,9 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { expect, test } from 'vitest'
-import { speechSpans } from './voicecut.mjs'
+import { cutVoice, speechSpans } from './voicecut.mjs'
 
 const W = (list) => list.map(([w, s, e]) => ({ w, s, e }))
 
@@ -25,4 +29,19 @@ test('short gaps stay untouched and overlapping pads merge', () => {
 test('a word with a runaway end does not keep a long silence', () => {
   const r = speechSpans(W([['lang', 0, 4.5], ['dann', 4.6, 4.9]]), { duration: 6 })
   expect(r.duration).toBeLessThan(2.5)
+})
+
+test('cutVoice runs on ffmpeg 8+ (graph from a file, no -filter_complex_script)', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'vc-'))
+  try {
+    const src = path.join(dir, 'in.wav')
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=3', src])
+    const out = path.join(dir, 'out.wav')
+    await cutVoice(src, out, [{ a: 0.2, b: 1.0 }, { a: 1.8, b: 2.6 }], dir)
+    expect(existsSync(out) && statSync(out).size).toBeGreaterThan(1000)
+    const d = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).toString())
+    expect(d).toBeCloseTo(1.6, 1)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

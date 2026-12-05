@@ -16,7 +16,7 @@ export const SFX_PRE = 0.08
  * renderer places three: an impact on the hook, a camera shutter where the picture switches into
  * the old life, and one ding on the first money line. The worker adds graphic-synced effects.
  */
-export type CueRole = 'hook' | 'past' | 'money'
+export type CueRole = 'hook' | 'past' | 'money' | 'burst'
 export interface SfxCue {
   at: number
   role: CueRole
@@ -45,7 +45,7 @@ function moneyCues(sentences: { start: number; text: string }[]): SfxCue[] {
 
 export interface JustCutCueInput {
   /** B-roll overlays in output time; `past` = an old-life clip. */
-  overlays: { at: number; duration: number; past: boolean }[]
+  overlays: { at: number; duration: number; past: boolean; burst?: boolean }[]
   sentences: { start: number; text: string }[]
 }
 
@@ -53,6 +53,11 @@ export interface JustCutCueInput {
 export function justCutCues({ overlays, sentences }: JustCutCueInput): SfxCue[] {
   const cues: SfxCue[] = [{ at: 0, role: 'hook' }]
   overlays.forEach((o, i) => {
+    // the quick run of shots: a click on every cut ("tak, tak, tak, tak")
+    if (o.burst) {
+      cues.push({ at: Math.max(0, o.at - SFX_PRE), role: 'burst' })
+      return
+    }
     const before = overlays[i - 1]
     const fromPast = before !== undefined && before.past && Math.abs(before.at + before.duration - o.at) < 0.05
     if (o.past && !fromPast) cues.push(shutterAt(o.at))
@@ -71,7 +76,7 @@ export function anonymCues(frames: number[], past: boolean[], sentences: { start
   return [...cues, ...moneyCues(sentences)].sort(byTime)
 }
 
-const PRIORITY: Record<CueRole, number> = { hook: 3, past: 2, money: 1 }
+const PRIORITY: Record<CueRole, number> = { hook: 3, past: 2, burst: 2, money: 1 }
 
 /**
  * At most one effect per `gap` seconds and one ding per video; on a clash the hook wins over the
@@ -86,7 +91,7 @@ export function capCues(cues: SfxCue[], gap = SFX_GAP): SfxCue[] {
   return kept.sort(byTime)
 }
 
-const ROLES: Record<CueRole, SfxRole[]> = { hook: ['impact'], past: ['shutter'], money: ['ding'] }
+const ROLES: Record<CueRole, SfxRole[]> = { hook: ['impact'], past: ['shutter'], money: ['ding'], burst: ['shutter'] }
 
 /**
  * Turns cues into concrete files: drops cues whose roles have no files, caps the rest, then lets

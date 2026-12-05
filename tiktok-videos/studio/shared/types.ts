@@ -73,6 +73,9 @@ export interface SentenceRow {
   manualDrop?: boolean
   /** 'past' = the B-roll is an old-life clip: the cut into it gets the camera shutter. */
   brollMark?: 'past'
+  /** More clips right after brollId as a quick run of ~0.5 s shots, each on a click (owner 2026-12-03: "4 schnelle
+   *  Clips ... tak, tak, tak, tak", only now and then for variety). */
+  brollBurst?: string[]
 }
 
 export interface TakeAnalysis {

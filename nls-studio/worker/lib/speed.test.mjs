@@ -25,10 +25,16 @@ describe('overlay lanes (parallel Chrome)', () => {
     expect(laneCuts(times, [], 1)).toEqual([0])
   })
   it('lane count from MOTION_PAGES or half the cores, at most 8', () => {
-    expect(pagesFor({ MOTION_PAGES: '3' }, 16)).toBe(3)
-    expect(pagesFor({}, 16)).toBe(8)
-    expect(pagesFor({}, 4)).toBe(2)
-    expect(pagesFor({}, 64)).toBe(8)
+    const big = 64 * 1024 ** 3
+    expect(pagesFor({ MOTION_PAGES: '3' }, 16, big)).toBe(3)
+    expect(pagesFor({}, 16, big)).toBe(8)
+    expect(pagesFor({}, 4, big)).toBe(2)
+    expect(pagesFor({}, 64, big)).toBe(8)
+  })
+  it('one lane per 4 GB of memory, at least one (8 GB Mac swapped with three)', () => {
+    expect(pagesFor({}, 8, 8 * 1024 ** 3)).toBe(2)
+    expect(pagesFor({}, 8, 2 * 1024 ** 3)).toBe(1)
+    expect(pagesFor({ MOTION_PAGES: '3' }, 8, 8 * 1024 ** 3)).toBe(3)
   })
 })
 

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { sceneOf } from '../../worker/lib/clip-match.mjs'
 import { overlayStamp, withOverlay } from '../../worker/lib/data-overlay.mjs'
-import { entryFromAnswer, findUntagged, queueMarkdown, runTagging } from './autotag.mjs'
+import { entryFromAnswer, findUntagged, makeSheet, queueMarkdown, runTagging } from './autotag.mjs'
 
 function setup() {
   const home = mkdtempSync(path.join(os.tmpdir(), 'nls-tag-'))
@@ -86,4 +86,18 @@ test('queueMarkdown nennt Clips und Fotos', () => {
   const md = queueMarkdown([{ kind: 'clip', key: 'a.mov', sheet: '/x/clip-a.jpg' }, { kind: 'photo', key: 'p9', sheet: null }])
   assert.match(md, /Clip `a\.mov`/)
   assert.match(md, /Foto `p9`/)
+})
+
+test('makeSheet: Kachel-HEIC (ffmpeg 8+ lehnt -vf ab) wird über die Kachelgruppe verkleinert; andere Fehler bleiben Fehler', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'sheet-'))
+  const calls = []
+  const heic = async (cmd, args) => {
+    calls.push(args)
+    if (args.includes('-vf')) throw new Error('ffmpeg 234: ering cannot be used together for the same stream.\nError opening output files: Invalid argument')
+  }
+  await makeSheet('/x/a.heic', 'photo', path.join(dir, 'a.jpg'), { run: heic })
+  assert.equal(calls.length, 2)
+  assert.ok(calls[1].includes('[0:g:0]scale=-2:512') && calls[1].includes('-update'))
+  await assert.rejects(makeSheet('/x/b.jpg', 'photo', path.join(dir, 'b.jpg'), { run: async () => { throw new Error('ffmpeg 1: kaputt') } }), /kaputt/)
+  rmSync(dir, { recursive: true, force: true })
 })

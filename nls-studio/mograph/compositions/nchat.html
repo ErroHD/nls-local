@@ -103,10 +103,12 @@
           const fit = () => {
             const cur = e.innerHTML;
             if (p.lock) e.innerHTML = orig; // a counter is measured at its final value and keeps that width
-            const max = typeof p.max === "function" ? p.max() : p.max ?? 0.7 * W;
+            // owner 2026-12-03: every text a size smaller, never wider than the TikTok-safe middle (see dkit.js)
+            const max = Math.min(0.66 * W, typeof p.max === "function" ? p.max() : p.max ?? 0.7 * W);
             e.style.fontSize = p.size ? p.size * U + "px" : "";
-            const base = parseFloat(getComputedStyle(e).fontSize), floor = Math.max(base * (p.floor ?? 0.45), 2.05 * U);
+            const css = parseFloat(getComputedStyle(e).fontSize), base = Math.max(css * 0.78, Math.min(css, 2.05 * U)), floor = Math.max(base * (p.floor ?? 0.45), 2.05 * U);
             let fs = base;
+            e.style.fontSize = base + "px";
             e.style.whiteSpace = "nowrap"; e.style.width = "auto"; e.style.textAlign = ax === 0 ? "left" : ax === 1 ? "right" : "center";
             if (e.offsetWidth > max) {
               if (lines > 1 && /\s/.test(e.textContent.trim())) {

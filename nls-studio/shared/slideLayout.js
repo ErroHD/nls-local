@@ -22,6 +22,13 @@ export const SLIDE_LAYOUT = {
   bottom: 0.85,
   minSize: 0.03,
 }
+/**
+ * TikTok's own buttons on a 9:16 picture posted as is (owner 2026-12-02: the text "geht rechts ins Profilbild rein",
+ * and at the very top it sat under "Folge ich | Freunde | Für dich"): smaller type, the block left of the right-hand
+ * button column (profile picture, like, comment, share from ~86 % of the width) and between the top bar and the
+ * name / caption at the bottom.
+ */
+export const TIKTOK_SAFE = { size: 0.03, minSize: 0.024, maxWidth: 0.6, x: 0.45, top: 0.17, bottom: 0.7 }
 /** Where the text block sits when the team picks it by hand (centre of the block, share of the height). */
 export const SLIDE_POSITIONS = { top: 0.24, middle: 0.5, bottom: 0.72 }
 
@@ -71,8 +78,7 @@ export function wrapBalanced(ctx, text, maxWidth) {
 /** Rows to draw (a long bullet continues under itself without a marker) and the font size that fits.
  *  start: the font size / width to begin with (default: the style's), shrunk until the block fits.
  *  styleId: one of SLIDE_STYLES (default "classic"); its font, tracking, pitch and widest line apply. */
-export function layoutText(ctx, text, W, H, start, styleId = DEFAULT_SLIDE_STYLE) {
-  const L = SLIDE_LAYOUT
+export function layoutText(ctx, text, W, H, start, styleId = DEFAULT_SLIDE_STYLE, L = SLIDE_LAYOUT) {
   const style = typeof styleId === "object" && styleId ? styleId : styleOf(styleId)
   const lines = slideLines(text)
   const room = (L.bottom - L.top) * H
@@ -99,8 +105,7 @@ export function coverRect(iw, ih, W, H) {
  * Centre of the text block (share of the height). Faces are boxes {x, y, w, h} normalised to the slide; the block
  * avoids them (with a margin) and otherwise stays near the middle, inside 12-85 % of the height. Without faces: middle.
  */
-export function placeBlock(blockH, H, faces = [], prefer = 0.5) {
-  const L = SLIDE_LAYOUT
+export function placeBlock(blockH, H, faces = [], prefer = 0.5, L = SLIDE_LAYOUT) {
   const half = blockH / H / 2
   const lo = Math.min(L.top + half, 0.5)
   const hi = Math.max(L.bottom - half, 0.5)
@@ -151,30 +156,33 @@ export function drawViralSlide(ctx, text, img, opts) {
     ctx.fillRect(0, 0, W, H)
   }
   // a bigger size (the doubter slideshow) scales the style up, at most 12 %: the styles are already reference-sized
-  const scale = opts.size ? Math.min(1.12, opts.size / SLIDE_LAYOUT.size) : 1
+  // opts.safe (TIKTOK_SAFE): the block keeps clear of TikTok's buttons and is drawn smaller
+  const L = opts.safe ? { ...SLIDE_LAYOUT, ...opts.safe } : SLIDE_LAYOUT
+  const scale = (opts.size ? Math.min(1.12, opts.size / SLIDE_LAYOUT.size) : 1) * (opts.safe ? L.size / SLIDE_LAYOUT.size : 1)
+  const cx = W * (L.x ?? 0.5)
   // a generated variant (shared/slideVariants.js, ids A0001 ...) or one of the five hand-made styles
   const vStyle = variant ? { ...variantLayoutStyle(variant), maxWidth: variantMaxWidth(variant) } : null
   if (variant) text = shownText(variant, text)
-  const { rows, size, pitch, height } = layoutText(ctx, text, W, H, (vStyle ?? style).size * scale, vStyle ?? styleId)
+  const { rows, size, pitch, height } = layoutText(ctx, text, W, H, (vStyle ?? style).size * scale, vStyle ?? styleId, L)
   const fixed = SLIDE_POSITIONS[opts.position]
-  const centre = fixed ? placeBlock(height, H, [], fixed) : placeBlock(height, H, faces)
+  const centre = fixed ? placeBlock(height, H, [], fixed, L) : placeBlock(height, H, faces, 0.5, L)
   const y0 = centre * H - height / 2 + pitch / 2
   // the photo under the text decides outline, shadow or fallback (slideStyles.js treatmentFor)
   let stats
   try {
     const top = Math.max(0, Math.round(centre * H - height / 2))
-    const x0 = Math.round(W * 0.1)
+    const x0 = Math.round(Math.max(0, cx - W * 0.4))
     stats = bgStats(ctx.getImageData(x0, top, Math.round(W * 0.8), Math.max(1, Math.min(H - top, Math.round(height)))).data)
   } catch {
     stats = undefined // a tainted browser canvas (photo from another origin): the safe default
   }
   if (variant) {
-    const r = drawVariantRows(ctx, rows, { x: W / 2, y0, pitch, size, v: variant, stats: stats ?? { p10: 1, p50: 1, p90: 1 } })
+    const r = drawVariantRows(ctx, rows, { x: cx, y0, pitch, size, v: variant, stats: stats ?? { p10: 1, p50: 1, p90: 1 } })
     if (opts.info) Object.assign(opts.info, { style: variant.id, variant, treatment: { kind: variant.treat, contrast: r.contrast }, box: r.box, size, rows })
     return centre
   }
   const t = treatmentFor(style, stats ?? { p10: 1, p50: 1, p90: 1 })
-  const box = drawStyledRows(ctx, rows, { x: W / 2, y0, pitch, size, style, t })
+  const box = drawStyledRows(ctx, rows, { x: cx, y0, pitch, size, style, t, emoji: opts.emoji })
   if (opts.info) Object.assign(opts.info, { style: styleId, treatment: t, box, size, rows })
   return centre
 }

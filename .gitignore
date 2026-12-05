@@ -61,6 +61,9 @@ nls-studio/docs/video-style/viral-2026-11/photo-posts/**/sound_analysis.json
 # Eriks Drive-Fotos (Quellmaterial, 359 MB, privat) - nur lokal
 slideshow-lab/drive-fotos/
 
+# generated sound kits (erik-editor/tools/sfxgen.py, built on the Mac)
+tiktok-videos/sfx-gen/
+
 # --- NLS Local (Kunden-Vorlage) ---
 # Material, Videos und Einstellungen liegen im NLS-Ordner (~/NLS), nie im Git.
 .nls/

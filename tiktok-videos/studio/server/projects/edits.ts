@@ -82,10 +82,12 @@ export function applyEdits(cur: Project, body: unknown): Project {
     sentences: cur.sentences.map((r) => {
       const e = rows.get(r.id)
       if (!e) return r
-      const { brollMark: _old, ...rest } = r
+      const { brollMark: _old, brollBurst: _burst, ...rest } = r
       const next: SentenceRow = { ...rest, brollId: isClip(e.brollId) ? e.brollId : null, auto: Boolean(e.auto), dropped: Boolean(e.dropped) }
       if (e.manualDrop === true) next.manualDrop = true
       if (e.brollMark === 'past' && next.brollId) next.brollMark = 'past'
+      const burst = Array.isArray(e.brollBurst) ? e.brollBurst.filter(isClip).slice(0, 5) : []
+      if (burst.length && next.brollId) next.brollBurst = burst
       return next
     }),
   }

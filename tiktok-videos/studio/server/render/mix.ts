@@ -6,9 +6,11 @@ import { runFfmpeg } from './ffmpeg'
 export const LEAD = 0.4
 /** Room after the last word so the ending does not feel chopped. */
 export const TAIL = 0.6
-const MUSIC_DB = -18
-/** Every effect peaks here, about 12 dB under a voice peaking near full scale (style guide: 8–14). */
-export const SFX_DB = -12
+/** Music bed level (was -18; owner 2026-12-03 evening: "überall ... die Hintergrundmusik" lauter). */
+const MUSIC_DB = -14
+/** Every effect peaks here, about 7 dB under a voice peaking near full scale (was -12; owner 2026-12-03: "die Sounds
+ *  sind viel zu leise, du musst lauter machen", Just Cut and Storytelling). */
+export const SFX_DB = -7
 /** Effects are cut after this (or their own maxSeconds) and fade out at the end, so long tails never pile up. */
 export const SFX_MAX = 1.5
 const SFX_FADE = 0.3

@@ -146,3 +146,22 @@ describe('sparse b-roll (Just cut, Benya 2026-11-14: "viel zu viele Clips")', ()
     for (let i = 1; i < idx.length; i++) expect(idx[i] - idx[i - 1]).toBeGreaterThanOrEqual(4)
   })
 })
+
+test('a quick run of four clips now and then, never in every video', async () => {
+  const { planBroll, BURST } = await import('./broll.mjs')
+  const sentences = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, text: i % 4 === 1 ? 'Wir reisen um die ganze Welt' : 'und dann', start: i * 2, end: i * 2 + 1.9 }))
+  const clips = Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, categories: ['reisen'] }))
+  let runs = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const plan = planBroll(sentences, clips, { seed, sparse: true })
+    const keys = Object.keys(plan).filter((k) => k.startsWith(BURST))
+    expect(keys.length).toBeLessThanOrEqual(1)
+    if (keys.length) {
+      runs++
+      expect(plan[keys[0]].length).toBe(3)
+      expect(new Set([plan[keys[0].slice(BURST.length)], ...plan[keys[0]]]).size).toBe(4)
+    }
+  }
+  expect(runs).toBeGreaterThan(40)
+  expect(runs).toBeLessThan(130)
+})

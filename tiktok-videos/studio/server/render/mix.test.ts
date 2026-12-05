@@ -48,7 +48,7 @@ describe('mixGraph', () => {
   const VOICE =
     '[0:a]atrim=start=0.500:duration=2.000,asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,adelay=400:all=1,apad=whole_dur=3.000'
   const BED =
-    '[1:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration=3.000,volume=-18dB[bed];' +
+    '[1:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration=3.000,volume=-14dB[bed];' +
     '[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=350[duck]'
 
   it('without sfx builds exactly the graph it built before', () => {
@@ -69,9 +69,9 @@ describe('mixGraph', () => {
     ]
     const { inputs, graph } = mixGraph({ ...base, music: 'm.mp3', sfx })
     expect(inputs).toEqual(['-i', 'stimme.m4a', '-stream_loop', '-1', '-i', 'm.mp3', '-i', 'D:/sfx/pop.mp3', '-i', 'D:/sfx/whoosh.wav'])
-    expect(SFX_DB).toBe(-12)
-    expect(graph).toContain(`[2:a]atrim=duration=1.500,aresample=48000,aformat=channel_layouts=stereo,afade=t=out:st=1.200:d=0.300,volume=-10.0dB,adelay=0:all=1[x0]`)
-    expect(graph).toContain(`[3:a]atrim=duration=1.500,aresample=48000,aformat=channel_layouts=stereo,afade=t=out:st=1.200:d=0.300,volume=-12.0dB,adelay=1250:all=1[x1]`)
+    expect(SFX_DB).toBe(-7)
+    expect(graph).toContain(`[2:a]atrim=duration=1.500,aresample=48000,aformat=channel_layouts=stereo,afade=t=out:st=1.200:d=0.300,volume=-5.0dB,adelay=0:all=1[x0]`)
+    expect(graph).toContain(`[3:a]atrim=duration=1.500,aresample=48000,aformat=channel_layouts=stereo,afade=t=out:st=1.200:d=0.300,volume=-7.0dB,adelay=1250:all=1[x1]`)
     expect(graph).toContain('[x0][x1]amix=inputs=2:duration=longest:normalize=0[sfx]')
     expect(graph).toContain(BED)
     expect(graph).toMatch(/\[v\]\[duck\]\[sfx\]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0\.95\[a\]$/)
@@ -82,7 +82,7 @@ describe('mixGraph', () => {
     const { inputs, graph } = mixGraph({ ...base, music: null, sfx: [{ at: 0.1, path: 'p.wav', peakDb: -6 }] })
     expect(inputs).toEqual(['-i', 'stimme.m4a', '-i', 'p.wav'])
     expect(graph).toBe(
-      `${VOICE}[v];[1:a]atrim=duration=1.500,aresample=48000,aformat=channel_layouts=stereo,afade=t=out:st=1.200:d=0.300,volume=-6.0dB,adelay=100:all=1[sfx];` +
+      `${VOICE}[v];[1:a]atrim=duration=1.500,aresample=48000,aformat=channel_layouts=stereo,afade=t=out:st=1.200:d=0.300,volume=-1.0dB,adelay=100:all=1[sfx];` +
         '[v][sfx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]',
     )
   })

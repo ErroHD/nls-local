@@ -7,7 +7,10 @@
 //   snappy  - finger snaps, flicks, punchy hits
 // Levels: every file measured (high-passed at 150 Hz, momentary max; sfx-levels.mjs), so a kit sits at the same
 // distance under the voice as any other.
-import { DELTA, ERIK_SOUNDS, gainFor } from './sfx-levels.mjs'
+import { DELTA, ERIK_SOUNDS, gainFor, registerLevels } from './sfx-levels.mjs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import path from 'node:path'
 import { pickFresh } from './variety.mjs'
 import { TIKTOK_DIR } from './paths.mjs'
 
@@ -47,7 +50,67 @@ export const SOUND_KITS = {
     click: [E('click_snap.wav')], shutter: [E('shutter_dslr.wav')], chime: [E('notify_m2.wav')], typing: [E('pro_typing_run_soft.wav')], riser: [E('riser_build.wav')],
   },
 }
-export const KIT_NAMES = Object.keys(SOUND_KITS)
+export const HAND_KITS = Object.keys(SOUND_KITS)
+export let KIT_NAMES = Object.keys(SOUND_KITS)
+
+// Generated kits (owner 2026-12-03: "viele Soundeffekte ... um Variation einzubringen, da es sehr viele Leute mit
+// diesem Prompt machen werden"): erik-editor/tools/sfxgen.py turns the recordings above into many kits with their own
+// character (pitch, sub under the hit, air over the whoosh, double clicks ...), each file measured like the recordings.
+export const GEN_DIR = (process.env.NLS_SFX_GEN_DIR || `${TIKTOK_DIR}/sfx-gen`).replace(/\\/g, '/')
+export const GEN_KITS = Number(process.env.NLS_SFX_GEN_KITS ?? 32)
+
+/** Reads GEN_DIR/manifest.json into SOUND_KITS (returns how many generated kits are in). */
+export function loadGenKits(dir = GEN_DIR) {
+  const file = `${dir}/manifest.json`
+  if (!existsSync(file)) return 0
+  let man
+  try { man = JSON.parse(readFileSync(file, 'utf8')) } catch { return 0 }
+  registerLevels(man.mmax ?? {})
+  let n = 0
+  for (const [name, roles] of Object.entries(man.kits ?? {})) {
+    const kit = {}
+    for (const [role, files] of Object.entries(roles)) {
+      kit[role] = files.map((f) => `${dir}/${f}`)
+      for (const f of files) ROLE_OF[f] = role
+    }
+    SOUND_KITS[name] = kit
+    n++
+  }
+  KIT_NAMES = Object.keys(SOUND_KITS)
+  return n
+}
+loadGenKits()
+
+/** Every recording by role (the material sfxgen.py builds from). */
+export function roleBank() {
+  const bank = {}
+  for (const [name, role] of Object.entries(ROLE_OF)) {
+    if (/^gk\d+-/.test(name)) continue
+    const file = [E(name), N(name)].find((f) => existsSync(f))
+    if (file) (bank[role] ??= []).push(file)
+  }
+  return bank
+}
+
+/** Builds the generated kits once (in the background; the hand kits play meanwhile). */
+export function ensureGenKits({ python, tools, log = () => {} }) {
+  if (existsSync(`${GEN_DIR}/manifest.json`) || !python || !existsSync(path.join(tools, 'sfxgen.py'))) return Promise.resolve(loadGenKits())
+  mkdirSync(GEN_DIR, { recursive: true })
+  const roles = `${GEN_DIR}/roles.json`
+  writeFileSync(roles, JSON.stringify(roleBank()))
+  log(`  Sound-Pakete: baue ${GEN_KITS} neue (einmalig)`)
+  return new Promise((resolve) => {
+    const p = spawn(python, ['-I', path.join(tools, 'sfxgen.py'), GEN_DIR, roles, '--kits', String(GEN_KITS)], { stdio: ['ignore', 'ignore', 'pipe'] })
+    let err = ''
+    p.stderr.on('data', (d) => { err = (err + d).slice(-400) })
+    p.on('error', (e) => { log(`  Sound-Pakete: ${e.message}`); resolve(0) })
+    p.on('close', (code) => {
+      const n = loadGenKits()
+      log(code === 0 ? `  Sound-Pakete: ${n} neue bereit` : `  Sound-Pakete fehlgeschlagen: ${err.trim().split('\n').pop()}`)
+      resolve(n)
+    })
+  })
+}
 
 /** The kit for this video: another one than the last two. */
 export const pickKit = (seed, recent = []) => pickFresh(KIT_NAMES, recent, seed ^ 0x50d, 2, 'soundKit')

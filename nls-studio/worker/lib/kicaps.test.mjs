@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   ALL_KITS, backstopFor, bandStats, BOX_TEXT, buildKitAss, FONT_EM, KIT_EM, KIT_POP, CAP_FONTS, CAP_KITS, clipStats, contrastHex, cutColours, fontMeasurer, hueDist, hueOf, insideZone,
   makePhrases, MIN_CONTRAST, OUTLINE, PALETTE_IDS, PALETTES, pickCapLook, pickEmphasis, tintOf,
@@ -245,7 +245,9 @@ describe('caption emphasis: colour from the first second', () => {
   })
 })
 
-describe('caption looks: rotation between videos', () => {
+describe('caption looks: rotation between videos (KI_CAPS=kits)', () => {
+  beforeAll(() => { process.env.KI_CAPS = 'kits' })
+  afterAll(() => { delete process.env.KI_CAPS })
   for (const seed of [1, 99, 12345]) {
     it(`#${seed}: kit never one of the last two standard kits, palette never one of the last four, all come round`, () => {
       let h = {}
@@ -269,7 +271,19 @@ describe('caption looks: rotation between videos', () => {
 })
 
 describe('planKi carries the caption look', () => {
+  it('documentary captions by default (owner 2026-12-02): no kit, small Poppins', async () => {
+    const { loadKiClips, kiPool, planKi, DOC_STYLES } = await import('./kistory.mjs')
+    const KI = loadKiClips()
+    const pool = kiPool(Object.entries(KI).filter(([id]) => !id.startsWith('_')).map(([id, v]) => ({ id, name: v.name, file: `${id}.mov`, dur: v.role === 'old' ? 2.5 : v.role === 'revenue' ? 6.2 : 8, w: 1080, h: 1920, fps: 30 })), { ki: KI })
+    const v = voice(TEXT1)
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const p = planKi({ words: v.words, dur: v.dur, pool, seed })
+      expect(p.variant.capKit).toBeUndefined()
+      expect(Object.keys(DOC_STYLES)).toContain(p.variant.capStyle) // small serious faces, varied (owner 2026-12-03)
+    }
+  })
   it('a kit and a palette in every plan, special -> single, KI_CAPS=classic switches it off', async () => {
+    process.env.KI_CAPS = 'kits'
     const { loadKiClips, kiPool, planKi } = await import('./kistory.mjs')
     const KI = loadKiClips()
     const pool = kiPool(

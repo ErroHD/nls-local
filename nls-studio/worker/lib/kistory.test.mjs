@@ -274,6 +274,14 @@ describe('captions (§4) and safe zone', () => {
 
 describe('variety between videos (§1 Abwechslung)', () => {
   function run(n, seed) {
+    process.env.KI_CAPS = 'kits' // the rotation of the old looks (documentary captions are the default since 2026-12-02)
+    try {
+      return runKits(n, seed)
+    } finally {
+      delete process.env.KI_CAPS
+    }
+  }
+  function runKits(n, seed) {
     let h = {}
     const out = []
     let x = seed
@@ -287,9 +295,9 @@ describe('variety between videos (§1 Abwechslung)', () => {
   }
   for (const seed of [1, 99, 12345]) {
     const vs = run(24, seed)
-    // Benya 2026-12-01: the 1:1 window (a small square on black) looked broken; every KI-Story is full 9:16 now
-    it(`#${seed}: always full 9:16, never the 1:1 window`, () => {
-      expect(vs.every((v) => v.layout === 'full')).toBe(true)
+    // owner 2026-12-03: two square windows, then one full 9:16 ("jedes dritte Video nur in 9:16")
+    it(`#${seed}: every third video full 9:16, the others the square window`, () => {
+      expect(vs.map((v) => v.layout).join(' ')).toBe(Array.from({ length: 24 }, (_, i) => (i % 3 === 2 ? 'full' : 'sq')).join(' '))
     })
     it(`#${seed}: special captions every 3rd-4th video, standard styles rotate`, () => {
       const sp = vs.map((v, i) => (v.special ? i : -1)).filter((i) => i >= 0)
@@ -303,7 +311,9 @@ describe('variety between videos (§1 Abwechslung)', () => {
     it(`#${seed}: two tension techniques, not the last video's`, () => {
       for (let i = 0; i < vs.length; i++) {
         expect(vs[i].technique).toHaveLength(2)
-        if (i) for (const t of vs[i].technique) expect(vs[i - 1].technique).not.toContain(t)
+        // with four serious techniques (2026-12-02) one may come back when the fresh ones do not go together
+        if (i) expect(vs[i].technique.filter((t) => vs[i - 1].technique.includes(t)).length).toBeLessThanOrEqual(1)
+        expect(vs[i].technique.some((t) => t === 'slowfast' || t === 'slowmo')).toBe(false)
         expect(vs[i].technique.filter((t) => t === 'freeze' || t === 'openq').length).toBeLessThanOrEqual(1)
       }
     })
@@ -347,10 +357,10 @@ describe('ffmpeg (seg.sh / render.sh)', () => {
     const bl = segmentArgs({ kind: 'black', frames: 12, clip: null }, 'b.mp4', { layout: 'sq' })[0]
     expect(bl.join(' ')).toContain('color=black:s=1080x1080:r=60')
   })
-  it('final: 1:1 padded at y 420, only the mastered voice, cut to the voice length', () => {
+  it('final: 1:1 padded at y 360, only the mastered voice, cut to the voice length', () => {
     const a = finalArgs({ cat: 'cat.mp4', audio: 'voice.wav', ass: 'sub.ass', fontsDir: 'fonts', layout: 'sq', dur: 21.37, out: 'o.mp4', encode: ['-c:v', 'libx264'] })
     const fc = a[a.indexOf('-filter_complex') + 1]
-    expect(fc).toContain('pad=1080:1920:0:420:black')
+    expect(fc).toContain('pad=1080:1920:0:360:black')
     expect(fc).toContain('ass=sub.ass:fontsdir=fonts')
     expect(fc).not.toContain('loudnorm') // never inside the video graph (holes in the sound, 2026-11-22)
     expect(a[a.indexOf('-t') + 1]).toBe('21.370')
@@ -439,8 +449,9 @@ describe('words the model skipped', () => {
 
 describe("Erik's material (ki-story/material, NACHTRAG 22.11.)", () => {
   const texte = parseTexte(readFileSync(new URL('../../../ki-story/material/texte.md', import.meta.url), 'utf8'))
-  it('reads the ten texts, without his notes, with his [corrections]', () => {
-    expect(Object.keys(texte).map(Number).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  it('reads all sixteen texts, without his notes, with his [corrections]', () => {
+    expect(Object.keys(texte).map(Number).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+    expect(texte[15]).toContain('Rich-Kid-Leben')
     expect(texte[5]).toContain('Online-Wissensbereich unterwegs und')
     expect(texte[5]).not.toMatch(/Untertitel|\(/)
     expect(texte[8]).toContain('den er lernte.')
@@ -520,7 +531,8 @@ describe("Erik's material (ki-story/material, NACHTRAG 22.11.)", () => {
       const k = plan.findIndex((s) => s.kind === 'kid')
       if (plan[k - 1]?.clip?.class) cls++
     }
-    expect(cls).toBeGreaterThanOrEqual(8)
+    // 7 of 10 since the opener became a checked face clip (2026-12-03), which moves the draws after it
+    expect(cls).toBeGreaterThanOrEqual(7)
   })
   it('without #1 the number takes one of his other revenue clips', () => {
     const v = voice(TEXT1)
@@ -559,5 +571,46 @@ describe('the number wins over the past (Audio 1: "ca. 80.000 Euro" right before
       for (const s of old) expect(s.t0).toBeGreaterThanOrEqual(rev.t1 - 1e-6)
       expect(cuts.some((s) => s.kind === 'kid')).toBe(true) // "Kinderzimmer" keeps its headset clip
     }
+  })
+})
+
+describe('Audio 10 beat edit', async () => {
+  const { beatTail, isAudio10, A10 } = await import('./kistory.mjs')
+  it('finds Audio 10 by name only', () => {
+    expect(isAudio10('KI-Audio 10.mp3')).toBe(true)
+    expect(isAudio10('KI-Audio 1.mp3')).toBe(false)
+    expect(isAudio10('KI-Audio 11')).toBe(false)
+  })
+  it('cuts every 0.55 s after the drop and ends on 17.3 s with the long ones', () => {
+    const t = beatTail()
+    expect(t[0].t0).toBeCloseTo(A10.drop, 2)
+    expect(t.at(-1).t1).toBeCloseTo(A10.end, 2)
+    const lens = t.map((c) => +(c.t1 - c.t0).toFixed(2))
+    expect(lens.slice(0, 6).every((l) => Math.abs(l - 0.55) < 0.02)).toBe(true)
+    expect(lens.slice(-3)).toEqual([1.1, 1.1, 2.2])
+  })
+})
+
+describe('owner 2026-12-05: the clip shows what he talks about', async () => {
+  const { topicOfWord, clipShows, assignClips } = await import('./kistory.mjs')
+  it('Rolex, Privatjet, Auto become topics', () => {
+    expect(topicOfWord('Rolex.')).toBe('watch')
+    expect(topicOfWord('Privatjet')).toBe('jet')
+    expect(topicOfWord('Ferrari,')).toBe('car')
+  })
+  it('a jet ski is no jet, the watch clip is a watch', () => {
+    expect(clipShows({ group: 'jetski', note: 'Jetski' }, 'jet')).toBe(false)
+    expect(clipShows({ group: 'jet-watch', note: 'Privatjet, schaut auf seine Rolex' }, 'watch')).toBe(true)
+    expect(clipShows({ group: 'plane', note: 'Flugzeugfenster' }, 'jet')).toBe(true)
+  })
+  it('a cut about the Rolex gets the watch clip', () => {
+    const pool = [
+      { id: 'a', role: 'him', face: true, group: 'g1', note: 'Läuft', dur: 9 },
+      { id: 'b', role: 'him', face: true, group: 'g2', note: 'Terrasse', dur: 9 },
+      { id: 'w', role: 'him', face: true, group: 'jet-watch', note: 'Privatjet, schaut auf seine Rolex', dur: 9 },
+      { id: 'c', role: 'him', face: true, group: 'g3', note: 'Hotel', dur: 9 },
+    ]
+    const cuts = [{ t0: 0, t1: 2, kind: 'cut' }, { t0: 2, t1: 4, kind: 'cut', topic: 'watch' }, { t0: 4, t1: 6, kind: 'cut' }]
+    for (let seed = 1; seed < 20; seed++) expect(assignClips(cuts, pool, { seed })[1].clip.id).toBe('w')
   })
 })

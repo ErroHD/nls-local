@@ -98,7 +98,8 @@ export async function cutVoice(input, output, spans, tmpDir) {
   const graph = `${parts.join(';')};${spans.map((_, i) => `[s${i}]`).join('')}concat=n=${spans.length}:v=0:a=1[out]`
   const script = path.join(tmpDir, 'voicecut.txt')
   writeFileSync(script, graph)
-  await ffmpeg(['-v', 'error', '-y', '-i', input, '-filter_complex_script', script, '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_s16le', output])
+  // "-/filter_complex <file>" reads the graph from a file (ffmpeg 7+); -filter_complex_script is gone in ffmpeg 8+
+  await ffmpeg(['-v', 'error', '-y', '-i', input, '-/filter_complex', script, '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_s16le', output])
 }
 
 /**

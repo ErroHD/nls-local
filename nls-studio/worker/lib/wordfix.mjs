@@ -1,3 +1,5 @@
+import { readFileSync as readFixes } from 'node:fs'
+
 // Words Whisper mishears in these voiceovers (user 2026-11-14: "bei Business sagst du BIS, das macht gar keinen
 // Sinn"), found in the cached transcripts: "BIS-Modell" is "Business-Modell", "VU" is the "FYP". And phrases that
 // must never be split over two captions ("von A bis Z" gave a lone "Z ERKLÄRT.").
@@ -7,18 +9,31 @@ const FIX = [
   [/^Biz(?=-Modell)/i, 'Business'],
   [/^VU([.,!?]?)$/, 'FYP$1'],
   // "kein totes Business-Modell" came out as one word in the Studio transcript
-  [/^Todesbiss-?modell/i, 'totes Business-Modell'],
-  [/^(Biss|Bis|Bisnes|Bissnes|Biznes)-?modell/i, 'Business-Modell'],
+  [/^Tod(e)?s-?biss(en)?-?modell/i, 'totes Business-Modell'],
+  [/^(Bissen|Biss|Bis|Bisnes|Bissnes|Biznes)-?modell/i, 'Business-Modell'],
   // 2026-11-14 test renders: "Toten-Bistens-Modell" on a caption, "VORHERFAHRUNG" as a big title
   [/^Toten-?Bistens-?modell/i, 'totes Business-Modell'],
   [/^Tod(e)?s-?business(-?modell)?/i, 'totes Business-Modell'],
   [/^Vorherfahrung/i, 'Vorerfahrung'],
   // 1.7.2c (the 1.7.2b test take): "High-Ticket Sales" heard as "Heitige Sales"; never "heutige" (a real word)
+  // 2026-12-02 (owner: "da stand folk drinne"): "folg mir rein" heard as "Skill -Folk rein"; folk is no word he says
+  [/^-?([Ff])olk(?=[.,!?]?$)/, '$1olg'],
+  // "Kommentier Skill" heard as one word
+  [/^(Kommentier|Kommentiere|Kommentiert)skil+(?=[.,!?]?$)/i, '$1 Skill'],
   [/^(Heitige|Heitiket|Haitiket|Hightiget|Heiticket|Hai-?Ticket)(?=[.,!?]?$)/i, 'High-Ticket'],
+  // 2026-12-03 (owner: "statt POV ... das passt einfach nicht"; checked transcripts): words no German speaker says
+  [/^P[ie]wi[,:]?$/i, 'POV:'],
+  // "kein totes Business-Modell" as two words (Just Cut 2026-12-03: "Kein Todsbiss Modell")
+  [/^Tod(e)?s-?biss(en)?$/i, 'totes'],
+  [/^Scamp(?=[.,!?]?$)/, 'Scam'],
+  // "für die ganzen Hater, NIDA" (Just Cut 2026-12-03)
+  [/^NIDA(?=[.,!?]?$)/, 'Neider'],
+  [/^weitergeschrottet/i, 'weitergescrollt'],
+  [/^Guts(video|gespräch)/i, (_, x) => `gutes ${x[0].toUpperCase()}${x.slice(1)}`],
 ]
 // a word misheard only after a given word: "kommentiert das Wort gilt" is "das Wort Skill"
 // 1.7.3 (take IMG_5048): "High-Ticket Sales" heard as "High-Ticket Zelt"
-const AFTER = [[/^wort$/i, /^gilt([.,!?]?)$/i, 'Skill$1'], [/^highticket$/i, /^(Zelt|Zelts|Seltz|Selz|Sells)([.,!?]?)$/i, 'Sales$2']]
+const AFTER = [[/^(tote?s|tod(e)?s-?biss(en)?)$/i, /^Modell([.,!?]?)$/, 'Business-Modell$1'], [/^wort$/i, /^gilt([.,!?]?)$/i, 'Skill$1'], [/^(high)?ticket$/i, /^(Zelt|Zelts|Zelz|Seltz|Selz|Sells)([.,!?]?)$/i, 'Sales$2']]
 // several words that stay one caption unit
 const KEEP = [[/^A$/, /^bis$/i, /^Z[.,!?]?$/]]
 
@@ -108,4 +123,50 @@ export function cleanClause(text, { min = 1, max = 7 } = {}) {
   if (ws.every((w) => INTERJECTION.test(bareW(w)))) return null
   // a question keeps its mark (the question template reads it)
   return ws.join(' ') + (/\?["“']?\s*$/.test(String(text)) ? '?' : '')
+}
+
+// ------------------------------------------------------------------ checked transcripts (owner 2026-12-03)
+// The 19 Storytelling voiceovers come back all day: their transcripts are read once by a person and the clear
+// mishearings fixed (data/voice-fixes.json, keyed by the voice file's sha1 as lib/erik.mjs caches the words).
+let VOICE_FIXES = null
+const voiceFixes = () => {
+  if (!VOICE_FIXES) {
+    try { VOICE_FIXES = JSON.parse(readFixes(new URL('../data/voice-fixes.json', import.meta.url), 'utf8')) } catch { VOICE_FIXES = {} }
+  }
+  return VOICE_FIXES
+}
+
+/**
+ * Raw transcript words ([{w, s, e}]) with the checked fixes of this voice: a fix applies only where the word is
+ * still the one it was written for (a new transcript model leaves the words alone), '' drops the word, several
+ * words share its time.
+ */
+export function fixVoice(hash, words, fixes = voiceFixes()[hash]) {
+  if (!Array.isArray(fixes) || !fixes.length) return words
+  const at = new Map(fixes.filter(([i, old]) => words[i] && words[i].w.trim() === old).map(([i, , to]) => [i, to]))
+  if (!at.size) return words
+  const out = []
+  words.forEach((w, i) => {
+    if (!at.has(i)) return out.push(w)
+    const parts = String(at.get(i)).split(/\s+/).filter(Boolean)
+    const step = (w.e - w.s) / Math.max(1, parts.length)
+    parts.forEach((p, k) => out.push({ ...w, w: p, s: Math.round((w.s + k * step) * 100) / 100, e: Math.round((w.s + (k + 1) * step) * 100) / 100 }))
+  })
+  return out
+}
+
+/**
+ * Caption fixes from the plan (Just Cut: Claude reads what he says while planning, owner 2026-12-03 "Untertitel immer
+ * passend zu dem, was gesagt wird ... viel umgangssprachlich"): [heard, right] pairs replace whole caption words,
+ * punctuation kept. Only caption scenes (wordCluster with caption: true) change.
+ */
+export function fixCaptions(scenes, fixes) {
+  const map = new Map((fixes ?? []).filter((f) => Array.isArray(f) && f[0] && typeof f[1] === 'string').map(([a, b]) => [String(a).toLowerCase(), b]))
+  if (!map.size) return scenes
+  const one = (t) => {
+    const m = /^([„"'(]*)(.*?)([.,!?;:“"')]*)$/u.exec(String(t))
+    const to = map.get(m[2].toLowerCase())
+    return to == null ? t : `${m[1]}${to}${/[.,!?;:]$/.test(to) ? '' : m[3]}`
+  }
+  return scenes.map((x) => (x.caption && Array.isArray(x.words) ? { ...x, words: x.words.map((w) => (Array.isArray(w) ? [one(w[0]), ...w.slice(1)] : w)) } : x))
 }

@@ -96,8 +96,9 @@ export function justCutCards(p: Project, plan: { takes: TakePlan[]; total: numbe
 }
 
 /** B-roll cuts in LEAD seconds before its sentence (Vox pacing), never inside the previous one. */
-export function brollOverlays(p: Project, plan: { takes: TakePlan[] }): { sourceId: string; at: number; duration: number }[] {
-  const out: { sourceId: string; at: number; duration: number }[] = []
+export const BURST_SHOT = 0.5
+export function brollOverlays(p: Project, plan: { takes: TakePlan[] }): { sourceId: string; at: number; duration: number; burst?: boolean }[] {
+  const out: { sourceId: string; at: number; duration: number; burst?: boolean }[] = []
   let prevEnd = 0
   for (const row of p.sentences) {
     if (row.dropped || !row.brollId) continue
@@ -105,6 +106,17 @@ export function brollOverlays(p: Project, plan: { takes: TakePlan[] }): { source
     if (!o || o.end - o.start <= 0.2) continue
     const at = Math.max(0, o.start - LEAD, prevEnd)
     if (o.end - at <= 0.2) continue
+    if (row.brollBurst?.length) {
+      // the quick run: as many ~0.5 s shots as the sentence holds (at least 0.35 s each), every one a cut on a click
+      const ids = [row.brollId, ...row.brollBurst]
+      const n = Math.min(ids.length, Math.floor((o.end - at) / 0.35))
+      if (n >= 3) {
+        const shot = Math.min(BURST_SHOT, (o.end - at) / n)
+        ids.slice(0, n).forEach((id, k) => out.push({ sourceId: id, at: at + k * shot, duration: shot, burst: true }))
+        prevEnd = at + n * shot
+        continue
+      }
+    }
     // optional cap: the b-roll covers only the first brollMax seconds, then the speaker is back
     const duration = p.justcut.brollMax ? Math.min(o.end - at, p.justcut.brollMax) : o.end - at
     out.push({ sourceId: row.brollId, at, duration })

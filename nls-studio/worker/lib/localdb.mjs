@@ -235,6 +235,16 @@ export function readPlan(file) {
   }
 }
 
+/** The caption fixes of a plan file ([[heard, right], ...]), [] when there are none. */
+export function readPlanFixes(file) {
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'))
+    return Array.isArray(j?.fixes) ? j.fixes.filter((f) => Array.isArray(f) && f.length === 2) : []
+  } catch {
+    return []
+  }
+}
+
 /**
  * Writes `<dir>/<job8>.dump.json`, marks the job "Wartet auf Plan" and waits for `<dir>/<job8>.plan.json`
  * (local/skills/plan-video.md tells Claude Code how to write it). Returns its scenes, or null after

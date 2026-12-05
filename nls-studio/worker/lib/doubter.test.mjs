@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { unzipSync } from 'fflate'
 import { lintViral, SLIDE_LAYOUT } from '../../shared/slideLayout.js'
 import {
-  BEATS, CTAS, DOUBTER_SIZE, FLEXES, NOT_ICP, QUOTES, badSales, isMoney, loadSlidePhotos, makeDoubter, moneySlide,
+  BEATS, CTAS, DOUBTER_SIZE, FLEX_EMOJI, FLEXES, NOT_ICP, QUOTES, badSales, isMoney, loadSlidePhotos, makeDoubter, moneySlide,
   pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter,
 } from './doubter.mjs'
 import { loadSounds } from './viral.mjs'
@@ -32,8 +32,8 @@ describe('doubter texts', () => {
     for (const st of stories) {
       expect([3, 4]).toContain(st.slides.length)
       expect(st.roles).toHaveLength(st.slides.length)
-      expect(st.slides[0]).toMatch(/^„[^“]+“$/u) // no emoji: rendered as a blue dot (2026-11-30)
-      expect(FLEXES.map((f) => f.text)).toContain(st.slides[1])
+      expect(st.slides[0]).toMatch(/^🗣️ „[^“]+“$/u) // Apple's 🗣️ (2026-12-05; the font's was a blue dot)
+      expect(FLEXES.some((f) => FLEX_EMOJI.some((e) => st.slides[1] === f.text + e))).toBe(true)
       if (st.slides.length === 4) {
         expect(st.roles[2]).toBe('proof')
         expect(BEATS).toContain(st.slides[2])
@@ -47,7 +47,7 @@ describe('doubter texts', () => {
   test('the answer fits who is talking (Bro for colleagues, Sie for the boss)', () => {
     for (const st of stories) {
       const q = QUOTES.find((x) => st.slides[0].includes(x.text))
-      const f = FLEXES.find((x) => x.text === st.slides[1])
+      const f = FLEXES.find((x) => st.slides[1].startsWith(x.text))
       expect(f.groups.includes('*') || f.groups.includes(q.group)).toBe(true)
     }
   })
@@ -71,10 +71,8 @@ describe('doubter texts', () => {
     const first = makeDoubter(7)
     expect(makeDoubter(7, counts({ [first.id]: 1 })).slides[0]).not.toBe(first.slides[0])
   })
-  test('every second order is a doubter slideshow, every one when the bank is empty', () => {
-    const share = SEEDS.filter((s) => wantsDoubter(s, true)).length / SEEDS.length
-    expect(share).toBeGreaterThan(0.3)
-    expect(share).toBeLessThan(0.7)
+  test('every order is a doubter slideshow (owner 2026-12-05)', () => {
+    for (const s of SEEDS) expect(wantsDoubter(s, true)).toBe(true)
     for (const s of SEEDS) expect(wantsDoubter(s, false)).toBe(true)
   })
 })

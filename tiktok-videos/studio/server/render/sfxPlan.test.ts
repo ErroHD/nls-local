@@ -55,6 +55,9 @@ describe('sfx cues', () => {
   it('no sound on ordinary cuts', () => {
     expect(anonymCues([30, 30, 30], [false, false, false], [])).toEqual([{ at: 0, role: 'hook' }])
     expect(justCutCues({ overlays: [{ at: 1, duration: 1, past: false }], sentences: [] })).toEqual([{ at: 0, role: 'hook' }])
+    const run = justCutCues({ overlays: [0, 1, 2, 3].map((k) => ({ at: 2 + k * 0.5, duration: 0.5, past: false, burst: true })), sentences: [] })
+    expect(run.filter((c) => c.role === 'burst').length).toBe(4)
+    expect(capCues(run).filter((c) => c.role === 'burst').length).toBe(4)
   })
 
   it('keeps 250 ms between effects (hook before shutter before ding) and one ding per video', () => {

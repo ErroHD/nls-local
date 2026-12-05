@@ -60,9 +60,9 @@ describe('ranking puts other people\'s material last', () => {
   })
   test('viral: a story another person got is skipped while others are free', () => {
     const stories = [{ id: 's1', mode: 'cuts' }, { id: 's2', mode: 'cuts' }, { id: 's3', mode: 'cuts' }]
-    for (let seed = 1; seed < 40; seed++) expect(pickStory(seed, {}, { stories, taken: new Set(['s1', 's2']) }).id).toBe('s3')
+    for (let seed = 1; seed < 40; seed++) expect(pickStory(seed, {}, { stories, taken: new Set(['s1', 's2']), gen: 0 }).id).toBe('s3')
     // all taken: still a story (the combination guard keeps the video itself unique)
-    expect(pickStory(5, {}, { stories, taken: new Set(['s1', 's2', 's3']) })).not.toBeNull()
+    expect(pickStory(5, {}, { stories, taken: new Set(['s1', 's2', 's3']), gen: 0 })).not.toBeNull()
   })
 })
 

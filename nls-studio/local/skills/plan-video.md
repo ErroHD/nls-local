@@ -66,6 +66,14 @@ nächste noch nicht gezeigte Design der Art. Nie zweimal dasselbe Design in eine
 
 ## Regeln (vom Kunden abgenommen, docs/FORMATE.md „Just Cut“)
 
+- **Ergänzen, nicht spiegeln (Kunde 2026-12-05, Referenz @poehmerers „Schick das an Claude“):** Grafiken zeigen
+  **visuell**, was er sagt (Zahl, Ablauf, Absage, Vergleich), nur **Stichpunkte**, kein Satz, der gleichzeitig als
+  Untertitel läuft. `jkinetic` wiederholt das Gesagte als Text: höchstens **1×** pro Video und nur am Anfang
+  (`role: open`); sonst lieber eine Grafik mit Bild oder `none`. Labels 1–2 Wörter.
+- **Ein Fokuspunkt:** nie gleichzeitig oben, Mitte und unten etwas; die Grafik ist in ihrem Moment das Einzige
+  neben ihm.
+- **Safe Zone:** nichts rechts unten und unten (Kommentare, Likes, Beschreibung).
+
 - **Nichts erfinden: alles, was im Bild steht, wird gesagt.** Labels kurz, korrektes Deutsch, aus dem Gesagten (Groß-/
   Kleinschreibung und Satzzeichen darfst du richten). Keine Zahlen erfinden, keine Zusätze („nach 6 Monaten“, „Umsatz“,
   „Monat 1“), wenn sie nicht gesagt werden. Eine Zahl nur, wenn sie im Fenster gesagt wird. Was du leer lässt, bleibt leer
@@ -74,8 +82,11 @@ nächste noch nicht gezeigte Design der Art. Nie zweimal dasselbe Design in eine
   Ein Satz vom Ende des Fensters lässt die Bühne vorher leer, einer über `max_end` hinaus wird abgeschnitten. Darum: den
   Teilsatz nehmen, der am Fensteranfang beginnt (`clauses`), ganz (bis zum Komma/Punkt), und nur wenn `fits: true`.
   Eine `phrase`, die so nicht am Stück gesagt wird oder nicht passt, lässt der Worker weg (steht im Log: „weggelassen“).
-- Variation: jede Szene höchstens 2× pro Video, `jkinetic` höchstens 4× (jede bekommt ein anderes Aussage-Design), nie
-  zwei gleiche direkt nacheinander. Lieber `none` als eine Wiederholung oder ein sinnloses Bild — aber **viele Grafiken**:
+- Variation: jede Szene höchstens 2× pro Video, `jkinetic` höchstens 1× (siehe „Ergänzen, nicht spiegeln“), nie
+  zwei gleiche direkt nacheinander. **`none` dazwischen zählt nicht:** der Worker vergleicht mit der letzten gezeigten
+  Szene und lässt eine gleiche `comp` still weg, auch mit anderem `design` (zwei `jkinetic` mit nur `none` dazwischen →
+  die zweite fehlt). Aussagen darum mit Zahlen, Absagen und Abläufen abwechseln. Lieber `none` als eine Wiederholung
+  oder ein sinnloses Bild — aber **viele Grafiken**:
   der Kunde will 10–14 pro Minute; `none` nur, wenn wirklich nichts Sinnvolles gesagt wird.
 - **Fenster 0 (`role: open`) beginnt bis 2,75 s: dort immer eine Grafik, nie `none`** (harte Regel: eine Grafik in den
   ersten 3 Sekunden). Passend zum Einstieg im Aufbau: `number` → die gesagte Zahl (`lcounter`), `question`/`statement` →
@@ -106,3 +117,11 @@ Dann gelten Start/Ende in Sekunden des Videos (aus `all` im Dump) und die Variab
 Ein Teil der Grafiken wird nach deinem Plan automatisch zu einer Bibliotheks-Grafik **desselben Inhalts** (Familie des
 Videos im Dump unter `variety.bibliothek`). Du planst weiter nur Inhalt und Wörter; schreibe Zahlen, Listen und Aussagen
 so, wie sie gesagt werden, dann passen alle Varianten. Neue Einträge: `local/skills/nls-variation.md`.
+
+## Untertitel korrigieren (Kunde 2026-12-03)
+
+„Untertitel immer passend zu dem, was gesagt wird … viel umgangssprachlich.“ Lies beim Planen den ganzen `text` aus
+dem Dump. Wörter, die die Erkennung offensichtlich falsch gehört hat (kein Wort, das er sagen würde, oder sinnlos im
+Satz), korrigierst du in der Plan-Datei mit `"fixes": [["gehört", "richtig"], ...]` neben `"scenes"`. Ein Eintrag
+ersetzt ein ganzes Untertitel-Wort (Groß-/Kleinschreibung egal, Satzzeichen bleiben). Nur eindeutige Fehler; Umgangs-
+sprache, die er wirklich sagt („nimm“, „hab“, „Bro“), bleibt.

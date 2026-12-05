@@ -22,7 +22,7 @@ import { driveTime, pickJustcut, pickStorytelling, usageCounts, UserError } from
 import { comboKey, comboRow, isComboClash, isMissingTable, legacyRows, othersOf, withUsed } from './lib/unique.mjs'
 import { createStudio, ensureStudio, studioBuilt } from './lib/studio.mjs'
 import { createSupabase } from './lib/supabase.mjs'
-import { createLocalDb, lineDump, localEnv, waitForPlan } from './lib/localdb.mjs'
+import { createLocalDb, lineDump, localEnv, readPlanFixes, waitForPlan } from './lib/localdb.mjs'
 import { cpuBudget, midEncode, venvPython } from './lib/cpu.mjs'
 import { finishGraph, onePass, renderLayers, twice as twiceLayer, zoomBase } from './lib/onepass.mjs'
 import { profileRoot, sweepChromes } from './lib/chrome.mjs'
@@ -33,6 +33,7 @@ import { cleanupExpired } from './lib/cleanup.mjs'
 import { stillOf } from '../shared/stills.js'
 import { berlinDay, isDue } from './lib/timer.mjs'
 import { brollEdits, rng, seedOf, storyEdits } from './lib/broll.mjs'
+import { darkStretches, lumaTrack, sentencesOver } from './lib/darkstart.mjs'
 import { applyCapLook, capSystem, enhanceCaptions, flyInSfx, pickCapLook, pickCapSystem, pickFontSet, pickStoryLook } from './lib/caption-fx.mjs'
 import { capLookOf, pickCapVariant } from './lib/capvariants.mjs'
 import { pickVariant as pickTextVariant, setDnaWeight, variantWeight } from '../shared/textvariants.js'
@@ -77,8 +78,8 @@ const KEYSTACK = String(process.env.KEYSTACK ?? 'off').toLowerCase()
 const LOOK = ['ref', 'joseph'].includes(process.env.JUSTCUT_LOOK) ? process.env.JUSTCUT_LOOK : 'line' // 'line' = refs 2026-11-17
 import { adaptScenes, sampleVideo } from './lib/adaptcolor.mjs'
 import { pauseCaptions, spreadStyles } from './lib/erikvary.mjs'
-import { fixText, fixWords } from './lib/wordfix.mjs'
-import { applySoundKit, pickKit } from './lib/soundkit.mjs'
+import { fixCaptions, fixText, fixWords } from './lib/wordfix.mjs'
+import { applySoundKit, ensureGenKits, pickKit } from './lib/soundkit.mjs'
 import { HOOK_FAMILIES } from './lib/hookfx.mjs'
 import { planSpeakerCam } from './lib/speakercam.mjs'
 import { MG_PACKS, pickFresh } from './lib/variety.mjs'
@@ -89,15 +90,18 @@ import { withOverlay } from './lib/data-overlay.mjs'
 import { createPexels } from './lib/pexels.mjs'
 import { topicOf } from './lib/topics.mjs'
 import { pickPhotos, pickSlideText, renderSlides, zipSlides } from './lib/slideshow.mjs'
+import { slideshowMp4Args } from './lib/slidevideo.mjs'
+import { TIKTOK_SAFE } from '../shared/slideLayout.js'
 import { SLIDE_STYLES } from '../shared/slideStyles.js'
 import { A_AXES, A_BACKGROUND, slideVariantById, slideVariants, TOP_TREATS } from '../shared/slideVariants.js'
 import { loadEigene } from './lib/eigene.mjs'
 import { loadSlidePhotos, makeDoubter, pickDoubterPhotos, pickDoubterSound, soundNote, wantsDoubter } from './lib/doubter.mjs'
 import { fitScore, photoFits, photoNeeds, tagsAllow } from './lib/photofit.mjs'
 import { listPool, pickSound } from './lib/soundpool.mjs'
-import { addMusicBed } from './lib/musicbed.mjs'
+import { addMusicBed, dropMixArgs } from './lib/musicbed.mjs'
+import { FAMILIES } from './lib/viralgen.mjs'
 import { alignArgs, dropTarget, enough, gridFor, loadSounds, makeJob, pickClips, potDrop, potLength, pickStory, renderViral, silence, SOUND_HINT, soundFor, writeGrid } from './lib/viral.mjs'
-import { comboIds, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
+import { A10, beatTail, comboIds, isAudio10, KI_MATERIAL, kiPool, kiRole, kiWords, planKi, remember as rememberKi, scriptFor } from './lib/kistory.mjs'
 import { checkKi, faceCrops, probeClip, renderKi, transcribeVoice } from './lib/kirender.mjs'
 import { TIKTOK_DIR } from './lib/paths.mjs'
 import { probeVideo, readCards, renderMotion } from './lib/motion.mjs'
@@ -168,6 +172,9 @@ const CHROME_PROFILES = profileRoot(TMP, WORKER_NAME)
 const SFX_DIR = process.env.STUDIO_SFX_DIR || path.resolve(outputDir, '..', 'sfx-nls')
 // caches that outlive a job (heard transcripts); NLS Local keeps them in the customer's folder
 const WORKER_CACHE = process.env.WORKER_CACHE_DIR || path.join(WORKER_DIR, 'cache')
+// portrait Just Cut captions: y is a share of the 16:9 band across the middle (motion/scenes/cinema.js kframe); 1.1 put
+// them at ~73 % height, 0.9 centres them at ~63 % (owner 2026-12-03: never in the red zone above the description)
+const JC_CAP_Y = 0.9
 const HISTORY_FILE = process.env.WORKER_HISTORY_FILE || path.join(WORKER_DIR, 'cache', 'history.json')
 // Erik's storytelling editor (owner: "use it for storytelling videos"); portrait only.
 const ERIK_ROOT = process.env.ERIK_ROOT || path.resolve(outputDir, '..', 'erik-editor')
@@ -484,7 +491,12 @@ async function locateOutput(renderJob, projectId, temps, tag) {
   if (!url) throw new UserError('Studio hat kein fertiges Video geliefert')
   const name = decodeURIComponent(url.split('/').pop())
   const local = path.join(outputDir, name)
-  if (existsSync(local)) return local
+  if (existsSync(local)) {
+    // NLS Local: the delivered copy in Videos is the customer's file; the Studio render (about 100 MB per Just Cut)
+    // would otherwise stay in work/studio/output forever and fill a small Mac's disk (2026-12-02)
+    if (NLS_LOCAL) temps.push(local, local.replace(/\.mp4$/i, '.cards.json'))
+    return local
+  }
   const tmp = path.join(TMP, `${tag}-render.mp4`)
   const res = await studio.fetchFile(url)
   await pipeline(Readable.fromWeb(res.body), createWriteStream(tmp))
@@ -525,7 +537,7 @@ async function remember(owner, plan) {
   if (plan.hookFams) push('hookFams', plan.hookFams)
   if (plan.verdict) push('verdicts', plan.verdict)
   if (plan.cta) push('ctas', plan.cta)
-  if (plan.opener) push('openers', plan.opener)
+  if (plan.opener) h.openers = [...(h.openers ?? []), plan.opener].slice(-10)
   if (plan.openKind) push('openKinds', plan.openKind)
   if (plan.profile) push('profiles', plan.profile)
   if (plan.soundKit) push('soundKits', plan.soundKit)
@@ -753,8 +765,8 @@ async function addMotion(file, projectId, temps, tag, report, job) {
       const capLook = cvLook
         ? story
           ? cvLook.look
-          : { ...cvLook.look, motion: 'cut', anim: cvLook.look.anim ?? 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085, y: undefined } : { size: 0.03, keySize: 0.07, y: 1.1 }) }
-        : story ? pickCapLook(seed, hist.capLooks ?? []) : { ...pickStoryLook(seed, hist.capLooks ?? []), motion: 'cut', anim: 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085 } : { size: 0.03, keySize: 0.07, y: 1.1 }) }
+          : { ...cvLook.look, motion: 'cut', anim: cvLook.look.anim ?? 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085, y: undefined } : { size: 0.03, keySize: 0.07, y: JC_CAP_Y }) }
+        : story ? pickCapLook(seed, hist.capLooks ?? []) : { ...pickStoryLook(seed, hist.capLooks ?? []), motion: 'cut', anim: 'riseblur', ...(landscape ? { size: 0.036, keySize: 0.085 } : { size: 0.03, keySize: 0.07, y: JC_CAP_Y }) }
       if (capLook) plan.capLook = capLook.name
       if (cv) plan.capVariant = cv.id
       const caps = story || capLook
@@ -877,6 +889,8 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             // NLS Local without an API key: Claude Code in the customer's session writes the plan (local/skills/plan-video.md);
             // after NLS_PLAN_WAIT_MIN without a plan the rule plan below takes over
             else if (!choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) choices = await waitForPlan({ dir: process.env.NLS_PLAN_DIR, job, windows, sentences: refSents, db, report, log, isStopping: () => stopping, dur: cards.duration, progressAt: JC_STEP.waitPlan, variety })
+            // the plan may correct misheard caption words too (Claude read what he says)
+            if (choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) job.capFixes = readPlanFixes(path.join(process.env.NLS_PLAN_DIR, `${String(job.id).slice(0, 8)}.plan.json`))
             // kinetic phrases land on their spoken words; one that is not said there (or does not fit) is left out
             const planned = choices ? applyLineScenes(windows, choices, { palette, sentences: refSents, dur: cards.duration, onSkip: (k) => log(`  Plan: Fenster ${k.i} (${k.comp} "${k.phrase}") weggelassen: ${k.reason}`) }) : null
             ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette, dur: cards.duration, kineticCap: (process.env.MG_LIB ?? 'on') === 'on' ? Infinity : 4 })
@@ -1087,7 +1101,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
           })
       // line look: one payoff-word look per video (refedit JC_CAP_STYLES), another than the last two, leaned by the DNA
       if (ref && LOOK === 'line' && process.env.JC_CAP_STYLE !== 'off') plan.jcCaps = JC_CAP_STYLES[process.env.JC_CAP_STYLE] ? process.env.JC_CAP_STYLE : pickFresh(Object.keys(JC_CAP_STYLES), hist.jcCaps ?? [], seed ^ 0xc4b, 2, 'capLook')
-      if (ref) plan.scenes = [...plan.scenes.filter((x) => !x.caption), ...(refT.look === 'joseph' ? josephCaptions(refSents, { landscape, dur: cards.duration, ...(refT.palette ? { accent: refT.palette.accent } : {}), ...(plan.jcCaps ? { style: plan.jcCaps } : {}) }) : refCaptions(refSents, { landscape, faces: jcFaces, dur: cards.duration, seed, style: refT.style }))].sort((a, b) => a.start - b.start)
+      if (ref) plan.scenes = [...plan.scenes.filter((x) => !x.caption), ...(refT.look === 'joseph' ? josephCaptions(refSents, { landscape, dur: cards.duration, faces: jcFaces, frames: refT.frames ?? [], ...(refT.palette ? { accent: refT.palette.accent } : {}), ...(plan.jcCaps ? { style: plan.jcCaps } : {}) }) : refCaptions(refSents, { landscape, faces: jcFaces, dur: cards.duration, seed, style: refT.style }))].sort((a, b) => a.start - b.start)
       // the stacked keyword collage (Benya 2026-11-23, TikTok reference): a few caption phrases become a script + sans
       // collage, beside / under the face, never over a graphic; coloured from the footage further down
       if (jc && KEYSTACK !== 'off') {
@@ -1141,6 +1155,10 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         // line look: the graphics' matched sounds (lib/mgsfx.mjs) replace Joseph's whoosh-on-every-scene
         if (ref && plan.mgSfx) plan.sfx = plan.mgSfx.filter((f) => existsSync(f.file))
         else if (ref) plan.sfx = (refT.look === 'joseph' ? josephSfx({ erik: ERIK_SOUNDS, nls: SFX_DIR, blurs: refT.blurs, full: refT.full, tiles: refT.tileTimes, chapters: refT.chapters, first: refT.first, pills: refT.pills }) : refSfx({ dir: SFX_DIR, burns: refT.burns, pills: refT.pills, closeAt: refT.closeAt })).filter((f) => existsSync(f.file))
+      }
+      if (job.capFixes?.length) {
+        plan.scenes = fixCaptions(plan.scenes, job.capFixes)
+        log(`  Untertitel korrigiert: ${job.capFixes.map(([a, b]) => `${a} -> ${b}`).join(', ')}`)
       }
       const tally = {}
       for (const x of plan.scenes) tally[x.type] = (tally[x.type] ?? 0) + 1
@@ -1426,6 +1444,10 @@ async function processJob(job) {
     } else if (job.format === 'storytelling' && job.orientation !== 'landscape' && existsSync(path.join(ERIK_ROOT, 'tools', 'overlay.py'))) {
       file = await renderStoryErik(job, counts, report, short)
       if (file.endsWith('-cinema.mp4')) temps.push(file) // removed after the upload like every other temp
+      // the project keeps cut.json (clip usage for the next stories) but not its 650 MB intermediate video and
+      // tightened voice: 28 stories on an 8 GB Mac filled the disk (2026-12-02). Removed after the upload.
+      const proj = path.join(process.env.ERIK_PROJECTS_DIR || path.join(ERIK_ROOT, 'projects'), `job-${short}`)
+      temps.push(path.join(proj, 'final.mp4'), path.join(proj, 'voice-tight.wav'))
     } else {
     let studioFormat
     let sources
@@ -1527,7 +1549,7 @@ async function processJob(job) {
     // the finished picture checked before delivery: black, flashes, odd single frames, the zoom budget (lib/qagate.mjs)
     if (job.format === 'justcut') file = await qaDeliver(job, file, { temps, short })
     // a real song quietly under the voice (owner 2026-12-01; lib/musicbed.mjs); MUSIC_BED=off keeps the voice alone
-    if (['justcut', 'storytelling', 'ki'].includes(job.format) && process.env.MUSIC_BED !== 'off') {
+    if (['justcut', 'storytelling', 'ki'].includes(job.format) && process.env.MUSIC_BED !== 'off' && !job.kiOwnSound) {
       const hist = (await loadHistory())[job.owner_email]?.beds ?? []
       const mb = await addMusicBed(file, { format: job.format, seed: jobSeed(job), recent: hist, tmp: TMP, probe: probeDuration, log }).catch((e) => (log(`  Musik unter der Stimme übersprungen: ${String(e.message).slice(0, 120)}`), { file, song: null }))
       if (mb.song) {
@@ -1671,6 +1693,9 @@ async function renderViralJob(job, counts, report, temps, short) {
   const remember = async (story, used, sound) => {
     h.stories = [...h.stories, story.id].slice(-30)
     h.clips = [...h.clips, ...used].slice(-40)
+    // the clip that really opened the video (the face check may have moved another one first)
+    const op = story._opener ?? used[0]
+    if (op) h.openers = [...(h.openers ?? []), op].slice(-12)
     if (sound) h.sounds = [...(h.sounds ?? []), path.basename(sound)].slice(-60)
     all[job.owner_email] = { ...(all[job.owner_email] ?? {}), viral: h }
     mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
@@ -1678,7 +1703,7 @@ async function renderViralJob(job, counts, report, temps, short) {
   }
   let lastErr
   for (let attempt = 0; attempt < 6; attempt++) {
-    const story = pickStory(seed + attempt * 7919, h, { taken: takenStories, modes })
+    const story = pickStory(seed + attempt * 7919, h, { taken: takenStories, modes, family: FAMILIES[String(job.topic ?? '').trim().toLowerCase()] ? String(job.topic).trim().toLowerCase() : null })
     if (!story) break
     if (story.mode === 'photo') {
       const pic = await viralPicture(story, fotos, counts, seed + attempt, report, temps, short)
@@ -1697,7 +1722,7 @@ async function renderViralJob(job, counts, report, temps, short) {
       return pic.file
     }
     // clips shorter than a shot (old 1-2 s snippets) make clip_build fail: left out before choosing
-    const clips = pickClips(anonym, story, seed + attempt, { recent: h.clips, exclude: { ...EXCLUDE, ...(await shortClips(anonym)) } })
+    const clips = pickClips(anonym, story, seed + attempt, { recent: h.clips, openers: h.openers ?? [], exclude: { ...EXCLUDE, ...(await shortClips(anonym, 2.2)) }, excludeOld: { ...EXCLUDE, ...(await shortClips(anonym, 1)) } })
     const ids = [...clips.before, ...clips.after].map((c) => c.id)
     report.set(20, 'Clips werden geladen', true)
     const byId = await downloadAll(ids.map((id) => ({ id, folder: 'anonym' })), report)
@@ -1707,13 +1732,30 @@ async function renderViralJob(job, counts, report, temps, short) {
     // owner 2026-11-30: the first second always shows his face: the first clip with a face found in its opening frame
     // goes first (the tag "gesicht" is on too few clips to rely on)
     const opening = story.mode === 'drop' ? clips.before : clips.after
-    const faceAt = await firstWithFace(opening.map((c) => c.file), short)
+    // owner 2026-12-04: never the clip that opened one of the last videos (the night car clip opened five in a row)
+    const recentOpen = new Set((h.openers ?? []).slice(-8))
+    const freshIdx = opening.map((c, i) => (recentOpen.has(c.id) ? -1 : i)).filter((i) => i >= 0)
+    const hit = await firstWithFace(freshIdx.map((i) => opening[i].file), short)
+    const faceAt = hit >= 0 ? freshIdx[hit] : -1
     if (faceAt > 0) opening.unshift(...opening.splice(faceAt, 1))
+    else if (faceAt < 0 && recentOpen.has(opening[0]?.id) && freshIdx.length) opening.unshift(...opening.splice(freshIdx[0], 1))
+    story._opener = opening[0]?.id
     if (faceAt < 0) log(`  ${story.id}: kein Clip mit Gesicht am Anfang gefunden`)
     if (!enough(story, clips, null)) {
       log(`  ${story.id}: zu wenig passendes Material, nächste Story`)
       h.stories.push(story.id)
       continue
+    }
+    // generated stories: the drop comes before the old clips run out (each old shot at most ~1.9 s, his old clips are 2-3 s)
+    // owner 2026-12-03: "mehrere alte Clips aneinander, beim Beat-Drop neue Clips" - every old shot fits the
+    // shortest old clip, the drop comes when the old clips are used up
+    if (String(story.id).startsWith('gen:') && story.drop_window) {
+      const lens = await Promise.all(clips.before.map((c) => (clipLen.has(c.file) ? clipLen.get(c.file) : probeDuration(c.file).catch(() => 3))))
+      const shot = Math.max(0.7, Math.min(1.9, Math.min(...lens) - 0.2))
+      story.pre_shot = [Math.min(1, shot), shot]
+      const cap = Math.round(clips.before.length * shot * 10) / 10
+      story.drop_window = [Math.max(1.5, Math.min(story.drop_window[0], cap - 0.6)), Math.max(2, Math.min(story.drop_window[1], cap))]
+      log(`  Früher-Teil: ${clips.before.length} alte Clips, Schnitt bis ${shot.toFixed(1)} s, Drop ${story.drop_window.join('-')} s`)
     }
     if (!(await claimCombo(job, counts, [story.id, ...ids]))) {
       log(`  ${story.id}: diese Kombination hat schon jemand, nächste`)
@@ -1900,14 +1942,34 @@ async function viralPicture(story, fotos, counts, seed, report, temps, short) {
       log(`  Foto ${id} passt nicht zum Text (${faces.length} Gesicht(er), Tags ${(meta[id]?.tags ?? []).join(',') || '-'})`)
       continue
     }
+    // a deep line needs a dark photo (owner 2026-12-02), measured: the tags alone called a bright golf photo "night"
+    if (needs.dark) {
+      const luma = await meanLuma(file)
+      if (luma != null && luma > DARK_LUMA) {
+        log(`  Foto ${id} zu hell für einen tiefen Spruch (Helligkeit ${Math.round(luma)})`)
+        continue
+      }
+    }
     report.set(60, 'Bild wird gestaltet', true)
-    const [png] = await renderSlides([text], [await readFile(file)], { ratio: '9:16', faces: [faces] })
+    const [png] = await renderSlides([text], [await readFile(file)], { ratio: '9:16', faces: [faces], safe: TIKTOK_SAFE })
     const out = path.join(TMP, `${short}-viral.png`)
     await writeFile(out, png)
     temps.push(out)
     return { file: out, photoId: id, faces: faces.length }
   }
   return null
+}
+
+/** Mean brightness of a picture (0-255, ffmpeg signalstats YAVG on a small copy), null when unreadable. */
+const DARK_LUMA = 72
+async function meanLuma(file) {
+  try {
+    const { stderr } = await execFileP('ffmpeg', ['-hide_banner', '-i', file, '-vf', 'scale=270:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-frames:v', '1', '-f', 'null', '-'], { maxBuffer: 4 * 1024 * 1024 })
+    const m = /YAVG=([\d.]+)/.exec(stderr)
+    return m ? Number(m[1]) : null
+  } catch {
+    return null
+  }
 }
 
 /** A finished picture (viral photo story): saved as PNG, its own still. */
@@ -2012,13 +2074,19 @@ async function renderKiJob(job, counts, report, temps, short) {
     }
     const workDir = path.join(TMP, `${short}-ki`)
     temps.push(workDir)
+    // KI-Audio 10 (owner 2026-12-04 §6): 1:1, its own TwoFaced song and a beat edit after the drop up to 17.3 s
+    const a10 = isAudio10(voice.title) || isAudio10(path.basename(file))
+    const a10Song = a10 ? listPool('ki').find((f) => /twofaced/i.test(path.basename(f))) ?? null : null
+    if (a10 && !a10Song) log('  Audio 10: TwoFaced-Sound fehlt im KI-Story-Topf, Video ohne Beat-Edit')
+    const special10 = a10 && !!a10Song
+    const vdur = special10 ? A10.end : dur
     // the same voice with other clips or another look until a combination is free (lib/unique.mjs); the faces go
     // first because they can swap a clip, and the combination claimed is the one that is rendered
     let picked = null
     for (let attempt = 0; attempt < 8 && !picked; attempt++) {
       let p
       try {
-        p = planKi({ words, dur, pool, hist, seed: seed + k * 104729, attempt })
+        p = planKi({ words, dur: vdur, pool, hist, seed: seed + k * 104729, attempt, ...(special10 ? { force: { layout: 'sq' }, tail: beatTail() } : {}) })
       } catch (e) {
         lastErr = e
         continue
@@ -2036,14 +2104,21 @@ async function renderKiJob(job, counts, report, temps, short) {
     report.set(40, 'Video wird geschnitten', true)
     const out = path.join(TMP, `${short}-ki.mp4`)
     temps.push(out)
-    await renderKi({ plan, words, dur, voice: file, variant, fontsDir: KI_FONTS_DIR, workDir, out, encode: finalEncodeArgs(dur), log })
-    const check = await checkKi(out, dur, { voice: file })
+    await renderKi({ plan, words, dur: vdur, voice: file, variant, fontsDir: KI_FONTS_DIR, workDir, out, encode: finalEncodeArgs(vdur), log })
+    const check = await checkKi(out, vdur, { voice: file })
     if (!check.ok) throw new UserError(`KI-Story fehlerhaft: ${check.bad.join(', ')}`)
-    atTarget.add(out)
+    let done = out
+    if (special10) {
+      done = path.join(TMP, `${short}-ki-a10.mp4`)
+      temps.push(done)
+      await execFileP('ffmpeg', dropMixArgs({ video: out, song: a10Song, out: done, dur: vdur, songFrom: A10.songFrom, pauseAt: A10.pauseAt, drop: A10.drop, under: A10.under, after: A10.after }), { maxBuffer: 16 * 1024 * 1024 })
+      job.kiOwnSound = true
+      log(`  Audio 10: ${path.basename(a10Song)} ab ${A10.songFrom} s, Drop bei ${A10.drop} s, Beat-Edit bis ${A10.end} s`)
+    } else atTarget.add(out)
     all[job.owner_email] = { ...(all[job.owner_email] ?? {}), ki: rememberKi(hist, variant, voice.id, plan.filter((s) => s.clip).map((s) => s.clip.id)) }
     mkdirSync(path.dirname(HISTORY_FILE), { recursive: true })
     await writeFile(HISTORY_FILE, JSON.stringify(all))
-    return out
+    return done
   }
   throw new UserError(`Keine KI-Story möglich${lastErr ? `: ${String(lastErr.message).slice(0, 160)}` : ': jede Kombination ist schon vergeben'}`)
 }
@@ -2056,7 +2131,8 @@ async function processSlideshow(job, counts, report, temps, short) {
   // every second order (and every one without bank texts) is a doubter slideshow (lib/doubter.mjs): colleague's
   // line, the answer, the money photo, START; with a viral sound. No money photo in the folder: a bank text instead.
   const seed = jobSeed(job)
-  if (wantsDoubter(seed, texts.some((t) => t.kind === 'viral'))) {
+  // owner 2026-12-05: every slideshow is a doubter slideshow (DOUBTER_EVERY 1), the other texts were "kacke"
+  if (wantsDoubter(seed, true)) {
     for (let k = 0; k < 12 && !text; k++) {
       const story = makeDoubter(seed, counts, Math.floor(k / 3))
       const ids = pickDoubterPhotos(fotos, counts, seed + 1 + k * 7919, story)
@@ -2068,9 +2144,10 @@ async function processSlideshow(job, counts, report, temps, short) {
     }
     if (text) log(`  Zweifler-Slideshow ${text.id}${text.sound ? `, Sound ${text.sound.id}` : ''}`)
   }
+  // the team's text bank only when no doubter slideshow is possible (no money photo, every combination taken)
   for (let k = 0; k < 12 && !text; k++) {
     text = pickSlideText(texts, counts, jobSeed(job), Math.floor(k / 3))
-    if (!text) throw new UserError('Keine viralen Texte in der Textbank: im Bereich Slideshows neue Texte erzeugen und speichern')
+    if (!text) throw new UserError('Keine Slideshow möglich: der Foto-Ordner braucht ein Geld-Foto (Umsatz/Dashboard) und mindestens 3 weitere Fotos mit Tags')
     photoIds = pickPhotos(fotos, text.slides.length, counts, jobSeed(job) + 1 + k * 7919)
     if (!photoIds.length) throw new UserError('Keine Fotos im Slideshow-Ordner')
     if (await claimCombo(job, counts, [text.id, ...photoIds])) break
@@ -2104,10 +2181,12 @@ async function processSlideshow(job, counts, report, temps, short) {
   const eigenA = loadEigene('A', A_AXES, { log })
   // the hand-made white-box style is out (owner 2026-11-29: never a background behind text)
   const slidePool = [...Object.keys(SLIDE_STYLES).filter((id) => SLIDE_STYLES[id].treat !== 'box').map((id) => ({ id })), ...slideVariants(), ...eigenA.filter((v) => !A_BACKGROUND.has(v.treat))]
-  const style = process.env.SLIDE_STYLE && (SLIDE_STYLES[process.env.SLIDE_STYLE] || slideVariantById(process.env.SLIDE_STYLE)) ? process.env.SLIDE_STYLE : pickTextVariant(slidePool, hist[job.owner_email]?.slideStyles ?? [], seed, (v) => variantWeight('A')(v) * (TOP_TREATS.has(v.treat) ? 6 : SLIDE_STYLES[v.id] ? 0.2 : 1)).id
+  // owner 2026-12-05: one fixed look, the lab's TikTok Classic (the random pool made the slideshows look bad);
+  // SLIDE_VARIANTS=on brings the pool back
+  const style = process.env.SLIDE_STYLE && (SLIDE_STYLES[process.env.SLIDE_STYLE] || slideVariantById(process.env.SLIDE_STYLE)) ? process.env.SLIDE_STYLE : process.env.SLIDE_VARIANTS === 'on' ? pickTextVariant(slidePool, hist[job.owner_email]?.slideStyles ?? [], seed, (v) => variantWeight('A')(v) * (TOP_TREATS.has(v.treat) ? 6 : SLIDE_STYLES[v.id] ? 0.2 : 1)).id : 'classic'
   const info = []
   // owner 2026-12-01: slideshows are 9:16 (lib/aspect.mjs FORMAT_ASPECTS), not the old 3:4 default
-  const pngs = await renderSlides(text.slides, photos, { ratio: '9:16', faces, size: text.size, style: eigenA.find((v) => v.id === style) ?? style, info })
+  const pngs = await renderSlides(text.slides, photos, { ratio: '9:16', faces, size: text.size, style: eigenA.find((v) => v.id === style) ?? style, positions: text.positions, info })
   const fell = info.filter((x) => x.treatment?.fellBack).length
   log(`  Schrift ${SLIDE_STYLES[style]?.label ?? `Variante ${style}`}${fell ? ` (${fell} Slide(s) mit Kontur statt Schatten: Foto zu hell)` : ''}`)
   // a sound from the owner's pot (Material/Sounds/Slideshow) goes into the zip to post with; else the hint
@@ -2123,10 +2202,24 @@ async function processSlideshow(job, counts, report, temps, short) {
   await writeFile(zipFile, zipSlides(pngs, text.caption, extra))
   await writeFile(pngFile, pngs[0])
   temps.push(zipFile, pngFile)
+  // the slideshow as an mp4 too (lib/slidevideo.mjs, the lab's export): hard cuts, the pot's sound under it
+  report.set(75, 'Video wird gerendert', true)
+  const slideFiles = []
+  for (const [i, png] of pngs.entries()) {
+    const f = path.join(TMP, `${short}-slide${i + 1}.png`)
+    await writeFile(f, png)
+    slideFiles.push(f)
+  }
+  temps.push(...slideFiles)
+  const mp4File = path.join(TMP, `${short}-slideshow.mp4`)
+  const mp4 = await execFileP('ffmpeg', slideshowMp4Args(slideFiles, potSound, mp4File), { maxBuffer: 16 * 1024 * 1024, timeout: 300_000 })
+    .then(() => (temps.push(mp4File), true))
+    .catch((e) => (log(`  MP4 nicht erstellt (${String(e.message).slice(0, 160)}), nur ZIP`), false))
   report.set(90, 'Hochladen', true)
   const base = `${job.owner_email}/${job.id}`
   const size = await db.upload(`${base}.zip`, zipFile, 'application/zip')
   await db.upload(`${base}.png`, pngFile, 'image/png')
+  if (mp4) await db.upload(`${base}.mp4`, mp4File, 'video/mp4')
   await report.close()
   await db.update(job.id, { status: 'fertig', progress: 100, message: 'Fertig', storage_path: `${base}.zip`, duration: null, size_bytes: size, finished_at: new Date().toISOString() })
   log(`Job ${short} fertig (Slideshow, ${pngs.length} Slides)${NLS_LOCAL ? ' · Sound in TikTok beim Posten hinzufügen' : ''}`)
@@ -2141,19 +2234,31 @@ async function placeBroll(job, projectId, counts, sources, report) {
   const usage = {}
   for (const [id, n] of counts.mine) usage[id] = (usage[id] ?? 0) + n * 10
   for (const [id, n] of counts.all) usage[id] = (usage[id] ?? 0) + n
+  // a take that starts dark (the phone still setting its exposure) gets a clip over those sentences (lib/darkstart.mjs)
+  const cover = []
+  for (const src of sources) {
+    const file = (await studio.library('justcut', true)).find((i) => i.id === src.id)?.local?.path
+    if (!file) continue
+    const stretches = darkStretches(await lumaTrack(file))
+    const ids = sentencesOver((project.sentences ?? []).filter((s) => !s.sourceId || s.sourceId === src.id), stretches)
+    if (ids.length) log(`  Dunkler Anfang in der Aufnahme (${stretches.map(([a, b]) => `${a}-${b} s`).join(', ')}): ${ids.length} Satz/Sätze bekommen einen Clip darüber`)
+    cover.push(...ids)
+  }
   // the take with this set of clips must be a combination nobody has: other seeds give other clips
   let edits
   let clipIds = []
   for (let k = 0; ; k++) {
     if (k >= 8) throw new UserError(NO_FRESH)
-    ;({ edits, clipIds } = brollEdits(project, anonym, catalog, usage, jobSeed(job) + k * 7919, undefined, { sparse: true }))
+    ;({ edits, clipIds } = brollEdits(project, anonym, catalog, usage, jobSeed(job) + k * 7919, undefined, { sparse: true, cover }))
     if (await claimCombo(job, counts, [...sources.map((s) => s.id), ...clipIds])) break
     if (!clipIds.length) throw new UserError(NO_FRESH) // no clips fit and the take alone is taken
   }
   if (!clipIds.length) return
   await finishClips(job, project, edits, anonym)
-  const own = [...new Set(edits.sentences.map((r) => r.brollId).filter((id) => id && !String(id).startsWith('stock:') && clipIds.includes(id)))]
+  const own = [...new Set(edits.sentences.flatMap((r) => [r.brollId, ...(r.brollBurst ?? [])]).filter((id) => id && !String(id).startsWith('stock:') && clipIds.includes(id)))]
   if (own.length) await downloadAll(own.map((id) => ({ id, folder: 'anonym' })), report)
+  const runs = edits.sentences.filter((r) => r.brollBurst?.length)
+  if (runs.length) log(`  Schnelle Clip-Folge: ${runs.map((r) => 1 + r.brollBurst.length).join(', ')} Clips à 0,5 s mit Klick`)
   await studio.updateProject(projectId, edits)
   // which sentences carry a clip: the overlay centres the captions there (landscape)
   job.brollIds = edits.sentences.filter((r) => r.brollId).map((r) => r.id)
@@ -2436,6 +2541,8 @@ async function runLocal() {
 
 async function main() {
   if (DRY) process.exit((await dryRun()) ? 0 : 1)
+  // many generated sound kits so every customer's videos sound different (built once, in the background)
+  if (!DRY && process.env.NLS_SFX_GEN !== 'off') void ensureGenKits({ python: venvPython(ERIK_ROOT), tools: path.join(ERIK_ROOT, 'tools'), log })
   if (LOCAL) return runLocal()
 
   log(`Render-Worker "${WORKER_NAME}" startet${ONCE ? ' (--once)' : ''}`)

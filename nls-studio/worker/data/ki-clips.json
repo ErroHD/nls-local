@@ -15,7 +15,8 @@
   "role": "him",
   "group": "pool",
   "note": "Pool von hinten, Skyline",
-  "erik": 60
+  "erik": 60,
+  "block": "schwimmt im Pool (nicht seriös)"
  },
  "10mu0wxu9GZPL3xXPbkXNw3aOpPu7Lwdz": {
   "name": "IMG_6857.mov",
@@ -60,7 +61,8 @@
   "role": "him",
   "group": "fountain",
   "note": "Fontänen, Handy",
-  "erik": 82
+  "erik": 82,
+  "block": "Shorts am Brunnen (nicht seriös)"
  },
  "13rFT41U9oC_bsBSIsqkgF5QvnwzZWVUL": {
   "name": "B08BF0BE-EB6A-434F-B332-688059424530.mp4",
@@ -89,6 +91,7 @@
   "erik": 56
  },
  "14v0WnIEq4PVKb8u9t5BJc9Otu087Atcn": {
+  "opener": true,
   "name": "IMG_4466.mov",
   "role": "him",
   "group": "car",
@@ -106,10 +109,11 @@
   "name": "50150e413ddf4bd49401ea4f67c6aa39.mov",
   "role": "him",
   "group": "yacht",
-  "note": "Yacht mit Handy",
+  "note": "Dachterrasse: Weinflasche, Handy, springt in den Whirlpool",
   "face": true,
   "strong": true,
-  "erik": 7
+  "erik": 7,
+  "block": "Whirlpool-Sprung mit Weinflasche (nicht seriös)"
  },
  "16FAY2xpbRVYS-t4BtHxx0OkFoCvsay3N": {
   "name": "Alter Clip von mir.mov",
@@ -146,7 +150,8 @@
   "group": "lounge",
   "note": "Lounge mit Handy",
   "face": true,
-  "erik": 28
+  "erik": 28,
+  "block": "Sportbar mit Bildschirmen (nicht seriös)"
  },
  "17_xXxv65x4xpDBET5OyhyOON4Bp04jQ2": {
   "name": "IMG_4221.mov",
@@ -227,6 +232,7 @@
   "erik": 50
  },
  "19tUcCxvusK2IMThmSJtm_EC0fmxBNfqL": {
+  "opener": true,
   "name": "IMG_8712.mov",
   "role": "him",
   "group": "walk-in",
@@ -278,7 +284,8 @@
   "face": true,
   "motion": true,
   "heavy": true,
-  "erik": 41
+  "erik": 41,
+  "block": "Freizeithalle mit Neonlicht (nicht seriös)"
  },
  "1CnnyjKwoIoUujw6nZZbNahM1326No25J": {
   "name": "IMG_0694.mov",
@@ -306,6 +313,7 @@
   ]
  },
  "1DiGVtBAbqzWbVimrrqaF-Nq7vffID5dd": {
+  "opener": true,
   "name": "IMG_0763.mov",
   "role": "him",
   "group": "standing",
@@ -363,6 +371,7 @@
   "erik": 22
  },
  "1Klsoxnv4vB9R4Z7VECtRyiAG_Po3XFdQ": {
+  "opener": true,
   "name": "0133b31f8488479fab06e16fe170b7d4.mov",
   "role": "him",
   "group": "lounger",
@@ -382,7 +391,8 @@
   "group": "lounge",
   "note": "Lounge mit Handy",
   "face": true,
-  "erik": 28
+  "erik": 28,
+  "block": "Sportbar mit Bildschirmen (nicht seriös)"
  },
  "1NCp29q0iLzgXrL0Nz3z9ORdS4nV6CV5G": {
   "name": "Altes Video von mir( wenn ich über mein altes Leben spreche -_ einsetzen).mp4",
@@ -460,6 +470,7 @@
   "erik": 55
  },
  "1ToQf-tdZ9r90oB8W1Wk7HAruiJyJe0oS": {
+  "opener": true,
   "name": "IMG_0677.mov",
   "role": "him",
   "group": "beach",
@@ -506,7 +517,8 @@
   "group": "lounge",
   "note": "Lounge am Tisch",
   "face": true,
-  "erik": 39
+  "erik": 39,
+  "block": "Tisch mit Drinks und Snacks (nicht seriös)"
  },
  "1XaXv7nNIRg6AP1nTGMVOTg_AmWkXyzuE": {
   "name": "IMG_9202.mov",
@@ -527,6 +539,7 @@
   "erik": 115
  },
  "1YQEwv8PfGSes6i919zMWTPHDi3tEW_K6": {
+  "opener": true,
   "name": "IMG_6103.mov",
   "erik": 81,
   "role": "him",
@@ -593,7 +606,8 @@
   "note": "Essen am Strand",
   "face": true,
   "heavy": true,
-  "erik": 89
+  "erik": 89,
+  "block": "Strand mit Gummitieren (nicht seriös)"
  },
  "1btiTodl4MDGFQLi3FeZHnZNQcigYVC1H": {
   "name": "IMG_0663.mov",
@@ -742,6 +756,7 @@
   "allow": true
  },
  "1pJZ9Sgb_PKpIzHCvVfFfOykFU237INBA": {
+  "opener": true,
   "name": "copy_D6F27713-20EC-4FAA-B9F9-C791BBC2812A.mov",
   "role": "him",
   "group": "walk-out",
@@ -805,7 +820,8 @@
   "with": true,
   "heavy": true,
   "erik": 58,
-  "rare": true
+  "rare": true,
+  "block": "Gym (nicht seriös)"
  },
  "1tFNT9RBWLZuPlnkkh-EQnaig0p_U7o7J": {
   "name": "IMG_0680.mov",
@@ -831,6 +847,7 @@
   "revenueAlt": true
  },
  "1uDTHAmUoNpup_rV8b76ectPwVgZcQjIO": {
+  "opener": true,
   "name": "IMG_4275.mov",
   "role": "him",
   "group": "bath",

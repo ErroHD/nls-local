@@ -131,3 +131,64 @@ describe('beat grid instead of third-party sounds', async () => {
     expect(a.at(-1)).toBe('g.wav')
   })
 })
+
+describe('viral clip variety (owner 2026-12-04)', async () => {
+  const { pickClips } = await import('./viral.mjs')
+  const scenes = {}
+  const items = []
+  const add = (id, tags) => { items.push({ id, name: id, kind: 'video', local: { path: `/x/${id}.mov` } }); scenes[`${id}.mov`] = { tags } }
+  for (let i = 0; i < 4; i++) add(`jet${i}`, ['flugzeug', 'luxus', 'gesicht'])
+  for (let i = 0; i < 8; i++) add(`lux${i}`, ['luxus', 'auto', 'dashboard', ...(i < 4 ? ['gesicht'] : [])])
+  const story = { mode: 'cuts', tags: ['luxus', 'flugzeug', 'auto'], clips: [0, 6] }
+  it('one jet clip per video at most', () => {
+    for (let s = 1; s < 30; s++) {
+      const c = pickClips(items, story, s, { scenes, fresh: new Set() })
+      expect(c.after.filter((x) => x.tags.includes('flugzeug')).length).toBeLessThanOrEqual(1)
+    }
+  })
+  it('the opener is not one of the last openers', () => {
+    const openers = ['lux0', 'lux1', 'jet0']
+    for (let s = 1; s < 30; s++) {
+      const c = pickClips(items, story, s, { scenes, openers, fresh: new Set() })
+      expect(openers).not.toContain(c.after[0].id)
+    }
+  })
+})
+
+describe('viral opener without face clips', async () => {
+  const { pickClips } = await import('./viral.mjs')
+  const scenes = {}
+  const items = []
+  for (let i = 0; i < 8; i++) { items.push({ id: `c${i}`, name: `c${i}`, kind: 'video', local: { path: `/x/c${i}.mov` } }); scenes[`c${i}.mov`] = { tags: ['luxus', 'auto', 'dashboard'] } }
+  it('a clip that opened a recent video never opens again', () => {
+    for (let s = 1; s < 20; s++) {
+      const first = pickClips(items, { mode: 'cuts', tags: ['auto'], clips: [0, 5] }, s, { scenes, fresh: new Set() }).after[0].id
+      const next = pickClips(items, { mode: 'cuts', tags: ['auto'], clips: [0, 5] }, s, { scenes, openers: [first], fresh: new Set() }).after[0].id
+      expect(next).not.toBe(first)
+    }
+  })
+})
+
+describe('present-day lines show him today before the drop (owner 2026-12-05)', async () => {
+  const { pickClips } = await import('./viral.mjs')
+  const { genStory } = await import('./viralgen.mjs')
+  const scenes = {}
+  const items = []
+  const add = (id, tags) => { items.push({ id, name: id, kind: 'video', local: { path: `/x/${id}.mov` } }); scenes[`${id}.mov`] = { tags } }
+  for (let i = 0; i < 5; i++) add(`old${i}`, ['vergangenheit', 'jung'])
+  for (let i = 0; i < 6; i++) add(`now${i}`, ['gehen', 'hotel', 'luxus'])
+  for (let i = 0; i < 8; i++) add(`m${i}`, ['dashboard', 'auto', 'umsatz'])
+  it('neu-bro never opens on old clips', () => {
+    for (let s = 1; s < 20; s++) {
+      const st = genStory(s, {}, { family: 'neu-bro' })
+      const c = pickClips(items, st, s, { scenes, fresh: new Set() })
+      expect(c.before.length).toBeGreaterThan(0)
+      expect(c.before.some((x) => x.id.startsWith('old'))).toBe(false)
+    }
+  })
+  it('frueher still opens on old clips', () => {
+    const st = genStory(3, {}, { family: 'frueher' })
+    const c = pickClips(items, st, 3, { scenes, fresh: new Set() })
+    expect(c.before.every((x) => x.id.startsWith('old'))).toBe(true)
+  })
+})

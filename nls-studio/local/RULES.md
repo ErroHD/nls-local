@@ -8,6 +8,19 @@
 > **Erste Sekunde = Gesicht, Grafik bis Sekunde 3 (Inhaber, 2026-11-30):** In der ersten Sekunde ist immer sein Gesicht
 > zu sehen (keine Grafik davor); die erste Motion-Graphic kommt zwischen 1 und 3 s.
 
+> **Neue Clips aus dem Drive immer mitnehmen (Inhaber, 2026-12-05, jedes Format):** „immer drauf achten, ob neue Videos
+> in den jeweiligen Drive-Ordnern sind, weil du nimmst immer die alten Clips“. Vor jeder Runde
+> `~/NLS/venv/bin/python ~/NLS/drive_neu.py` (Kopie: `local/tools/drive_neu.py`): listet neue Clips/Takes/Fotos in den
+> Ordnern Anonym, Just cut, Fotos; mit `--laden` holt es sie. Neue Clips sofort ansehen und in
+> `~/NLS/eigene/tags/clip-scenes.json` (+ `ki-clips.json` für KI-Story) eintragen, sonst nutzt NLS sie nicht.
+>
+> **KI-Story: Bild = Gesagtes (Inhaber, 2026-12-05):** Redet er über den Privatjet, kommt ein Clip im Jet; über die
+> Rolex/Uhr, ein Clip von der Uhr; Auto, Dubai, Meer genauso (lib/kistory.mjs TOPICS + clipShows). Sounds nur, wenn sie
+> so lang sind wie das Video (lib/musicbed.mjs; zu kurze KI-Songs werden durch 90-s-Betten ersetzt).
+>
+> **Viral: Text = Bild (Inhaber, 2026-12-05):** jeder Satz bringt sein Clip-Thema mit, nur Clips mit passendem Tag;
+> Schrift klein, meist mittig, manchmal oberes Drittel.
+
 Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/FORMATE.md`.
 
 ## Motion Graphics: ein Theme pro Video (Kunde, 2026-11-28)
@@ -76,6 +89,22 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - Code: `shared/slideStyles.js` (Stile, Auswahl, Kontrast, Zeichnen), `shared/slideLayout.js`, Lab
   `slideshow-lab/render.mjs`. Tests: `worker/lib/slidestyles.test.mjs`. Vergleich: `local/slideshow-vs-refs.jpg`
   (`node local/tools/slideshow-sheet.mjs --fotos … --refs …`).
+
+## Slideshows: Zweifler-Format, Apple-Emojis, MP4 (Owner, 2026-12-05)
+
+> „wieso sieht es bei den Prompts so anders aus … bei ihm sehen die Slideshows richtig kacke aus"
+> „die Emojis sind kacke, benutze dafür die Apple-Emojis, und die Texte sind genauso kacke"
+
+- **Jede Slideshow ist eine Zweifler-Slideshow** (`worker/lib/doubter.mjs`, `DOUBTER_EVERY = 1`): 🗣️ Spruch vom
+  Kollegen/Chef → Antwort → Geld-Foto (•••) → „START“-CTA. 29 Sprüche, 19 Antworten, 7 CTAs. Die Textbank nur, wenn
+  der Ordner kein Geld-Foto hat. Die Lab-Geschichten wurden getestet und verworfen (Texte „kacke“).
+- **Apple-Emojis** (`emoji-datasource-apple` 16.0.0, 64 px): `shared/slideStyles.js` `drawRow` zeichnet jedes Emoji
+  als Apple-Bild an der Stelle, die die Schrift ihm gibt; die Kontur lässt Emojis aus. Bilder lädt
+  `worker/lib/slideshow.mjs` `appleEmojiImages`. Fehlt das Paket, bleiben die Schrift-Emojis.
+- **Eine feste Schrift**: TikTok Classic statt Zufalls-Pool (`SLIDE_VARIANTS=on` holt ihn zurück, `SLIDE_STYLE=…`
+  erzwingt einen). Feste Position pro Slide möglich (`renderSlides` `positions`).
+- **MP4 neben der ZIP** (`worker/lib/slidevideo.mjs`): 1080×1920, 3 s pro Slide, die letzte 4 s, harte Schnitte, Sound
+  aus dem Topf (ohne Sound stumm). Scheitert ffmpeg, bleibt die ZIP. Tests: `worker/lib/slidevideo.test.mjs`.
 
 ## KI-Story: Untertitel bunter und früher (Kunde, 2026-11-29)
 
