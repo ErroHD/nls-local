@@ -335,7 +335,9 @@ describe('variety between videos (§1 Abwechslung)', () => {
 describe('ffmpeg (seg.sh / render.sh)', () => {
   const clip = { id: 'c', file: 'C:/x/c.mov', tr: 'arib-std-b67' }
   it('HLG clips are tone-mapped, SDR clips not', () => {
-    expect(toneMap('arib-std-b67')).toContain('tonemap=mobius')
+    expect(toneMap('arib-std-b67')).toContain('tonemap=clip')
+    expect(toneMap('arib-std-b67')).toContain('npl=203')
+    expect(toneMap('arib-std-b67')).not.toMatch(/mobius|hable|reinhard/)
     expect(toneMap('bt709')).toBe('')
   })
   it('a cut: frame-exact, 60 fps, no audio, the face crop, held last frame', () => {

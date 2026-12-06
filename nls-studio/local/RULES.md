@@ -5,6 +5,18 @@
 > Tempo-Rampen als Effekt. Nur saubere harte Schnitte, die Grafiken und die ruhige Sprecher-Kamera (max. 1,04).
 > Auch nicht in eigenen Looks/Variationen. Im Zweifel: weglassen.
 >
+> **Keine Farbverschiebung (Inhaber, 2026-12-05, HART, jedes Format):** „du machst wieder so Farbfilter rein, das darf
+> NIE NIE sein“. Es gab keinen Filter-Befehl: Die Verschiebung kam aus den Farbangaben. (1) iPhone-HDR-Clips (HLG,
+> bt2020; 54 der 138 Clips) kamen unkonvertiert ins Video: Die Clip-Vorbereitung las `arib-std-b67,` (Komma dahinter)
+> und erkannte sie nie, 33 vorbereitete Clips waren rohes HLG und wurden als BT.709 geschnitten (blass, lila-grau);
+> Viral (`viral/clip_build.py`) hatte denselben Lesefehler. (2) Tonkurven `mobius`/`hable` färben selbst (Orange- bzw.
+> Grau-Stich). (3) PNG → YUV mit ffmpegs Standard-Matrix BT.601 statt BT.709. Deshalb, überall (`worker/lib/color.mjs`):
+> HDR → SDR nur mit `hdrToSdr` (npl=203, `tonemap=clip`, keine Tonkurve); jede Clip-Kette (Vorbereitung, Erik-Schnitt,
+> KI-Story, Viral, Slideshow-mp4) endet mit `setparams` BT.709 (`BT709`), Endkodierungen mit `BT709_FLAGS` (ffmpeg 8 behält sonst die HLG-Angaben des Clips); PNG/Canvas mit
+> `RGB_TO_709`. Vorbereitete HDR-Clips tragen den Stempel `<clip>.mp4.tm` = `MEZZ_TM`; ohne Stempel werden sie neu
+> gemacht. Prüfung: `ffprobe -show_entries stream=color_space,color_transfer,color_primaries` = bt709/bt709/bt709 auf
+> jedem fertigen Video; `worker/lib/color.test.mjs` schlägt bei Tonkurve, fehlender Konvertierung oder BT.601 fehl.
+>
 > **Erste Sekunde = Gesicht, Grafik bis Sekunde 3 (Inhaber, 2026-11-30):** In der ersten Sekunde ist immer sein Gesicht
 > zu sehen (keine Grafik davor); die erste Motion-Graphic kommt zwischen 1 und 3 s.
 

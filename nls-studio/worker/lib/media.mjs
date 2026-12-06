@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { rm, stat } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import path from 'node:path'
+import { BT709_FLAGS } from './color.mjs'
 import { UserError } from './select.mjs'
 
 export const MB = 1024 * 1024
@@ -54,7 +55,7 @@ export function videoBitrate(duration, target = TARGET_BYTES) {
  */
 export function finalEncodeArgs(duration, audioBps = 192_000) {
   const bv = videoBitrate(duration) - Math.max(0, audioBps - AUDIO_BPS)
-  return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', String(bv), '-bufsize', String(bv * 2), '-pix_fmt', 'yuv420p']
+  return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', String(bv), '-bufsize', String(bv * 2), '-pix_fmt', 'yuv420p', ...BT709_FLAGS]
 }
 
 /**
@@ -65,7 +66,7 @@ export async function shrink(input, duration, workDir, tag) {
   const out = path.join(workDir, `${tag}-klein.mp4`)
   const passlog = path.join(workDir, `${tag}-2pass`)
   const bv = String(videoBitrate(duration))
-  const common = ['-y', '-hide_banner', '-loglevel', 'error', '-i', input, '-c:v', 'libx264', '-preset', 'slow', '-b:v', bv, '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-passlogfile', passlog]
+  const common = ['-y', '-hide_banner', '-loglevel', 'error', '-i', input, '-c:v', 'libx264', '-preset', 'slow', '-b:v', bv, '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...BT709_FLAGS, '-passlogfile', passlog]
   try {
     await run('ffmpeg', [...common, '-pass', '1', '-an', '-f', 'null', process.platform === 'win32' ? 'NUL' : '/dev/null'], workDir)
     await run('ffmpeg', [...common, '-pass', '2', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], workDir)
@@ -88,7 +89,7 @@ export async function shrinkFast(input, duration, workDir, tag, { preset = fastF
   const out = path.join(workDir, `${tag}-klein1.mp4`)
   const bv = videoBitrate(duration)
   try {
-    await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', input, '-c:v', 'libx264', '-preset', preset, '-b:v', String(bv), '-maxrate', String(Math.round(bv * 1.5)), '-bufsize', String(bv * 2), '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], workDir)
+    await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', input, '-c:v', 'libx264', '-preset', preset, '-b:v', String(bv), '-maxrate', String(Math.round(bv * 1.5)), '-bufsize', String(bv * 2), '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...BT709_FLAGS, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], workDir)
   } catch (err) {
     await rm(out, { force: true })
     throw err

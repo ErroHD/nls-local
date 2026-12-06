@@ -12,6 +12,7 @@ import { overlayStamp, withOverlay } from './data-overlay.mjs'
 import { fixWords } from './wordfix.mjs'
 import { EDEL_WEIGHT, hasBackgroundKI, KI_AXES, kiVariantById, kiVariants, pickCapLook } from './kicaps.mjs'
 import { loadEigene } from './eigene.mjs'
+import { BT709, BT709_FLAGS, hdrToSdr, isHdr, RGB_TO_709 } from './color.mjs'
 import { pickVariant as pickTextVariant, variantWeight } from '../../shared/textvariants.js'
 
 export const FPS = 60
@@ -899,33 +900,36 @@ export function yearSpans(plan) {
 
 // ---------- ffmpeg ------------------------------------------------------------------------------------------------
 
-/** HLG / PQ clips are tone-mapped to SDR (seg.sh: scale first, then tonemap, which is faster). */
+/**
+ * HLG / PQ clips are converted to SDR (seg.sh: scale first, then convert, which is faster). No tone curve: mobius gave
+ * an orange cast, the owner's "Farbfilter" (2026-12-05; lib/color.mjs).
+ */
 export function toneMap(tr) {
-  if (tr !== 'arib-std-b67' && tr !== 'smpte2084') return ''
-  return `zscale=tin=${tr}:pin=bt2020:min=bt2020nc:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,`
+  if (!isHdr(tr)) return ''
+  return `${hdrToSdr(tr)}format=yuv420p,`
 }
 
 /** ffmpeg args of one cut (seg.sh): crop by the face fractions, 60 fps, exact frame count, no audio. */
 export function segmentArgs(seg, out, { layout }) {
   const H = layout === 'sq' ? SQ.size : H_FULL
   const n = seg.frames
-  const enc = ['-an', '-c:v', 'libx264', '-preset', 'fast', '-crf', '17', '-pix_fmt', 'yuv420p', out]
+  const enc = ['-an', '-c:v', 'libx264', '-preset', 'fast', '-crf', '17', '-pix_fmt', 'yuv420p', ...BT709_FLAGS, out]
   if (!seg.clip) return [['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=black:s=${W}x${H}:r=${FPS}`, '-frames:v', String(n), ...enc]]
   const fx = seg.crop?.x ?? 0.5
   const fy = seg.crop?.y ?? 0.5
   const pre = toneMap(seg.clip.tr)
   const zoom = seg.zoom ? `,scale=w='trunc(${W}*(1+${seg.zoom}*n/${n})/2)*2':h='trunc(${H}*(1+${seg.zoom}*n/${n})/2)*2':eval=frame,crop=${W}:${H}` : ''
-  const fit = `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,${pre}crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy}`
+  const fit = `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos:out_range=tv,${pre}crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy}`
   if (seg.kind === 'freeze') {
     const png = out.replace(/\.mp4$/, '.png')
     return [
       ['-v', 'error', '-y', '-ss', String(seg.in), '-i', seg.clip.file, '-frames:v', '1', '-vf', fit, png],
-      ['-v', 'error', '-y', '-loop', '1', '-framerate', String(FPS), '-i', png, '-vf', `format=yuv420p${zoom},setsar=1,format=yuv420p`, '-frames:v', String(n), ...enc],
+      ['-v', 'error', '-y', '-loop', '1', '-framerate', String(FPS), '-i', png, '-vf', `${RGB_TO_709},format=yuv420p${zoom},setsar=1,format=yuv420p,${BT709}`, '-frames:v', String(n), ...enc],
     ]
   }
   const slow = seg.speed && seg.speed !== 1 ? `setpts=PTS/${seg.speed},` : ''
   // a clip that ends a frame early holds its last frame instead of shortening the cut (sync with the voice)
-  return [['-v', 'error', '-y', '-ss', String(seg.in), '-i', seg.clip.file, '-vf', `${slow}${fit},fps=${FPS}${zoom},tpad=stop_mode=clone:stop_duration=1,setsar=1,format=yuv420p`, '-frames:v', String(n), ...enc]]
+  return [['-v', 'error', '-y', '-ss', String(seg.in), '-i', seg.clip.file, '-vf', `${slow}${fit},fps=${FPS}${zoom},tpad=stop_mode=clone:stop_duration=1,setsar=1,format=yuv420p,${BT709}`, '-frames:v', String(n), ...enc]]
 }
 
 /**

@@ -211,10 +211,20 @@ def plan(mode, job, dur, onsets, beats, snd):
 
 
 # ---------- video ----------
-def is_hdr(path):
+def transfer_of(stdout):
+    """First field of `ffprobe -show_entries stream=color_transfer -of csv=p=0`: iPhone clips print "arib-std-b67,"
+    (side data adds a field). The plain strip() this replaced never matched, so HLG clips went in without conversion
+    (colour shift, owner 2026-12-05: "Farbfilter")."""
+    lines = (stdout or "").strip().splitlines()
+    return lines[0].split(",")[0].strip() if lines else ""
+
+
+def hdr_transfer(path):
+    """The clip's transfer when it is HDR (iPhone HLG, PQ), else ""."""
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer",
                         "-of", "csv=p=0", str(path)], capture_output=True, text=True)
-    return r.stdout.strip() in ("arib-std-b67", "smpte2084")
+    tr = transfer_of(r.stdout)
+    return tr if tr in ("arib-std-b67", "smpte2084") else ""
 
 
 def clip_len(src):
@@ -229,18 +239,24 @@ def render_shot(src, t_in, n_frames, out, still=False, punch=False):
         w, h = Image.open(src).size
         if w > h:  # landscape photo: show it whole with black bars, like Erik's references (#1, #4)
             vf = [f"scale={W}:-2:flags=lanczos", f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black"]
-    if is_hdr(src):
-        vf += ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=clip:desat=0",  # natural (hable = grey filter look, Erik 2026-11-21)
-               "zscale=t=bt709:m=bt709:r=tv"]
-    vf += [f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos", f"crop={W}:{H}", f"fps={FPS}",
-           "setsar=1", "tpad=stop_mode=clone:stop_duration=60", "setpts=N/FRAME_RATE/TB", "format=yuv420p"]
+    tin = "" if still else hdr_transfer(src)
+    if tin:
+        # HDR -> SDR without a tone curve (hable = grey filter look, Erik 2026-11-21; mobius = orange cast, owner
+        # 2026-12-05): reference white 203 nits, bt2020 -> bt709, highlights clipped. Same as lib/color.mjs hdrToSdr.
+        vf += [f"zscale=tin={tin}:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709",
+               "tonemap=clip", "zscale=t=bt709:m=bt709:r=tv"]
+    # out_color_matrix / out_range: photos (RGB) and full-range phone clips become BT.709 TV range here, not BT.601
+    vf += [f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos:out_color_matrix=bt709:out_range=tv", f"crop={W}:{H}", f"fps={FPS}",
+           "setsar=1", "tpad=stop_mode=clone:stop_duration=60", "setpts=N/FRAME_RATE/TB", "format=yuv420p",
+           # every shot labelled SDR BT.709: ffmpeg 8 keeps a source's frame tags over the -color_* flags below
+           "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"]
     if punch:  # edit ON the drop: the first "now" clip punches in (zoom 1.14 -> 1.0 in 0.3 s)
         vf.insert(-1, f"zoompan=z='max(1,1.14-0.14*on/9)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS}")
     pre = ["-loop", "1"] if still else ["-ss", f"{t_in:.3f}"]
     subprocess.run(["ffmpeg", "-v", "error", "-y", *pre, "-i", str(src), "-an", "-vf", ",".join(vf),
                     "-frames:v", str(n_frames), "-c:v", "libx264", "-crf", "15", "-preset", "fast",
                     "-video_track_timescale", "15360", "-color_primaries", "bt709", "-color_trc", "bt709",
-                    "-colorspace", "bt709", str(out)], check=True)
+                    "-colorspace", "bt709", "-color_range", "tv", str(out)], check=True)
 
 
 def build(job_path: Path):
@@ -399,8 +415,9 @@ def build(job_path: Path):
         out = Path(job["out"]) if job.get("out") else job_path.with_suffix(".mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, *inputs, "-filter_complex", ";".join(chain),
                         "-map", f"[{last}]", "-map", f"{K}:a", "-r", str(FPS), "-t", f"{end:.3f}",
-                        "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "aac",
-                        "-movflags", "+faststart", str(out)], check=True)
+                        "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
+                        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                        "-c:a", "aac", "-movflags", "+faststart", str(out)], check=True)
     p = {"job": job_path.name, "mode": mode, "sound": job["sound"], "duration": end, "cuts": cuts,
          "wende_cut": bounds[wende_i] if wende_i else (cuts[len(cuts) // 2] if cuts else 0.0),
          "onsets": [t for t, _ in onsets], "beats": sorted(list(beats) + grid_beats), "shots": shots, **extra}

@@ -13,7 +13,9 @@ import common as C
 p = C.load(sys.argv[1]); src = C.clips_dir()
 part, nparts = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (0, 1)
 cl = json.load(open(C.path(p, 'cut.json'))); sd = C.path(p, 'segs'); os.makedirs(sd, exist_ok=True)
-TM = "zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0:param=0.35,zscale=t=bt709:m=bt709:r=tv,"
+# HLG -> SDR without a tone curve: reference white 203 nits, bt2020 -> bt709, highlights clipped. mobius gave an orange
+# cast, the owner's "Farbfilter" (2026-12-05). Same as nls-studio/worker/lib/color.mjs HLG_TO_SDR and lib/mezz.mjs.
+TM = "zscale=tin=arib-std-b67:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=clip,zscale=t=bt709:m=bt709:r=tv,"
 # NLS speed-up: an intermediate (re-encoded at the end), so the fastest preset at a lower CRF: 4x faster and
 # closer to the source (SSIM 0.994 vs 0.991). render.py writes the same settings so the pieces still join.
 common = ['-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-threads', '1',
