@@ -6,7 +6,7 @@
 //
 // The material (fonts, face model, sounds, clip/photo tags, sRGB photos) comes with the material update (delta
 // "…-viral-paket", nls-kit clipsync/viral-local.mjs). The code that changes (render.mjs, remix.mjs, vorlagen/*.json)
-// comes from this program (nls-studio/local/viral-paket) and is copied in on every run, so program updates reach it.
+// comes from this program (nls-studio/local/viral-paket, every .mjs there) and is copied in on every run, so program updates reach it.
 // renderer/node_modules: a link to nls-studio/node_modules (it has @napi-rs/canvas and emoji-datasource-apple, ~150 MB
 // not loaded twice), else `npm install` in renderer/. A custom NLS_ASSETS gets the absolute clip root in tests/clips.json.
 // Idempotent, quick when nothing changed. Exit 0 also when the material has not arrived yet.
@@ -32,7 +32,9 @@ function sync(from, to) {
 /** The program's code into the package: render.mjs + remix.mjs into renderer/, the templates into vorlagen/. */
 export function syncCode(paket, code = CODE) {
   let n = 0
-  for (const f of ['render.mjs', 'remix.mjs']) if (existsSync(path.join(code, f)) && sync(path.join(code, f), path.join(paket, 'renderer', f))) n++
+  // every .mjs of the program folder (render.mjs, remix.mjs, beats.mjs once it lives there too)
+  const mjs = existsSync(code) ? readdirSync(code).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs')) : []
+  for (const f of mjs) if (sync(path.join(code, f), path.join(paket, 'renderer', f))) n++
   const vDir = path.join(code, 'vorlagen')
   if (existsSync(vDir)) for (const f of readdirSync(vDir).filter((x) => x.endsWith('.json'))) if (sync(path.join(vDir, f), path.join(paket, 'vorlagen', f))) n++
   return n
