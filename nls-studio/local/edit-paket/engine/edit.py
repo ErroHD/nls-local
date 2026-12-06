@@ -414,8 +414,9 @@ def main(jpath):
     build_subs(cfg, talk, T0, os.path.join(WORK, 'subs.ass'))
     out = cfg.get('out', f'{name}.mp4'); out = out if os.path.isabs(out) else os.path.join(root, out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    sub = os.path.join(WORK, 'subs.ass').replace(':', r'\:').replace("'", r"\'")
-    fonts = FONTS.replace(':', r'\:')
+    # Windows: the filter parser eats backslashes ("D:\a\subs.ass" -> "D:asubs.ass"), so forward slashes first
+    sub = os.path.join(WORK, 'subs.ass').replace('\\', '/').replace(':', r'\:').replace("'", r"\'")
+    fonts = FONTS.replace('\\', '/').replace(':', r'\:')
     PADF = f'pad=1080:1920:0:{TOP}:black,' if PH > PW else ''
     run(f'ffmpeg -v error -y -i "{WORK}/video169.mp4" -i "{WORK}/audio.wav" '
         f'-filter_complex "[0:v]{PADF}subtitles=\'{sub}\':fontsdir=\'{fonts}\'[v]" '
