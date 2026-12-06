@@ -1,0 +1,64 @@
+{
+ "name": "27-hoer-lieber-auf",
+ "vorlage": "7702116196191096096",
+ "art": "A",
+ "variant": "video_bg",
+ "cutSeconds": 1.0,
+ "captions": [
+  {
+   "text": "„Hör lieber auf“",
+   "want": [
+    "nacht",
+    "laptop"
+   ],
+   "n": 2
+  },
+  {
+   "text": "„Bleib lieber im Job“",
+   "want": [
+    "nacht",
+    "gehen"
+   ],
+   "n": 2
+  },
+  {
+   "text": "„Gib auf“",
+   "want": [
+    "laptop",
+    "schreiben"
+   ],
+   "n": 2
+  },
+  {
+   "text": "„Du wirst es nicht schaffen“",
+   "want": [
+    "jet",
+    "dubai",
+    "pool"
+   ],
+   "n": 3
+  }
+ ],
+ "notiz": "Schnitt-Vorlage „mehr per Beatdrop editen“; 🗣️ weg, „Studieren“ → „Job“",
+ "sound": "sounds/video-hintergrund/7702116196191096096.mp3",
+ "varianten": [
+  [
+   "„Hör lieber auf“",
+   "„Bleib lieber im Job“",
+   "„Gib auf“",
+   "„Du schaffst das nicht“"
+  ],
+  [
+   "„Lass es lieber“",
+   "„Bleib im Job“",
+   "„Gib auf“",
+   "„Du wirst es nicht schaffen“"
+  ],
+  [
+   "„Hör auf damit“",
+   "„Such dir lieber was Sicheres“",
+   "„Das bringt nichts“",
+   "„Du schaffst das nie“"
+  ]
+ ]
+}

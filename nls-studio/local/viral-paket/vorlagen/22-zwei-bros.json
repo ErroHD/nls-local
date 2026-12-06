@@ -1,0 +1,23 @@
+{
+ "name": "22-zwei-bros",
+ "vorlage": "7669842159444462880",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Es gibt keine stärkere Kombination als zwei Bros mit einem Business Mindset.",
+ "want": [
+  "freunde",
+  "nacht",
+  "jet",
+  "restaurant",
+  "feier"
+ ],
+ "freunde": true,
+ "n": 9,
+ "sound": "sounds/video-hintergrund/7669842159444462880.mp3",
+ "varianten": [
+  "Es gibt keine stärkere Kombination als zwei Freunde mit Business Mindset.",
+  "Nichts ist stärker als zwei Freunde mit einem Business Mindset.",
+  "Die stärkste Kombination: zwei Freunde mit Business Mindset.",
+  "Zwei Freunde mit Business Mindset sind nicht zu stoppen."
+ ]
+}

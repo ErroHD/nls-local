@@ -57,7 +57,7 @@ export function thinToGap(inserts, gap) {
   if (!(gap > 0)) return inserts
   const keep = []
   for (const x of [...inserts].sort((a, b) => a.start - b.start)) {
-    const always = ['kommentar', 'search', 'number'].includes(x.comp)
+    const always = ['kommentar', 'search', 'number'].includes(x.comp) || x.dead
     const prev = keep.at(-1)
     if (!always && prev && x.start < prev.end + gap) continue
     keep.push(x)

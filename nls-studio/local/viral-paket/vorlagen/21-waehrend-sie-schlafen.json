@@ -1,0 +1,40 @@
+{
+ "name": "21-waehrend-sie-schlafen",
+ "variant": "photo",
+ "vorlage": "7701152300244471072",
+ "sound": "sounds/ohne-cta/7701152300244471072.mp3",
+ "slides": [
+  {
+   "text": "Arbeite, während sie schlafen, damit du eines Tages leben kannst, während sie arbeiten.",
+   "need": [
+    "laptop",
+    "nacht",
+    "arbeit"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Kommentiere „Start“ & Ich helfe dir.",
+  "need": [
+   "jet",
+   "treppe",
+   "sonnenuntergang"
+  ]
+ },
+ "notiz": "Ein-Slide-Spruch 1:1 + CTA-Slide aus dem Brief",
+ "art": "B",
+ "varianten": [
+  [
+   "Arbeite, während sie schlafen, damit du später leben kannst, während sie arbeiten."
+  ],
+  [
+   "Arbeite, wenn sie schlafen. Leb später, wenn sie arbeiten."
+  ],
+  [
+   "Arbeite heute, während sie schlafen, damit du eines Tages lebst, während sie arbeiten."
+  ],
+  [
+   "Während sie schlafen, arbeitest du. Bald lebst du, während sie arbeiten."
+  ]
+ ]
+}

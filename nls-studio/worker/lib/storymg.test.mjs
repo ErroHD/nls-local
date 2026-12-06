@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { kindOf } from './mgdesign.mjs'
 import { parseStructure } from './structure.mjs'
 import { setStyleDna, styleDna } from './styledna.mjs'
-import { asDesign, storyGraphics } from './storymg.mjs'
+import { asDesign, storyGraphics, deadModels } from './storymg.mjs'
 
 afterEach(() => setStyleDna(null))
 
@@ -84,5 +84,29 @@ describe('joinHighTicket', () => {
     expect(joinHighTicket([w('auf', 0), w('High-Ticket', 0.3), w('Sales,', 0.6), w('es', 0.9)]).map((x) => x.w)).toEqual(['auf', 'High-Ticket Sales,', 'es'])
     expect(joinHighTicket([w('High', 0), w('-Ticket', 0.2), w('Sales', 0.4)]).map((x) => x.w)).toEqual(['High-Ticket Sales'])
     expect(joinHighTicket([w('Sales', 0)]).map((x) => x.w)).toEqual(['Sales'])
+  })
+})
+
+describe('deadModels (owner 2026-12-05: Dropshipping, Crypto ... struck through)', () => {
+  const W = (txt, t0) => txt.split(' ').map((w, i) => ({ w, s: t0 + i * 0.3, e: t0 + i * 0.3 + 0.25 }))
+  const words = [...W('Es ist kein Dropshipping, kein Crypto, kein Scam, sondern High-Ticket Sales.', 62.6), ...W('Ich weiß, diese ganzen Züge mit Crypto, Dropshipping etc. hast du verpasst.', 85.2)]
+  it('finds both moments with the names in order', () => {
+    const d = deadModels(words, 99.8)
+    expect(d).toHaveLength(2)
+    expect(d[0].items.map((x) => x[0])).toEqual(['Dropshipping', 'Crypto'])
+    expect(d[0].missed).toBe(false)
+    expect(d[1].items.map((x) => x[0])).toEqual(['Crypto', 'Dropshipping'])
+    expect(d[1].missed).toBe(true)
+    for (const x of d) expect(x.end - x.start).toBeLessThanOrEqual(3.2)
+  })
+  it('storyGraphics shows them as a striking negation design that stays out of the camera mix', () => {
+    const g = storyGraphics({ inserts: [], words, dur: 99.8, seed: 7 })
+    const dead = g.hf.filter((h) => h.dead)
+    expect(dead).toHaveLength(2)
+    for (const h of dead) {
+      expect(['lstamp', 'dxkinetic', 'dxtoggle']).toContain(h.comp)
+      expect(h.fixedComp).toBe(true)
+    }
+    expect(dead[1].vars.stamp).toBe('VERPASST')
   })
 })

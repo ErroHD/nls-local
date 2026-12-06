@@ -1,0 +1,83 @@
+{
+ "name": "17-story-70",
+ "variant": "video_bg",
+ "vorlage": "7699547140464364821",
+ "sound": "sounds/video-hintergrund/7699547140464364821.mp3",
+ "seconds": 9,
+ "cutSeconds": 1.7,
+ "captions": [
+  {
+   "text": "„Ich will nicht arbeiten bis ich 70 bin..“",
+   "zeit": "frueher",
+   "want": [
+    "stadt",
+    "handy",
+    "nacht",
+    "gehen"
+   ],
+   "n": 2
+  },
+  {
+   "text": "Also habe ich online etwas gestartet",
+   "want": [
+    "laptop",
+    "jet",
+    "pool",
+    "dubai"
+   ],
+   "n": 2
+  },
+  {
+   "text": "Neue Menschen kennengelernt",
+   "want": [
+    "freunde",
+    "nacht",
+    "feier",
+    "restaurant"
+   ],
+   "n": 2
+  },
+  {
+   "text": "Lerne mir etwas eigenes aufzubauen",
+   "want": [
+    "schreiben",
+    "dubai",
+    "freunde"
+   ],
+   "n": 2
+  },
+  {
+   "text": "Jetzt lebe ich in Freiheit.",
+   "want": [
+    "jet",
+    "dubai"
+   ],
+   "n": 2
+  }
+ ],
+ "notiz": "Story: jede Zeile hat ihre eigenen Clips, Wechsel auf dem Schnitt; alter Clip nur bei der Zeile über früher, ab dann neue Clips",
+ "art": "A",
+ "varianten": [
+  [
+   "„Ich will nicht bis 70 arbeiten..“",
+   "Also habe ich online was gestartet",
+   "Neue Leute kennengelernt",
+   "Gelernt, etwas Eigenes aufzubauen",
+   "Jetzt lebe ich frei."
+  ],
+  [
+   "„Ich will nicht arbeiten, bis ich 70 bin..“",
+   "Also hab ich online angefangen",
+   "Die richtigen Menschen getroffen",
+   "Etwas Eigenes aufgebaut",
+   "Jetzt lebe ich in Freiheit."
+  ],
+  [
+   "„Bis 70 arbeiten? Nein danke..“",
+   "Also habe ich online etwas gestartet",
+   "Neue Menschen kennengelernt",
+   "Lerne, mir etwas aufzubauen",
+   "Heute bin ich frei."
+  ]
+ ]
+}

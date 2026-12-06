@@ -1,0 +1,33 @@
+{
+ "name": "37-kein-looser",
+ "vorlage": "7680181337327668512",
+ "art": "C",
+ "variant": "photo",
+ "slides": [
+  {
+   "text": "Leben hart aber wenigstens bin Ich kein Looser…",
+   "need": [
+    "jet"
+   ],
+   "want": [
+    "entspannen",
+    "kabine"
+   ]
+  }
+ ],
+ "sound": "sounds/ohne-cta/7680181337327668512.mp3",
+ "varianten": [
+  [
+   "Leben ist hart, aber wenigstens bin ich kein Loser…"
+  ],
+  [
+   "Hartes Leben, aber wenigstens kein Loser…"
+  ],
+  [
+   "Mein Leben ist schwer, aber wenigstens bin ich kein Loser…"
+  ],
+  [
+   "Leben hart, aber immerhin kein Loser…"
+  ]
+ ]
+}

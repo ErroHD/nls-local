@@ -11,11 +11,20 @@ const execFileP = promisify(execFile)
 const r2 = (x) => Math.round(x * 100) / 100
 
 /** ffmpeg filter for voice [0:a] + song [1:a]: song level `bed` (linear), ducked by the voice, faded in/out. */
-export function bedFilter({ dur, songDur, bed = 0.16, fadeIn = 0.4, fadeOut = 2 }) {
-  const end = Math.min(dur, songDur)
+export function bedFilter({ dur, songDur, bed = 0.16, fadeIn = 0.4, fadeOut = 2, xf = 2 }) {
+  // owner 2026-12-05: the music never stops before the video does; a song shorter than the video runs again,
+  // blended over 2 s (Storytelling is up to 110 s, the longest beds 90 s)
+  let reps = 1
+  while (songDur > xf + 1 && reps < 4 && reps * songDur - (reps - 1) * xf < dur) reps++
+  const full = reps * songDur - (reps - 1) * xf
+  const end = Math.min(dur, full)
   const outAt = r2(Math.max(0, end - fadeOut))
+  const loop = reps === 1 ? '[1:a]aresample=48000[src]'
+    : `[1:a]aresample=48000,asplit=${reps}${Array.from({ length: reps }, (_, i) => `[l${i}]`).join('')};` +
+      Array.from({ length: reps - 1 }, (_, i) => `${i ? `[x${i - 1}]` : '[l0]'}[l${i + 1}]acrossfade=d=${xf}${i === reps - 2 ? '[src]' : `[x${i}]`}`).join(';')
   return [
-    `[1:a]aresample=48000,atrim=0:${r2(end)},volume=${bed},afade=t=in:d=${fadeIn},afade=t=out:st=${outAt}:d=${r2(Math.min(fadeOut, end))}[song]`,
+    loop,
+    `[src]atrim=0:${r2(end)},volume=${bed},afade=t=in:d=${fadeIn},afade=t=out:st=${outAt}:d=${r2(Math.min(fadeOut, end))}[song]`,
     '[0:a]aresample=48000,asplit=2[voice][key]',
     '[song][key]sidechaincompress=threshold=0.03:ratio=3:attack=20:release=350[duck]',
     '[voice][duck]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]',

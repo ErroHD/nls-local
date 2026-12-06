@@ -1,0 +1,22 @@
+{
+ "name": "28-sorry-mama",
+ "vorlage": "7708425406105406753",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Sorry, Mama, aber ich glaube, ich bevorzuge 100k Monate mit 18, anstatt einem 9to5, der mir lediglich bestätigt, dass ich durchschnittlich sein werde.",
+ "want": [
+  "jet",
+  "umsatz",
+  "dubai",
+  "auto",
+  "hotel"
+ ],
+ "n": 9,
+ "notiz": "Brief: „100k Monate mit 18“, „Studium“ → „9to5“",
+ "sound": "sounds/video-hintergrund/7708425406105406753.mp3",
+ "varianten": [
+  "Sorry Mama, aber ich nehme lieber 100k Monate mit 18 als einen 9to5, der mir zeigt, dass ich durchschnittlich bleibe.",
+  "Sorry Mama, ich will lieber 100k Monate mit 18 als einen 9to5, der mir bestätigt, dass ich durchschnittlich werde.",
+  "Sorry Mama, aber 100k Monate mit 18 sind mir lieber als ein 9to5, der mich durchschnittlich macht."
+ ]
+}

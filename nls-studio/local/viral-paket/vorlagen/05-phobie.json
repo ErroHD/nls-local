@@ -1,0 +1,54 @@
+{
+ "name": "05-phobie",
+ "variant": "photo",
+ "vorlage": "7699142159655587105",
+ "sound": "sounds/ohne-cta/7699142159655587105.mp3",
+ "slides": [
+  {
+   "text": "Ich habe ihnen erzählt, dass ich eine Phobie habe",
+   "need": [
+    "ernst"
+   ]
+  },
+  {
+   "text": "🗣️: „Angst vor Spinnen oder was?“",
+   "need": [
+    "bros",
+    "essen"
+   ]
+  },
+  {
+   "text": "Peniaphobie:\ndie Angst, arm zu sein.",
+   "need": [
+    "lachen"
+   ],
+   "want": [
+    "jet"
+   ]
+  }
+ ],
+ "notiz": "Remix ohne CTA; das Google-Screenshot-Bild der Vorlage ersetzt ein Text",
+ "art": "C",
+ "varianten": [
+  [
+   "Hab meinen Freunden erzählt, dass ich eine Phobie habe",
+   "🗣️: „Angst vor Höhe oder was?“",
+   "Peniaphobie:\ndie Angst, arm zu sein."
+  ],
+  [
+   "Ich habe eine Phobie, sag ich zu meinen Kollegen",
+   "🗣️: „Vor Spinnen oder was?“",
+   "Peniaphobie:\ndie Angst, arm zu sein."
+  ],
+  [
+   "Ich hab ihnen gesagt, ich habe eine Phobie",
+   "🗣️: „Angst vor Clowns oder was?“",
+   "Peniaphobie:\ndie Angst, arm zu sein."
+  ],
+  [
+   "Hab erzählt, dass ich eine Phobie habe",
+   "🗣️: „Angst im Dunkeln oder was?“",
+   "Peniaphobie:\ndie Angst, kein Geld zu haben."
+  ]
+ ]
+}

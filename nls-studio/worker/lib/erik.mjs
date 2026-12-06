@@ -27,6 +27,7 @@ import { captionSkip, directedSfx, PROFILE_AXES, pickProfile, placeGiants, profi
 import { applyCaptionPlan } from './director.mjs'
 import { cuesToSfx, spaceSfx } from './sfx-levels.mjs'
 import { captionSfx, planCaptions, planCinema } from './cinema.mjs'
+const DEAD_MODELS = /\b(krypto|crypto|kryptos|trading|daytrading|forex|dropshipping|ecom|e-?commerce|amazon|fba|nfts?|sportwetten|gambling)\b/i
 import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs'
 import { cpuBudget, threadEnv, venvPython } from './cpu.mjs'
 import path from 'node:path'
@@ -634,6 +635,9 @@ export function planInserts(sentences, words, dur, rand, { density = 1, lastOpen
         cues.push([t0b, 'pro_pop_in_round', -9])
       }
     }
+    // owner 2026-12-05: Dropshipping, Trading, Krypto ... are struck on the cinema card (lib/cinema.mjs), his own
+    // insert stays off that sentence so the card has the room
+    if (DEAD_MODELS.test(text)) continue
     if (!ins) continue
     anchorInsert(ins, s, cues, c0)
     ins.t1 = r2(Math.min(ins.t1, dur - 0.3))

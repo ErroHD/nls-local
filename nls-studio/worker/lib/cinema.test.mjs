@@ -105,3 +105,21 @@ describe('planCinema', () => {
     expect(planCinema({ ...c, orientation: 'portrait', seed: 3, clusters: true })).toEqual(plan)
   })
 })
+
+describe('owner 2026-12-05: Dropshipping, Trading ... land on a card and get struck', () => {
+  test('a sentence naming the old business models gets a struck blue card', async () => {
+    const { planCinema } = await import('./cinema.mjs')
+    const txt = 'Ich habe einmal Krypto, Trading, Dropshipping und Ecom ausprobiert und nichts davon hat funktioniert.'
+    const words = []
+    let t = 2
+    for (const w of txt.split(' ')) { words.push({ text: w, start: t, end: t + 0.28 }); t += 0.32 }
+    const sentences = [{ text: 'Hallo zusammen, heute erzähle ich euch was.', start: 0, end: 1.9 }, { text: txt, start: 2, end: t }]
+    const pre = 'Hallo zusammen, heute erzähle ich euch was.'.split(' ').map((w, i) => ({ text: w, start: i * 0.3, end: i * 0.3 + 0.25 }))
+    const p = planCinema({ sentences, words: [...pre, ...words], duration: t + 3, orientation: 'portrait', seed: 1, clusters: false })
+    const card = p.scenes.find((x) => x.type === 'colorCard' && x.strike?.length)
+    expect(card).toBeTruthy()
+    const struck = card.strike.map((k) => card.words[k][0].replace(/[,.]/g, ''))
+    expect(struck).toContain('Trading')
+    expect(struck).toContain('Dropshipping')
+  })
+})

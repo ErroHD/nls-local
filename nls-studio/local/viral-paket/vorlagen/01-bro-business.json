@@ -1,0 +1,52 @@
+{
+ "name": "01-bro-business",
+ "variant": "photo",
+ "vorlage": "7701677525704953121",
+ "sound": "sounds/ohne-cta/7701677525704953121.mp3",
+ "slides": [
+  {
+   "text": "Mit Bro feiern gehen.",
+   "need": [
+    "party"
+   ]
+  },
+  {
+   "text": "Mit Bro Business-maxxen.",
+   "need": [
+    "bros"
+   ],
+   "want": [
+    "jet"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Kommentiere „skill“,\nich schicke dir meine kostenlose Anleitung.",
+  "need": [
+   "selfie"
+  ],
+  "want": [
+   "jet"
+  ]
+ },
+ "notiz": "Remix laut Brief: Text + Sound bleiben, eigene Fotos, CTA-Slide „skill“ dazu",
+ "art": "B",
+ "varianten": [
+  [
+   "Mit den Jungs feiern gehen.",
+   "Mit den Jungs Business-maxxen."
+  ],
+  [
+   "Mit Freunden Party machen.",
+   "Mit Freunden ein Business aufbauen."
+  ],
+  [
+   "Mit dem besten Freund feiern.",
+   "Mit dem besten Freund Business-maxxen."
+  ],
+  [
+   "Wochenende mit den Jungs feiern.",
+   "Montag mit den Jungs Business-maxxen."
+  ]
+ ]
+}

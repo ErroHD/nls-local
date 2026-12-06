@@ -1,0 +1,31 @@
+{
+ "name": "33-zu-riskant",
+ "vorlage": "7693821179634748705",
+ "art": "C",
+ "variant": "photo",
+ "slides": [
+  {
+   "text": "Hast recht bro Selbstständigkeit ist zu riskant, lass lieber 50 Jahre in einem Job sitzen, den wir hassen ;)",
+   "need": [
+    "jet"
+   ],
+   "want": [
+    "freunde",
+    "bros",
+    "lachen"
+   ]
+  }
+ ],
+ "sound": "sounds/ohne-cta/7693821179634748705.mp3",
+ "varianten": [
+  [
+   "Hast recht, Selbstständigkeit ist zu riskant, lass lieber 50 Jahre in einem Job sitzen, den wir hassen ;)"
+  ],
+  [
+   "Stimmt, Business ist zu riskant, lass lieber 40 Jahre einen Job machen, den wir hassen ;)"
+  ],
+  [
+   "Hast recht, selbstständig ist zu unsicher. Lieber bis zur Rente in einem Job, den wir hassen ;)"
+  ]
+ ]
+}

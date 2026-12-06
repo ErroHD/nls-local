@@ -41,6 +41,45 @@ export function joinHighTicket(words) {
   return out
 }
 
+/** Designs of the negation kind that strike their items through (Stempel, NEIN-Stapel, Schalter aus). */
+const STRIKERS = new Set(['lstamp', 'dxkinetic', 'dxtoggle'])
+const DEAD = [
+  [/^(krypto|crypto|kryptos|cryptos)$/i, 'Crypto'],
+  [/^(trading|daytrading)$/i, 'Trading'],
+  [/^forex$/i, 'Forex'],
+  [/^dropshipping$/i, 'Dropshipping'],
+  [/^(ecom|ecommerce)$/i, 'E-Commerce'],
+  [/^(amazon|fba)$/i, 'Amazon FBA'],
+  [/^nfts?$/i, 'NFTs'],
+  [/^sportwetten$/i, 'Sportwetten'],
+  [/^gambling$/i, 'Gambling'],
+]
+const deadName = (w) => DEAD.find(([re]) => re.test(bare(w)))?.[1] ?? null
+
+/**
+ * The moments he names business models (Dropshipping, Crypto, Trading ...): [{ start, end, items: [[name, t]],
+ * stampAt, missed }]. Names said within 2.5 s form one graphic (max. 3 names); graphics at least 6 s apart, max. 3.
+ */
+export function deadModels(words, dur) {
+  const hits = joinHighTicket(words).map((w) => ({ w, name: deadName(w.w) })).filter((h) => h.name && h.w.s > 1.2 && h.w.s < dur - 3)
+  const groups = []
+  for (const h of hits) {
+    const g = groups.at(-1)
+    if (g && h.w.s - g.at(-1).w.s < 2.5) { if (!g.some((x) => x.name === h.name) && g.length < 3) g.push(h) } else groups.push([h])
+  }
+  const out = []
+  for (const g of groups) {
+    const start = r2(Math.max(0.2, g[0].w.s - 0.1))
+    if (out.length >= 3 || (out.length && start < out.at(-1).end + 6)) continue
+    const last = g.at(-1).w
+    const end = r2(Math.min(dur - 0.4, start + 3.2, Math.max(start + 2.6, (last.e ?? last.s + 0.4) + 1.4)))
+    const items = g.map((h, i) => [h.name, r2(Math.max(0.2 + i * 0.3, h.w.s - start))])
+    const after = words.filter((w) => w.s >= g[0].w.s - 2 && w.s <= last.s + 3).map((w) => bare(w.w).toLowerCase())
+    out.push({ start, end, items, stampAt: r2(Math.min(end - start - 0.8, Math.max(1.1, items.at(-1)[1] + 0.6))), missed: after.includes('verpasst') })
+  }
+  return out
+}
+
 /** The words said from a to b ([w, s from a, 0]) and their text. */
 function said(words, a, b, max = 7) {
   words = joinHighTicket(words)
@@ -133,6 +172,18 @@ export function storyGraphics({ inserts, cues = [], hideCaps = [], words, dur, s
     const end = r2(Math.min(dur - 0.4, Math.max(x.t1, start + 2.4), start + 3.2, next ? next.t0 - 0.3 : Infinity, nextOurs ? nextOurs.t0 - 0.3 : Infinity))
     if (end - start < 1.6) { chosen.delete(x); continue }
     hf.push({ type: 'hfInsert', comp: d.comp, start, end, land: 0.3, family: 'full', his: x.kind, vars: { ...d.vars, ...palette, cam: hf.length % 4 } })
+  }
+  // owner 2026-12-05 ("bei dem Video über Dropshipping, Trading und so ... so hinmachen wie Dropshipping und dann es
+  // durchstreichen, als Graphic Motion"): the business models he left behind as a negation graphic whose design strikes
+  // the words through; it wins over any other graphic in its window and never becomes a camera world
+  for (const d of deadModels(words, dur)) {
+    const stamp = d.missed ? 'VERPASST' : 'NEIN'
+    const striker = (ranked?.negation ?? []).find((c) => STRIKERS.has(c)) ?? 'lstamp'
+    const keep = hf.filter((h) => !(h.start < d.end + 0.3 && h.end > d.start - 0.3))
+    hf.length = 0
+    hf.push(...keep)
+    for (const x of all) if (x.t0 < d.end + 0.3 && x.t1 > d.start - 0.3) chosen.add(x)
+    hf.push({ type: 'hfInsert', comp: 'lstamp', design: striker, fixedComp: true, dead: true, start: d.start, end: d.end, land: 0.3, family: 'full', vars: { ...palette, items: d.items, stamp, stampAt: d.stampAt, title: '', word: '', cam: 0 } })
   }
   hf = applyDesigns(hf, designs, palette, ranked)
   // the hook: a designed graphic by 3 s (graphic / statement hooks), from the words said there

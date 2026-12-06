@@ -1,0 +1,63 @@
+{
+ "name": "02-mama-millionaer",
+ "variant": "photo",
+ "vorlage": "7699878804700859680",
+ "sound": "sounds/ohne-cta/7699878804700859680.mp3",
+ "slides": [
+  {
+   "text": "😊: „Mama, ich bin in 10 Jahren Millionär!“",
+   "need": [
+    "altes-bild"
+   ]
+  },
+  {
+   "text": "Werde es sogar schon früher…",
+   "need": [
+    "jet",
+    "treppe"
+   ]
+  },
+  {
+   "text": "Erste Rolex mit 18",
+   "need": [
+    "rolex"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Kommentiere „Start“ & ich helfe dir.",
+  "need": [
+   "jet",
+   "lachen"
+  ]
+ },
+ "notiz": "Brief: 3. Slide „Erste Rolex mit 18“ + Rolex-Foto, dann CTA „Start“",
+ "art": "B",
+ "varianten": [
+  [
+   "😊: „Mama, ich bin in 10 Jahren Millionär!“",
+   "Werde es wohl schon früher…",
+   "Erste Rolex mit 18"
+  ],
+  [
+   "😊: „Mama, mit 30 bin ich Millionär!“",
+   "Sieht aus, als wird es früher…",
+   "Erste Rolex mit 18"
+  ],
+  [
+   "😊: „Mama, ich werde mal Millionär!“",
+   "Bin schon auf dem Weg…",
+   "Erste Rolex mit 18"
+  ],
+  [
+   "😊: „Mama, ich bin in 10 Jahren Millionär!“",
+   "Dauert wohl doch nicht so lange…",
+   "Rolex mit 18 war erst der Anfang"
+  ],
+  [
+   "😊: „Mama, irgendwann bin ich Millionär!“",
+   "Irgendwann kommt früher als gedacht…",
+   "Erste Rolex mit 18"
+  ]
+ ]
+}

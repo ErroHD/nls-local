@@ -1,0 +1,26 @@
+{
+ "name": "13-unrealistisch",
+ "variant": "video_bg",
+ "vorlage": "7674294348913085728",
+ "sound": "sounds/video-hintergrund/7674294348913085728.mp3",
+ "seconds": 9,
+ "text": "Wenn es andere haben ist es nicht unrealistisch...",
+ "notiz": "Text 1:1, Uhren/Essen/Jet/Auto/Freunde, nur neue Clips (Okt/Nov)",
+ "want": [
+  "jet",
+  "essen",
+  "freunde",
+  "uhren",
+  "juwelier",
+  "auto"
+ ],
+ "n": 9,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "Wenn es andere schaffen, ist es nicht unrealistisch...",
+  "Wenn andere es haben, ist es möglich...",
+  "Es ist nicht unrealistisch, wenn es schon andere geschafft haben...",
+  "Unrealistisch ist nur, was noch keiner geschafft hat..."
+ ]
+}

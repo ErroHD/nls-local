@@ -1,0 +1,22 @@
+{
+ "name": "31-dein-schwer",
+ "vorlage": "7714076800376114471",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Reich werden ist schwer. Arm bleiben auch. Such dir dein „schwer“ aus",
+ "want": [
+  "laptop",
+  "nacht",
+  "gehen",
+  "jet",
+  "umsatz"
+ ],
+ "n": 9,
+ "sound": "sounds/video-hintergrund/7714076800376114471.mp3",
+ "varianten": [
+  "Reich werden ist schwer. Arm bleiben auch. Such dir dein „schwer“ aus.",
+  "Erfolg ist schwer. Pleite sein auch. Such dir dein „schwer“ aus.",
+  "Business ist schwer. 9to5 auch. Such dir dein „schwer“ aus.",
+  "Reich werden ist hart. Arm bleiben auch. Wähl dein „hart“."
+ ]
+}

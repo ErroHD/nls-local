@@ -1,0 +1,26 @@
+{
+ "name": "14-nicht-traurig",
+ "variant": "video_bg",
+ "vorlage": "7676121216486231328",
+ "sound": "sounds/video-hintergrund/7676121216486231328.mp3",
+ "seconds": 9,
+ "text": "Du bist nicht traurig Bro, du machst einfach nur noch zu wenig Geld",
+ "notiz": "Text 1:1, Benya in jedem Clip, nur neue Clips (Okt/Nov)",
+ "want": [
+  "jet",
+  "hotel",
+  "dubai",
+  "laptop",
+  "auto",
+  "pool"
+ ],
+ "n": 9,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "Du bist nicht traurig, du machst einfach nur zu wenig Geld",
+  "Du bist nicht depressiv, du verdienst nur zu wenig",
+  "Du bist nicht traurig, dein Kontostand ist es",
+  "Du bist nicht unglücklich, du hast nur zu wenig Geld"
+ ]
+}

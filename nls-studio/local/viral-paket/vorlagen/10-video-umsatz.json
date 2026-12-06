@@ -1,0 +1,30 @@
+{
+ "name": "10-video-umsatz",
+ "variant": "video_bg",
+ "vorlage": "7699947016440319264",
+ "sound": "sounds/video-hintergrund/7699947016440319264.mp3",
+ "text": "„Was ist dein Lieblingssatz?“",
+ "sub": {
+  "text": "Umsatz"
+ },
+ "pos": "lower",
+ "seconds": 9,
+ "notiz": "Video-Hintergrund wie die Vorlage: Frage + Antwort, Text etwas unter der Mitte",
+ "want": [
+  "nacht",
+  "laptop",
+  "freunde",
+  "dubai",
+  "geld",
+  "award"
+ ],
+ "n": 8,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "„Was ist dein Lieblingssatz?“",
+  "„Was ist dein Lieblingswort?“",
+  "„Was hörst du am liebsten?“",
+  "„Welcher Satz macht dich glücklich?“"
+ ]
+}

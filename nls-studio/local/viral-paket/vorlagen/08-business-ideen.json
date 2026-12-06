@@ -1,0 +1,77 @@
+{
+ "name": "08-business-ideen",
+ "variant": "photo",
+ "vorlage": "7589684310735686934",
+ "sound": "sounds/mit-cta/7589684310735686934.mp3",
+ "slides": [
+  {
+   "text": "Business-Ideen für 2026, die wirklich funktionieren:",
+   "pos": "top",
+   "need": [
+    "meer",
+    "sonnenuntergang"
+   ],
+   "want": [
+    "stehen"
+   ]
+  },
+  {
+   "text": "❌Trading",
+   "need": [
+    "nacht",
+    "handy"
+   ]
+  },
+  {
+   "text": "❌Dropshipping",
+   "need": [
+    "laptop",
+    "lounge"
+   ]
+  },
+  {
+   "text": "✅High-Ticket Sales",
+   "need": [
+    "jet",
+    "boarding"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Kommentiere „Start“ & ich helfe dir.",
+  "need": [
+   "spiegelselfie"
+  ],
+  "want": [
+   "aufzug"
+  ]
+ },
+ "notiz": "❌/✅-Liste mit CTA, Lösung High-Ticket Sales (auf 4 Slides + CTA gekürzt, damit 9 s lesbar bleiben)",
+ "art": "B",
+ "varianten": [
+  [
+   "Business-Ideen für 2026, die wirklich klappen:",
+   "❌Trading",
+   "❌Dropshipping",
+   "✅High-Ticket Sales"
+  ],
+  [
+   "Online-Business 2026, was wirklich funktioniert:",
+   "❌Crypto",
+   "❌Dropshipping",
+   "✅High-Ticket Sales"
+  ],
+  [
+   "Was 2026 wirklich Geld bringt:",
+   "❌Trading",
+   "❌Print on Demand",
+   "✅High-Ticket Sales"
+  ],
+  [
+   "Business-Ideen 2026, ehrlich bewertet:",
+   "❌Dropshipping",
+   "❌Trading",
+   "✅High-Ticket Sales"
+  ]
+ ]
+}

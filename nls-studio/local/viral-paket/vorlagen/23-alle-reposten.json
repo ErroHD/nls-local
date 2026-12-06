@@ -1,0 +1,23 @@
+{
+ "name": "23-alle-reposten",
+ "vorlage": "7675796861491383585",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Alle reposten einen Luxus Lifestyle aber 99% von euch tun nichts um ihn zu erreichen.",
+ "want": [
+  "jet",
+  "hotel",
+  "pool",
+  "auto",
+  "dubai",
+  "essen"
+ ],
+ "n": 9,
+ "sound": "sounds/video-hintergrund/7675796861491383585.mp3",
+ "varianten": [
+  "Alle reposten Luxus Lifestyle, aber 99% von euch tun nichts dafür.",
+  "Jeder liked Luxus Lifestyle, aber 99% tun nichts, um ihn zu erreichen.",
+  "Alle wollen den Luxus Lifestyle, aber 99% von euch tun nichts dafür.",
+  "Alle speichern Luxus-Videos, aber 99% fangen nie an."
+ ]
+}

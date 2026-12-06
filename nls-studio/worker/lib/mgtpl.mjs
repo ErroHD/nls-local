@@ -98,9 +98,12 @@ export function clauseItems(words, a, b) {
  * a template become one mgtpl insert over their span. At most every second graphic becomes a template, and at least
  * `min` templates fire when anything fits. Returns { inserts, used: [template names] }.
  */
-export function buildTemplates(inserts0, { seed = 1, photos = [], recent = [], world = 'light', gap = 2.2, span = 9, min = 2, words = null } = {}) {
-  // with the take's words, list items are the clauses said in the window (fewer than 2 clean ones: no list template)
-  const inserts = words?.length ? inserts0.map((x) => (['steps', 'negation'].includes(contentKind(x)) ? { ...x, clauseItems: (() => { const c = clauseItems(words, x.start, x.end); return c.length >= 2 ? c : [] })() } : x)) : inserts0
+export function buildTemplates(inserts0, { seed = 1, photos = [], recent = [], world = 'light', gap = 2.2, span = 9, min = 2, words = null, keepPlanned = false } = {}) {
+  // with the take's words, list items are the clauses said in the window (fewer than 2 clean ones: no list template).
+  // Erik 2026-12-05 ("macht logisch keinen Sinn"): a plan written by Claude keeps its own items ("Kunden generieren,
+  // Weiterleiten, Gespräche"); the clauses ("leitst sie weiter", "heißt") only stand in for the rule plan's items
+  const own = (x) => keepPlanned && (cleanSlots(slotsOf(x) ?? {}).items ?? []).filter(Boolean).length >= 2
+  const inserts = words?.length ? inserts0.map((x) => (['steps', 'negation'].includes(contentKind(x)) && !own(x) ? { ...x, clauseItems: (() => { const c = clauseItems(words, x.start, x.end); return c.length >= 2 ? c : [] })() } : x)) : inserts0
   const pass = (singles, quota) => {
     const out = []
     const used = []

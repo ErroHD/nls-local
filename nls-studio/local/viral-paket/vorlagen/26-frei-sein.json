@@ -1,0 +1,23 @@
+{
+ "name": "26-frei-sein",
+ "vorlage": "7701324296014155040",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "9to5 oder Frei sein?",
+ "want": [
+  "meer",
+  "jetski",
+  "pool",
+  "jet",
+  "dubai"
+ ],
+ "n": 9,
+ "notiz": "„Ausbildung oder Studium? Frei sein.“ → „9to5 oder Frei sein?“",
+ "sound": "sounds/video-hintergrund/7701324296014155040.mp3",
+ "varianten": [
+  "9to5 oder frei sein?",
+  "Büro oder Freiheit?",
+  "9to5 oder frei leben?",
+  "Chef oder frei sein?"
+ ]
+}

@@ -201,6 +201,23 @@ export function planCinema(o) {
             continue
         }
 
+        // owner 2026-12-05 ("wenn er über Dropshipping, Trading und so redet ... so hinmachen wie Dropshipping und dann
+        // durchstreichen, als Motion Graphic"): the business models he left behind land on a blue card and get struck
+        const DEAD = /^(krypto|crypto|kryptos|trading|daytrading|forex|dropshipping|ecom|e-?commerce|amazon|fba|nfts?|sportwetten|gambling|lotto|print-on-demand)$/i
+        const deadAt = sw.map((w, k) => (DEAD.test(bare(w.text)) ? k : -1)).filter((k) => k >= 0)
+        if (deadAt.length && cardsOk()) {
+          const r = run(sw, deadAt[0], 2.4, 6)
+          const strike = r.map((w, k) => (DEAD.test(bare(w.text)) ? k : -1)).filter((k) => k >= 0)
+          while (r.length > strike.at(-1) + 1 && FILLER.test(bare(r.at(-1).text))) r.pop()
+          if (strike.length && free(r[0].start - 0.06)) {
+            const t0 = r[0].start - 0.06
+            if (push({ type: 'colorCard', variant: 'blue', start: t0, end: r.at(-1).end + 0.5, words: wordsArr(r), strike }, [[CARD_WHOOSH, t0, gainFor(CARD_WHOOSH.file, DELTA.whoosh)]])) {
+              lastVariant = 'blue'
+              continue
+            }
+          }
+        }
+
         // 3. "kein X, kein Y" -> blue card, items struck
         const negs = [...text.matchAll(NEG)]
         if (negs.length >= 2 && cardsOk()) {

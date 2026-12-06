@@ -1,0 +1,21 @@
+{
+ "name": "30-risiko",
+ "vorlage": "7711459087451458849",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Ein Risiko und das könntest du sein",
+ "want": [
+  "freunde",
+  "jet",
+  "nacht",
+  "auto"
+ ],
+ "n": 9,
+ "sound": "sounds/video-hintergrund/7711459087451458849.mp3",
+ "varianten": [
+  "Ein Risiko, und das könntest du sein",
+  "Ein Schritt, und das könntest du sein",
+  "Eine Entscheidung, und das könntest du sein",
+  "Ein Risiko eingehen, und das könntest du sein"
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "name": "36-horrorfilme",
+ "vorlage": "7705866227595398433",
+ "art": "C",
+ "variant": "photo",
+ "slides": [
+  {
+   "text": "Top 3 Horrorfilme (2026):\n-9to5 Job😓\n-30 Urlaubstage😓\n-bis zur Rente💀",
+   "need": [
+    "nacht"
+   ],
+   "want": [
+    "allein",
+    "stadt"
+   ]
+  }
+ ],
+ "notiz": "„3k Netto Lohn“ → „9to5 Job“ (keine Einkommenszahlen)",
+ "sound": "sounds/ohne-cta/7705866227595398433.mp3",
+ "varianten": [
+  [
+   "Top 3 Horrorfilme (2026):\n-9to5 Job😓\n-30 Urlaubstage😓\n-bis zur Rente💀"
+  ],
+  [
+   "Meine Top 3 Horrorfilme:\n-Montag 6 Uhr😓\n-30 Urlaubstage😓\n-Rente mit 67💀"
+  ],
+  [
+   "Top 3 Horrorfilme:\n-9to5😓\n-Chef fragt nach Überstunden😓\n-bis 67 arbeiten💀"
+  ],
+  [
+   "Die gruseligsten Filme 2026:\n-9to5 Job😓\n-Urlaubsantrag abgelehnt😓\n-bis zur Rente💀"
+  ]
+ ]
+}

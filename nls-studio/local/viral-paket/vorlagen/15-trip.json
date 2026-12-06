@@ -1,0 +1,26 @@
+{
+ "name": "15-trip",
+ "variant": "video_bg",
+ "vorlage": "7676569871672462625",
+ "sound": "sounds/video-hintergrund/7676569871672462625.mp3",
+ "seconds": 9,
+ "text": "„Ey wie Teuer war der Trip?“\n\nKeine Ahnung vielleicht 2/3 High Ticket Sales.",
+ "notiz": "Vorlage sagt „2/3 sales“ - Benya-Regel: immer High Ticket Sales; Jet/Dubai, nur neue Clips",
+ "want": [
+  "dubai",
+  "jet",
+  "pool",
+  "nacht",
+  "laptop",
+  "gehen"
+ ],
+ "n": 9,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "„Ey wie teuer war der Trip?“\n\nKeine Ahnung, vielleicht 2-3 High-Ticket Sales.",
+  "„Was hat der Urlaub gekostet?“\n\nWeiß nicht, so 2 High-Ticket Sales.",
+  "„Wie viel hast du für die Reise bezahlt?“\n\nKeine Ahnung, 2-3 High-Ticket Sales vielleicht.",
+  "„Wie teuer war Dubai?“\n\nKeine Ahnung, vielleicht 3 High-Ticket Sales."
+ ]
+}

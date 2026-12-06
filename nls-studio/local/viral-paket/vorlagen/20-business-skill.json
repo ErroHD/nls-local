@@ -1,0 +1,88 @@
+{
+ "name": "20-business-skill",
+ "variant": "photo",
+ "vorlage": "7714738179957378337",
+ "sound": "sounds/mit-cta/7714738179957378337.mp3",
+ "slides": [
+  {
+   "text": "\"Bro lass mal ein Business starten\"",
+   "need": [
+    "golf"
+   ]
+  },
+  {
+   "text": "Trading❌",
+   "sub": {
+    "text": "Die meisten verlieren Geld, bevor sie es überhaupt verstehen."
+   },
+   "need": [
+    "badewanne"
+   ]
+  },
+  {
+   "text": "Dropshipping❌",
+   "sub": {
+    "text": "Werbekosten, Retouren und trotzdem kein Gewinn."
+   },
+   "need": [
+    "jet",
+    "freunde"
+   ]
+  },
+  {
+   "text": "Und dann gibt es High Ticket Sales...",
+   "need": [
+    "hotel",
+    "lounge"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Schreib mir eine DM mit „SKILL“ und ich sende dir meine kostenlose Anleitung.",
+  "need": [
+   "laptop",
+   "nacht",
+   "dachterrasse"
+  ]
+ },
+ "notiz": "Foto-Post: drei Ideen ❌, dann High Ticket Sales, CTA „SKILL“ wie die Vorlage (auf 9 s gekürzt)",
+ "art": "B",
+ "varianten": [
+  [
+   "„Lass mal ein Business starten“",
+   {
+    "text": "Trading❌",
+    "sub": "Die meisten verlieren Geld, bevor sie es verstehen."
+   },
+   {
+    "text": "Dropshipping❌",
+    "sub": "Werbekosten, Retouren und am Ende kein Gewinn."
+   },
+   "Und dann gibt es High-Ticket Sales..."
+  ],
+  [
+   "„Wir sollten ein Business starten“",
+   {
+    "text": "Crypto❌",
+    "sub": "Hoch, runter und am Ende ist das Geld weg."
+   },
+   {
+    "text": "Dropshipping❌",
+    "sub": "Werbekosten, Retouren und trotzdem nichts übrig."
+   },
+   "Und dann gibt es High-Ticket Sales..."
+  ],
+  [
+   "„Komm, wir starten ein Business“",
+   {
+    "text": "Trading❌",
+    "sub": "Die meisten verlieren mehr, als sie verdienen."
+   },
+   {
+    "text": "Dropshipping❌",
+    "sub": "Viel Arbeit, wenig Gewinn."
+   },
+   "Und dann gibt es High-Ticket Sales..."
+  ]
+ ]
+}

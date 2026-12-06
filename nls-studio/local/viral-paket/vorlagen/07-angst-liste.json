@@ -1,0 +1,31 @@
+{
+ "name": "07-angst-liste",
+ "variant": "photo",
+ "vorlage": "7687417946578144545",
+ "sound": "sounds/ohne-cta/7687417946578144545.mp3",
+ "slides": [
+  {
+   "text": "Drei Dinge, die mir Angst machen:\n\n1. kein Geld\n2. kein Geld\n3. kein Geld",
+   "pos": "top",
+   "need": [
+    "golf"
+   ]
+  }
+ ],
+ "notiz": "Ein-Slide-Witz, Titel oben",
+ "art": "C",
+ "varianten": [
+  [
+   "Drei Dinge, die mir Angst machen:\n\n1. kein Geld\n2. kein Geld\n3. kein Geld"
+  ],
+  [
+   "Meine drei größten Ängste:\n\n1. pleite sein\n2. pleite sein\n3. pleite sein"
+  ],
+  [
+   "Drei Dinge, vor denen ich Angst habe:\n\n1. 9to5\n2. 9to5\n3. 9to5"
+  ],
+  [
+   "Top 3 Ängste:\n\n1. kein Geld\n2. kein Geld\n3. Montag"
+  ]
+ ]
+}

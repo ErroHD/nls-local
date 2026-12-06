@@ -1,0 +1,47 @@
+{
+ "name": "38-stuck-im-9to5",
+ "vorlage": "7707681938785439008",
+ "art": "B",
+ "variant": "photo",
+ "slides": [
+  {
+   "text": "2023\nBroke.\n4-stellig im Minus.\nStuck im 9to5.",
+   "need": [
+    "altes-bild"
+   ],
+   "zeit": "frueher"
+  },
+  {
+   "text": "3 Jahre später 1 Mio Umsatz.",
+   "need": [
+    "jet"
+   ],
+   "want": [
+    "freunde",
+    "lachen"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Kommentiere „Business“ für meine kostenlose Anleitung",
+  "need": [
+   "laptop"
+  ]
+ },
+ "notiz": "Brief: CTA „Business“; „Schule“ → „9to5“",
+ "sound": "sounds/ohne-cta/7707681938785439008.mp3",
+ "varianten": [
+  [
+   "2023\nBroke.\n4-stellig im Minus.\nStuck im 9to5.",
+   "3 Jahre später 1 Mio Umsatz."
+  ],
+  [
+   "2023\nPleite.\nIm Minus.\nGefangen im 9to5.",
+   "3 Jahre später: 1 Mio Umsatz."
+  ],
+  [
+   "2023\nBroke.\nDispo voll.\nStuck im 9to5.",
+   "Heute 1 Mio Umsatz."
+  ]
+ ]
+}

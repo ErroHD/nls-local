@@ -1,0 +1,26 @@
+{
+ "name": "09-video-bro",
+ "variant": "video_bg",
+ "vorlage": "7666812702739713312",
+ "sound": "sounds/video-hintergrund/7666812702739713312.mp3",
+ "text": "Wenn bro dir das geschickt hat, will er dich erfolgreich sehen",
+ "seconds": 9,
+ "notiz": "Video-Hintergrund ohne CTA: ein Text, harte Schnitte",
+ "want": [
+  "jet",
+  "gehen",
+  "meer",
+  "sonnenuntergang",
+  "jetski",
+  "nacht"
+ ],
+ "n": 10,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "Wenn dir das jemand geschickt hat, will er dich erfolgreich sehen",
+  "Wenn dein bester Freund dir das schickt, will er dich erfolgreich sehen",
+  "Wer dir das schickt, will dich erfolgreich sehen",
+  "Wenn dir das dein Kumpel geschickt hat, glaubt er an dich"
+ ]
+}

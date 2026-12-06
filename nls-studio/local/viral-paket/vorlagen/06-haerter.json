@@ -1,0 +1,36 @@
+{
+ "name": "06-haerter",
+ "variant": "photo",
+ "vorlage": "7692778750810852641",
+ "sound": "sounds/ohne-cta/7692778750810852641.mp3",
+ "slides": [
+  {
+   "text": "Ein Business aufbauen ist hart.\nDie nächsten 40 Jahre deinen Chef nach Urlaub fragen, ist härter.",
+   "color": "#F99048",
+   "need": [
+    "nacht",
+    "laptop",
+    "dachterrasse"
+   ]
+  }
+ ],
+ "notiz": "Ein-Slide-Spruch, oranger Text wie die Vorlage",
+ "art": "C",
+ "varianten": [
+  [
+   "Ein Business aufbauen ist hart.\nDein Leben lang nach Urlaub fragen ist härter."
+  ],
+  [
+   "Selbstständig sein ist hart.\n40 Jahre lang deinen Chef um Urlaub bitten ist härter."
+  ],
+  [
+   "Ein Business starten ist schwer.\nBis zur Rente für Urlaub betteln ist schwerer."
+  ],
+  [
+   "Ein eigenes Business ist hart.\n40 Jahre für einen fremden Traum arbeiten ist härter."
+  ],
+  [
+   "Business aufbauen ist hart.\nJedes Jahr deinen Chef nach Urlaub fragen ist härter."
+  ]
+ ]
+}

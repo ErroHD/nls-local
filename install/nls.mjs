@@ -174,6 +174,12 @@ async function kickMaterial() {
   } catch { /* an older server without the route: it checks on its own */ }
 }
 
+/** Erik's viral package (install/viral-paket.mjs): its code from this program, its Node packages; quiet when ready. */
+function viralPaket() {
+  const v = path.join(ROOT, 'install', 'viral-paket.mjs')
+  if (existsSync(v)) spawnSync(process.execPath, [v], { cwd: ROOT, stdio: 'inherit', timeout: 15 * 60_000 })
+}
+
 async function start(retry = 0) {
   const saved = savedPort()
   const state = await identify(PORT)
@@ -183,6 +189,7 @@ async function start(retry = 0) {
     const u = spawnSync(process.execPath, [path.join(ROOT, 'install', 'update.mjs'), '--auto'], { cwd: ROOT, stdio: 'inherit', timeout: 15 * 60_000 })
     if (u.status !== 0) warn('Update-Prüfung nicht möglich (offline?): die vorhandene Version startet.')
   }
+  if (state !== 'ours' && retry === 0) viralPaket()
   if (state === 'ours') {
     await kickMaterial()
     return opened(ok(`läuft schon: ${base()}`))
@@ -300,6 +307,7 @@ async function neu() {
   if (!FORMATS.includes(format)) fail(`Format fehlt oder falsch. Möglich: ${FORMATS.join(', ')}`)
   if (!(await up())) await start()
   if (!rest.includes('--ohne-material-check')) ensureMaterial(format)
+  if (format === 'viral') viralPaket()
   const n = Math.max(1, Math.min(20, Number(opt('--anzahl', 1)) || 1))
   for (let i = 0; i < n; i++) {
     const body = { format, orientation: rest.includes('--quer') ? 'landscape' : 'portrait' }

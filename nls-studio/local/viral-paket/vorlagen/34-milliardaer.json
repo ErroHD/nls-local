@@ -1,0 +1,43 @@
+{
+ "name": "34-milliardaer",
+ "vorlage": "7707370948751592737",
+ "art": "C",
+ "variant": "photo",
+ "slides": [
+  {
+   "text": "Vergiss nicht der durchschnittliche Milliardär ist nicht 25, sondern 67",
+   "need": [
+    "nacht"
+   ],
+   "want": [
+    "stadt",
+    "dachterrasse"
+   ]
+  },
+  {
+   "text": "Aber wer will schon durchschnittlich sein.",
+   "need": [
+    "jet"
+   ],
+   "want": [
+    "selfie",
+    "sonnenbrille"
+   ]
+  }
+ ],
+ "sound": "sounds/ohne-cta/7707370948751592737.mp3",
+ "varianten": [
+  [
+   "Vergiss nicht, der durchschnittliche Milliardär ist nicht 25, sondern 67",
+   "Aber wer will schon durchschnittlich sein."
+  ],
+  [
+   "Der durchschnittliche Milliardär ist nicht 25, sondern 67",
+   "Aber wer will schon Durchschnitt sein."
+  ],
+  [
+   "Nicht vergessen: der durchschnittliche Milliardär ist 67, nicht 25",
+   "Aber wer will schon durchschnittlich sein."
+  ]
+ ]
+}

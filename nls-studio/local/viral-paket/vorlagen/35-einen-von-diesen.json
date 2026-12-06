@@ -1,0 +1,36 @@
+{
+ "name": "35-einen-von-diesen",
+ "vorlage": "7702836570491063584",
+ "art": "C",
+ "variant": "photo",
+ "slides": [
+  {
+   "text": "„Bleib im Job.“\n„Geh auf Nummer sicher.“\n„Business ist zu riskant.“\n„Bleib realistisch.“",
+   "need": [
+    "nachdenken"
+   ]
+  },
+  {
+   "text": "„Sorry, ich kann mir das alles nicht anhören. Ich brauche einen von diesen.“",
+   "need": [
+    "auto"
+   ]
+  }
+ ],
+ "notiz": "„Geh studieren“ → „Bleib im Job“",
+ "sound": "sounds/ohne-cta/7702836570491063584.mp3",
+ "varianten": [
+  [
+   "„Bleib im Job.“\n„Geh auf Nummer sicher.“\n„Business ist zu riskant.“\n„Bleib realistisch.“",
+   "„Sorry, ich kann mir das nicht mehr anhören. Ich brauche einen von diesen.“"
+  ],
+  [
+   "„Bleib realistisch.“\n„Such dir was Sicheres.“\n„Das ist zu riskant.“\n„Bleib im Job.“",
+   "„Sorry, ich brauche einen von diesen.“"
+  ],
+  [
+   "„Geh auf Nummer sicher.“\n„Bleib im Job.“\n„Business ist nichts für dich.“",
+   "„Sorry, kann ich mir nicht anhören. Ich will einen von diesen.“"
+  ]
+ ]
+}

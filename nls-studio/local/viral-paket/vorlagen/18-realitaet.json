@@ -1,0 +1,26 @@
+{
+ "name": "18-realitaet",
+ "variant": "video_bg",
+ "vorlage": "7707592810890808583",
+ "sound": "sounds/video-hintergrund/7707592810890808583.mp3",
+ "seconds": 9,
+ "text": "Was heute Realität ist, war früher nur ein Traum",
+ "notiz": "Text 1:1; „heute“ = nur neue Clips (Okt/Nov); Vorlage ist ein einziger Clip, Benya will mehrere",
+ "want": [
+  "dubai",
+  "jet",
+  "pool",
+  "laptop",
+  "hotel",
+  "essen"
+ ],
+ "n": 9,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "Was heute Realität ist, war früher ein Traum",
+  "Was heute normal ist, war früher nur ein Traum",
+  "Heute Realität, früher nur ein Traum",
+  "Was ich heute lebe, war früher nur ein Traum"
+ ]
+}

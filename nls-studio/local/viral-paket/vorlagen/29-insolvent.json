@@ -1,0 +1,24 @@
+{
+ "name": "29-insolvent",
+ "vorlage": "7709062622355737888",
+ "art": "A",
+ "variant": "video_bg",
+ "cutSeconds": 1.0,
+ "text": "„Lieber sozial inkompetent als privat insolvent“",
+ "want": [
+  "laptop",
+  "nacht",
+  "umsatz",
+  "handy",
+  "schreiben"
+ ],
+ "n": 9,
+ "notiz": "Schnitt-Vorlage „Clips etwas schneller“",
+ "sound": "sounds/video-hintergrund/7709062622355737888.mp3",
+ "varianten": [
+  "„Lieber sozial inkompetent als privat insolvent“",
+  "„Lieber keine Freizeit als kein Geld“",
+  "„Lieber jetzt verzichten als später pleite“",
+  "„Lieber unsozial als insolvent“"
+ ]
+}

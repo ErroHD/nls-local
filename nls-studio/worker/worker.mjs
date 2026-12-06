@@ -4,6 +4,7 @@
 //   node worker.mjs            run until Ctrl+C
 //   node worker.mjs --once     process at most one job, then exit
 //   node worker.mjs --dry      check Supabase, Studio and ffmpeg, claim nothing
+import { sceneOf, isParty } from './lib/clip-match.mjs'
 import { execFile, spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { promisify } from 'node:util'
@@ -893,6 +894,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             if (choices && NLS_LOCAL && process.env.NLS_PLAN_DIR) job.capFixes = readPlanFixes(path.join(process.env.NLS_PLAN_DIR, `${String(job.id).slice(0, 8)}.plan.json`))
             // kinetic phrases land on their spoken words; one that is not said there (or does not fit) is left out
             const planned = choices ? applyLineScenes(windows, choices, { palette, sentences: refSents, dur: cards.duration, onSkip: (k) => log(`  Plan: Fenster ${k.i} (${k.comp} "${k.phrase}") weggelassen: ${k.reason}`) }) : null
+            job.plannedByClaude = Boolean(planned?.length)
             ins = planned?.length ? planned : toLinePack(ins, refSents, { iconOf, palette, dur: cards.duration, kineticCap: (process.env.MG_LIB ?? 'on') === 'on' ? Infinity : 4 })
             // the density floor (1.7.2c, owner: >= 10 graphics a minute, never more than 6 s of face only except the
             // proof): a stretch the plan left gets the clause said there as a kinetic graphic (it then takes a design /
@@ -976,7 +978,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
                 const f = path.join(TMP, `${tag}-still${k}.jpg`)
                 try { await execFileP('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.round(cards.duration * ts * 100) / 100), '-i', file, '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '5', f]); photos.push('data:image/jpeg;base64,' + readFileSync(f).toString('base64')); temps.push(f) } catch { /* a still that fails leaves the photo templates out */ }
               }
-              const sq = buildTemplates(ins, { seed, photos, recent: libHist.seqs ?? [], world: plan.mgFamily?.endsWith(':dark') ? 'dark' : 'light', words: refSents.flatMap((x) => x.words) })
+              const sq = buildTemplates(ins, { seed, photos, recent: libHist.seqs ?? [], world: plan.mgFamily?.endsWith(':dark') ? 'dark' : 'light', words: refSents.flatMap((x) => x.words), keepPlanned: Boolean(job.plannedByClaude) })
               ins = sq.inserts
               plan.mgSeqs = sq.used
               if (sq.used.length) log(`  Kamerafahrten (Vorlagen): ${sq.used.join(', ')}`)
@@ -1437,6 +1439,7 @@ async function processJob(job) {
     let file
     if (job.format === 'viral') {
       file = await renderViralJob(job, counts, report, temps, short)
+      if (file === null) return // photo post: delivered as its pictures (deliverViralSlides)
       // a photo story is delivered as the picture it is (Benya 2026-11-30: "wenn er Bilder nimmt, soll es als Bild rauskommen")
       if (file.endsWith('.png')) return await deliverImage(job, file, report)
     } else if (job.format === 'ki') {
@@ -1672,6 +1675,32 @@ async function faceBoxes(files) {
  * than the customer's last videos; a story whose material does not fit is skipped for the next one.
  */
 async function renderViralJob(job, counts, report, temps, short) {
+  // Erik 2026-12-05 ("Ja, wie im Paket"): the viral format of the package NLS-Viral-Slideshow-Format (FORMAT.md):
+  // remixes of viral originals, text and sound 1:1, his clips / photos that fit the text, 8-10 s, CTA slide where the
+  // template has one. The old generator only when the package is missing or NLS_VIRAL_PAKET=off.
+  const paket = process.env.NLS_VIRAL_PAKET || path.join(process.env.NLS_HOME || path.join(process.env.HOME || '', 'NLS'), 'Viral-Vorlagen', 'NLS-Viral-Slideshow-Format')
+  if (process.env.NLS_VIRAL_PAKET !== 'off' && existsSync(path.join(paket, 'renderer', 'remix.mjs')) && existsSync(path.join(paket, 'renderer', 'node_modules'))) {
+    report.set(10, 'Vorlage wird gewählt', true)
+    const outDir = path.join(WORKER_DIR, 'cache', 'viral-paket', short)
+    mkdirSync(outDir, { recursive: true })
+    const topic = String(job.topic ?? '').trim()
+    const extra = /^[ABC]$/i.test(topic) ? ['--art', topic.toUpperCase()] : /^\d{2}/.test(topic) ? ['--vorlage', topic] : []
+    report.set(30, 'Video wird gebaut', true)
+    try {
+      const { stdout, stderr } = await execFileP(process.execPath, [path.join(paket, 'renderer', 'remix.mjs'), '--out', outDir, '--seed', String(jobSeed(job) % 1e9), ...extra], { cwd: path.join(paket, 'renderer'), maxBuffer: 32 * 1024 * 1024, timeout: 15 * 60 * 1000 })
+      if (stderr.trim()) log(`  Paket: ${stderr.trim().split('\n').slice(-3).join(' | ')}`)
+      const res = JSON.parse(stdout.trim().split('\n').pop())
+      log(`  Viral (Paket): Vorlage ${res.name} (${res.art}) „${String(res.text).replace(/\n/g, ' ').slice(0, 80)}“${res.cta ? ` + CTA „${res.cta}“` : ''}`)
+      temps.push(outDir)
+      if (res.bilder?.length) {
+        await deliverViralSlides(job, res, report, temps, short)
+        return null
+      }
+      return res.file
+    } catch (e) {
+      throw new UserError(`Kein Viral-Video möglich: ${String(e.stderr || e.message).trim().split('\n').slice(-2).join(' ')}`)
+    }
+  }
   report.set(10, 'Story wird gewählt', true)
   // sounds: the owner's sound pot first (NLS_HOME/Material/Sounds/Viral, lib/soundpool.mjs), the delivered video carries
   // the sound. The seller's server may still have the hits' own sounds prepared. Without any sound there is no drop
@@ -1887,6 +1916,17 @@ async function mediaShape(file) {
   }
 }
 /** Items (library entries with local.path) whose picture fits a 9:16 video (lib/aspect.mjs clipFits). */
+/** Only clips that were looked at and tagged, none blocked there (selfie, UI, burned-in foreign text, party): owner
+ *  2026-12-05, Just Cut opened on a phone recording with "Beide gerade 500€ gemacht" that did not fit at all. */
+function checkedOnly(items) {
+  return items.filter((it) => {
+    if (it.kind && it.kind !== 'video') return true
+    const base = it.local?.path ? path.basename(it.local.path) : null
+    const sc = (base && sceneOf(base)) || sceneOf(`${it.id}__${it.name ?? it.title ?? ''}`)
+    return !!sc && !sc.exclude && !!sc.tags?.length && !isParty(sc.tags)
+  })
+}
+
 async function portraitOnly(items) {
   const out = []
   for (const it of items) {
@@ -1973,6 +2013,25 @@ async function meanLuma(file) {
 }
 
 /** A finished picture (viral photo story): saved as PNG, its own still. */
+/** Erik 2026-12-05: a photo post of the viral package is slid in TikTok, so it goes out as its pictures (01.png, 02.png ...)
+ *  with the template's original sound in one zip, like the slideshows; never as a video. */
+async function deliverViralSlides(job, res, report, temps, short) {
+  report.set(90, NLS_LOCAL ? 'Speichern' : 'Hochladen', true)
+  const pngs = await Promise.all(res.bilder.map((f) => readFile(f)))
+  const extra = res.sound && existsSync(res.sound) ? { [`sound${path.extname(res.sound).toLowerCase()}`]: await readFile(res.sound) } : {}
+  const zipFile = path.join(TMP, `${short}-slides.zip`)
+  const pngFile = path.join(TMP, `${short}-preview.png`)
+  await writeFile(zipFile, zipSlides(pngs, '', extra))
+  await writeFile(pngFile, pngs[0])
+  temps.push(zipFile, pngFile)
+  const base = `${job.owner_email}/${job.id}`
+  const size = await db.upload(`${base}.zip`, zipFile, 'application/zip')
+  await db.upload(`${base}.png`, pngFile, 'image/png')
+  await report.close()
+  await db.update(job.id, { status: 'fertig', progress: 100, message: `Fertig: ${pngs.length} Bilder zum Sliden in TikTok`, storage_path: `${base}.zip`, duration: null, size_bytes: size, finished_at: new Date().toISOString() })
+  log(`Job ${short} fertig (Viral als ${pngs.length} Bilder)`)
+}
+
 async function deliverImage(job, file, report) {
   report.set(95, NLS_LOCAL ? 'Speichern' : 'Hochladen', true)
   const storagePath = `${job.owner_email}/${job.id}.png`
@@ -2230,7 +2289,7 @@ async function placeBroll(job, projectId, counts, sources, report) {
   report.set(38, 'Clips werden ausgewählt', true)
   const [project, anonymAll] = await Promise.all([studio.getProject(projectId), anonymLibrary()])
   // 9:16 video: only portrait clips without bars as b-roll (owner 2026-12-01)
-  const anonym = await portraitOnly(anonymAll)
+  const anonym = checkedOnly(await portraitOnly(anonymAll))
   const usage = {}
   for (const [id, n] of counts.mine) usage[id] = (usage[id] ?? 0) + n * 10
   for (const [id, n] of counts.all) usage[id] = (usage[id] ?? 0) + n
@@ -2288,7 +2347,7 @@ async function renderStoryErik(job, counts, report, short) {
   const voiceFile = byId.get(voiceoverId)?.local?.path
   if (!voiceFile) throw new UserError('Voiceover konnte nicht geladen werden')
   // 9:16 only: no clip with burned-in bars, no landscape / 3:4 / square clip (owner 2026-12-01)
-  const library = (await portraitOnly([...local, ...more].map((i) => byId.get(i.id) ?? i).filter((i) => i.local?.path)))
+  const library = checkedOnly(await portraitOnly([...local, ...more].map((i) => byId.get(i.id) ?? i).filter((i) => i.local?.path)))
     .map((i) => ({ file: i.local.path, categories: categoriesOf(i.title, catalog) }))
   const usage = {}
   // newest clips first (user 2026-11-09: "nur mit den neuesten Clips"): a clip from today counts 2.5 uses

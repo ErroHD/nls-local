@@ -1,0 +1,57 @@
+{
+ "name": "11-rolex-reinzeigen",
+ "variant": "photo",
+ "vorlage": "7696861438568123680",
+ "sound": "sounds/ohne-cta/7696861438568123680.mp3",
+ "slides": [
+  {
+   "text": "-morgen 5 Uhr aufstehen\n\n-9to5 arbeiten\n\n-30 Urlaubstage\n\n-2-3k netto/Monat",
+   "need": [
+    "altes-bild"
+   ]
+  },
+  {
+   "text": "Späßchen, während ihr arbeitet, kaufe ich mir eine Rolex ;)",
+   "sub": {
+    "text": "(Hat mich 6 High Ticket Sales gekostet)"
+   },
+   "pos": "top",
+   "need": [
+    "rolex",
+    "selfie"
+   ]
+  }
+ ],
+ "notiz": "Benya-Brief 5.12. 14:49: Slide 1 altes Bild, Slide 2 aktuelles Bild mit Rolex, die er reinzeigt. Text + Sound 1:1, keine CTA im Brief",
+ "art": "C",
+ "varianten": [
+  [
+   "-morgens 5 Uhr aufstehen\n\n-9to5 arbeiten\n\n-30 Urlaubstage\n\n-2-3k netto/Monat",
+   {
+    "text": "Spaß, während ihr arbeitet, kaufe ich mir eine Rolex ;)",
+    "sub": "(Hat mich 6 High-Ticket Sales gekostet)"
+   }
+  ],
+  [
+   "-5 Uhr Wecker\n\n-9to5 im Büro\n\n-30 Tage Urlaub\n\n-2-3k netto/Monat",
+   {
+    "text": "Späßchen, ich kaufe mir gerade eine Rolex ;)",
+    "sub": "(Waren 6 High-Ticket Sales)"
+   }
+  ],
+  [
+   "-früh aufstehen\n\n-9to5 arbeiten\n\n-30 Urlaubstage im Jahr\n\n-2-3k netto/Monat",
+   {
+    "text": "Kleiner Spaß, während ihr arbeitet, hole ich mir eine Rolex ;)",
+    "sub": "(Hat mich 6 High-Ticket Sales gekostet)"
+   }
+  ],
+  [
+   "-um 5 raus\n\n-9to5 schuften\n\n-30 Urlaubstage\n\n-2-3k netto/Monat",
+   {
+    "text": "Nur Spaß, während ihr arbeitet, kaufe ich mir eine Rolex ;)",
+    "sub": "(6 High-Ticket Sales)"
+   }
+  ]
+ ]
+}

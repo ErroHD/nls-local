@@ -1,0 +1,26 @@
+{
+ "name": "12-besteuert",
+ "variant": "video_bg",
+ "vorlage": "7668439854027476257",
+ "sound": "sounds/video-hintergrund/7668439854027476257.mp3",
+ "seconds": 9,
+ "text": "„Besteuert die Reichen“\nÜbersetzt\n„Ich bin Arm und Neidisch“",
+ "notiz": "Text 1:1, Hotel/Nacht wie die Vorlage, Benya im Bild, nur neue Clips (Okt/Nov)",
+ "want": [
+  "hotel",
+  "nacht",
+  "gehen",
+  "treppe",
+  "freunde",
+  "dubai"
+ ],
+ "n": 9,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "„Besteuert die Reichen“\nÜbersetzt:\n„Ich bin arm und neidisch“",
+  "„Reiche sollen mehr zahlen“\nÜbersetzt:\n„Ich bin neidisch“",
+  "„Die Reichen haben nur Glück“\nÜbersetzt:\n„Ich hab nie angefangen“",
+  "„Geld macht nicht glücklich“\nÜbersetzt:\n„Ich hab keins“"
+ ]
+}

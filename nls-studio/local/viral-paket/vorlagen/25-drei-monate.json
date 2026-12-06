@@ -1,0 +1,47 @@
+{
+ "name": "25-drei-monate",
+ "vorlage": "7698379850637184288",
+ "art": "A",
+ "variant": "video_bg",
+ "captions": [
+  {
+   "text": "Bro: Lass mal mit High Ticket Sales anfangen",
+   "want": [
+    "freunde",
+    "nacht",
+    "restaurant"
+   ],
+   "n": 3
+  },
+  {
+   "text": "3 Monate später...📈",
+   "want": [
+    "jet",
+    "pool",
+    "dubai",
+    "umsatz"
+   ],
+   "n": 5
+  }
+ ],
+ "notiz": "„high ticket Sales“ → „High Ticket Sales“",
+ "sound": "sounds/video-hintergrund/7698379850637184288.mp3",
+ "varianten": [
+  [
+   "Kumpel: Lass mal mit High-Ticket Sales anfangen",
+   "3 Monate später...📈"
+  ],
+  [
+   "„Lass uns mit High-Ticket Sales anfangen“",
+   "3 Monate später...📈"
+  ],
+  [
+   "Mein Freund: Lass mal High-Ticket Sales lernen",
+   "3 Monate später...📈"
+  ],
+  [
+   "„Komm, wir starten mit High-Ticket Sales“",
+   "Ein paar Monate später...📈"
+  ]
+ ]
+}

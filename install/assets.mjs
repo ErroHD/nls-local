@@ -396,6 +396,7 @@ async function main() {
   if (formats.length) {
     await runParts(scoped, manifest, state)
     ok(`Material für ${formats.join(', ')} ist da.`)
+    if (formats.includes('viral')) await viralPaket()
     return
   }
   // whole pack: re-read the wish list before every part, so a newly ordered format jumps the queue
@@ -407,6 +408,15 @@ async function main() {
   rmSync(DL, { recursive: true, force: true })
   rmSync(WANT, { force: true })
   ok(`Materialpaket ${version} vollständig in ${ASSETS}${isCloud() ? ' (Cloud)' : ''}`)
+  await viralPaket()
+}
+
+/** Erik's viral package (install/viral-paket.mjs): set up once the material is there; never fails the pack. */
+function viralPaket() {
+  const v = path.join(path.dirname(fileURLToPath(import.meta.url)), 'viral-paket.mjs')
+  if (!existsSync(v)) return
+  const p = spawn(process.execPath, [v], { stdio: 'inherit' })
+  return new Promise((resolve) => p.on('close', resolve).on('error', resolve))
 }
 
 main().catch((e) => fail(e.stack || e.message))

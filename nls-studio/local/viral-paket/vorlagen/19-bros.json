@@ -1,0 +1,27 @@
+{
+ "name": "19-bros",
+ "variant": "video_bg",
+ "vorlage": "7714690307454995720",
+ "sound": "sounds/video-hintergrund/7714690307454995720.mp3",
+ "seconds": 9,
+ "text": "Mit dein Bros reich werden > alleine",
+ "pos": "lower",
+ "notiz": "Text 1:1 unten wie die Vorlage, nur Clips mit Freunden, keine alten",
+ "want": [
+  "freunde",
+  "nacht",
+  "jet",
+  "feier",
+  "restaurant",
+  "schreiben"
+ ],
+ "n": 7,
+ "freunde": true,
+ "art": "A",
+ "varianten": [
+  "Mit deinen Freunden reich werden > alleine",
+  "Mit den Jungs reich werden > alleine",
+  "Zusammen reich werden > alleine",
+  "Mit deinen besten Freunden erfolgreich werden > alleine"
+ ]
+}

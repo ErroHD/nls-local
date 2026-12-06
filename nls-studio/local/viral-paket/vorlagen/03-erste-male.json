@@ -1,0 +1,59 @@
+{
+ "name": "03-erste-male",
+ "variant": "photo",
+ "vorlage": "7705049108762955041",
+ "sound": "sounds/ohne-cta/7705049108762955041.mp3",
+ "slides": [
+  {
+   "text": "„Erster Kuss“",
+   "need": [
+    "altes-bild"
+   ],
+   "zeit": "frueher"
+  },
+  {
+   "text": "„Erste Freundin“",
+   "need": [
+    "altes-bild"
+   ],
+   "zeit": "frueher"
+  },
+  {
+   "text": "„Erste Rolex mit 18“",
+   "need": [
+    "rolex",
+    "auto"
+   ]
+  }
+ ],
+ "cta": {
+  "text": "Kommentiere „skill“ für meine kostenlose Anleitung",
+  "need": [
+   "award"
+  ]
+ },
+ "notiz": "Erik 05.12.: erste Male = früher -> alte Bilder, „Erste Rolex mit 18“ -> neues Rolex-Foto, dann CTA",
+ "art": "B",
+ "varianten": [
+  [
+   "„Erstes Date“",
+   "„Erste Freundin“",
+   "„Erste Rolex mit 18“"
+  ],
+  [
+   "„Erster Kuss“",
+   "„Erstes Date“",
+   "„Erste Rolex mit 18“"
+  ],
+  [
+   "„Erster Urlaub allein“",
+   "„Erste Freundin“",
+   "„Erste Rolex mit 18“"
+  ],
+  [
+   "„Erster Kuss“",
+   "„Erstes Dinner zu zweit“",
+   "„Erste Rolex mit 18“"
+  ]
+ ]
+}

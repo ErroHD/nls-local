@@ -89,6 +89,14 @@ describe('1.7.2c: only clean spoken words in templates', () => {
     const r = buildTemplates([g], { words: W, min: 1 })
     expect(r.used.filter((n) => n === 'liste' || n === 'polaroid')).toEqual([])
   })
+  it('a plan written by Claude keeps its own list items (Erik 2026-12-05: "leitst sie weiter / heißt" made no sense)', () => {
+    const W = T('Du generierst Kunden für ein Unternehmen, leitst sie weiter, machst Gespräche. heißt, erledigst simple Aufgaben.', 10)
+    const g = { comp: 'lgears', start: 10, end: 15, vars: { items: [['Kunden generieren', 0.2], ['Weiterleiten', 0.8], ['Gespräche', 1.4]], title: '' } }
+    const own = buildTemplates([g], { words: W, min: 1, keepPlanned: true }).inserts.find((x) => x.tplName === 'liste')
+    expect(own.vars.tpl.items).toEqual(['Kunden generieren', 'Weiterleiten', 'Gespräche'])
+    const rule = buildTemplates([g], { words: W, min: 1 }).inserts.find((x) => x.tplName === 'liste')
+    expect(rule?.vars.tpl.items ?? []).not.toEqual(['Kunden generieren', 'Weiterleiten', 'Gespräche'])
+  })
   it('a clause may start on a conjunction; a leading "und" is not shown', async () => {
     const { clauseIn } = await import('./mglib.mjs')
     const c = clauseIn(T('das Ganze funktioniert und habe das Ganze dann ausgebaut.', 69), 70, 76)

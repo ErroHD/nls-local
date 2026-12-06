@@ -1,0 +1,26 @@
+{
+ "name": "16-traumauto",
+ "variant": "video_bg",
+ "vorlage": "7693545268670762272",
+ "sound": "sounds/video-hintergrund/7693545268670762272.mp3",
+ "seconds": 9,
+ "text": "Noch niemand gesehen der nach 3 jahren 9to5 sein traumauto fährt...",
+ "notiz": "Vorlage sagt „ausbildung“ - Benya-Regel (keine Azubis): 9to5; Autos, neuere Clips",
+ "want": [
+  "nacht",
+  "gehen",
+  "auto",
+  "dubai",
+  "autos",
+  "freunde"
+ ],
+ "n": 9,
+ "freunde": false,
+ "art": "A",
+ "varianten": [
+  "Noch nie jemanden gesehen, der nach 3 Jahren 9to5 sein Traumauto fährt...",
+  "Kenne keinen, der nach 3 Jahren 9to5 sein Traumauto hat...",
+  "Zeig mir einen, der nach 3 Jahren 9to5 sein Traumauto fährt...",
+  "Nach 3 Jahren 9to5 fährt noch keiner sein Traumauto..."
+ ]
+}

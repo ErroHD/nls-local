@@ -1,0 +1,23 @@
+{
+ "name": "24-traeume",
+ "vorlage": "7683489190524226849",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Lass dir bitte nicht von jemandem mit einem 9to5 Job deine Träume zerstören Bro…",
+ "want": [
+  "laptop",
+  "nacht",
+  "jet",
+  "dubai",
+  "gehen"
+ ],
+ "n": 9,
+ "notiz": "„30k Jahresgehalt“ → „9to5 Job“ (keine Einkommenszahlen im Text)",
+ "sound": "sounds/video-hintergrund/7683489190524226849.mp3",
+ "varianten": [
+  "Lass dir nicht von jemandem mit 9to5 Job deine Träume zerstören…",
+  "Lass dir bitte nicht von jemandem, der seinen Job hasst, deine Träume zerstören…",
+  "Hör nicht auf jemanden, der seit 20 Jahren 9to5 arbeitet, wenn es um deine Träume geht…",
+  "Lass dir deine Träume nicht von jemandem mit 9to5 Job ausreden…"
+ ]
+}

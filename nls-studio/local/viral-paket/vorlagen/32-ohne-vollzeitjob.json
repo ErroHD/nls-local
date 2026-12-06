@@ -1,0 +1,23 @@
+{
+ "name": "32-ohne-vollzeitjob",
+ "vorlage": "7714761269177322785",
+ "art": "A",
+ "variant": "video_bg",
+ "text": "Leben ohne vollzeitjob btw.",
+ "want": [
+  "pool",
+  "meer",
+  "jetski",
+  "jet",
+  "dubai",
+  "sonnenuntergang"
+ ],
+ "n": 9,
+ "sound": "sounds/video-hintergrund/7714761269177322785.mp3",
+ "varianten": [
+  "Leben ohne Vollzeitjob btw.",
+  "Leben ohne 9to5 btw.",
+  "So sieht Leben ohne Vollzeitjob aus btw.",
+  "Dienstag ohne Vollzeitjob btw."
+ ]
+}
