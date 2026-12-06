@@ -24,7 +24,7 @@ import { comboKey, comboRow, isComboClash, isMissingTable, legacyRows, othersOf,
 import { createStudio, ensureStudio, studioBuilt } from './lib/studio.mjs'
 import { createSupabase } from './lib/supabase.mjs'
 import { createLocalDb, lineDump, localEnv, readPlanFixes, waitForPlan } from './lib/localdb.mjs'
-import { cpuBudget, midEncode, venvPython } from './lib/cpu.mjs'
+import { cpuBudget, midEncode, threadEnv, venvPython } from './lib/cpu.mjs'
 import { finishGraph, onePass, renderLayers, twice as twiceLayer, zoomBase } from './lib/onepass.mjs'
 import { profileRoot, sweepChromes } from './lib/chrome.mjs'
 import { GB, diskReady } from './lib/disk.mjs'
@@ -51,8 +51,8 @@ import { captionSfx, planCaptions, planCinema } from './lib/cinema.mjs'
 import { planScenes } from './lib/scenes.mjs'
 import { planJustcutFx, sentencesFromCards } from './lib/justcutfx.mjs'
 import { parseAmount } from './lib/scenes.mjs'
-import { footagePalette } from './lib/palette.mjs'
-import { pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
+import { footageHues, footagePalette } from './lib/palette.mjs'
+import { harmonizeVars, pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
 import { mixScenes } from './lib/scenemix.mjs'
 import { buildTemplates } from './lib/mgtpl.mjs'
 import { mixCamera } from './lib/mgcam.mjs'
@@ -861,6 +861,16 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             plan.mgFamily = familyKey(mgFamily)
             log(`  Grafik-Familie: ${plan.mgFamily}${fv ? ` (Theme ${fv.key})` : ''} · Bibliothek ${libSummary().total} Grafiken`)
           }
+          // colours in harmony with the video (Erik 2026-12-06): the theme / family keeps fonts, stroke and glow, its colours
+          // follow the background's main hue (lib/mgtheme.mjs harmonizeVars); MG_HARMONY=off = the theme's own colours
+          if (plan.mgVars && LOOK === 'line' && process.env.MG_HARMONY !== 'off') {
+            const hues = await footageHues(file, cards.duration, cards.height > cards.width ? { w: 36, h: 64 } : { w: 64, h: 36 }).catch(() => null)
+            if (hues) {
+              plan.mgVars = harmonizeVars(plan.mgVars, hues, seed)
+              if (plan.mgVars.mgTheme) plan.mgTheme = plan.mgVars.mgTheme
+              log(`  Farben passend zum Video: Hintergrund ${hues.join('° / ')}° -> ${plan.mgVars.accent} / ${plan.mgVars.accent2} auf ${plan.mgVars.bg}`)
+            }
+          }
           const palette = LOOK === 'line' ? (plan.mgVars ? { ...plan.mgVars, hues: [] } : await footagePalette(file, cards.duration).catch(() => null)) : null
           if (palette) {
             // Claude plans which line scene shows each moment and writes the labels; the rule mapping is the fallback
@@ -1444,6 +1454,8 @@ async function processJob(job) {
       if (file.endsWith('.png')) return await deliverImage(job, file, report)
     } else if (job.format === 'ki') {
       file = await renderKiJob(job, counts, report, temps, short)
+    } else if (job.format === 'edits') {
+      file = await renderEditsJob(job, report, temps, short)
     } else if (job.format === 'storytelling' && job.orientation !== 'landscape' && existsSync(path.join(ERIK_ROOT, 'tools', 'overlay.py'))) {
       file = await renderStoryErik(job, counts, report, short)
       if (file.endsWith('-cinema.mp4')) temps.push(file) // removed after the upload like every other temp
@@ -1679,7 +1691,17 @@ async function renderViralJob(job, counts, report, temps, short) {
   // remixes of viral originals, text and sound 1:1, his clips / photos that fit the text, 8-10 s, CTA slide where the
   // template has one. The old generator only when the package is missing or NLS_VIRAL_PAKET=off.
   const paket = process.env.NLS_VIRAL_PAKET || path.join(process.env.NLS_HOME || path.join(process.env.HOME || '', 'NLS'), 'Viral-Vorlagen', 'NLS-Viral-Slideshow-Format')
-  if (process.env.NLS_VIRAL_PAKET !== 'off' && existsSync(path.join(paket, 'renderer', 'remix.mjs')) && existsSync(path.join(paket, 'renderer', 'node_modules'))) {
+  const paketReady = () => existsSync(path.join(paket, 'renderer', 'remix.mjs')) && existsSync(path.join(paket, 'renderer', 'beats.mjs')) && existsSync(path.join(paket, 'renderer', 'node_modules'))
+  // A customer who orders on the page before the next start: set the package up now (install/viral-paket.mjs, idempotent).
+  const setup = path.join(WORKER_DIR, '..', '..', 'install', 'viral-paket.mjs')
+  if (process.env.NLS_VIRAL_PAKET !== 'off' && !paketReady() && existsSync(setup)) {
+    try {
+      await execFileP(process.execPath, [setup], { cwd: path.join(WORKER_DIR, '..', '..'), maxBuffer: 8 * 1024 * 1024, timeout: 15 * 60 * 1000 })
+    } catch (e) {
+      log(`  Viral-Paket einrichten: ${String(e.stderr || e.message).trim().split('\n').slice(-2).join(' | ')}`)
+    }
+  }
+  if (process.env.NLS_VIRAL_PAKET !== 'off' && paketReady()) {
     report.set(10, 'Vorlage wird gewählt', true)
     const outDir = path.join(WORKER_DIR, 'cache', 'viral-paket', short)
     mkdirSync(outDir, { recursive: true })
@@ -2072,6 +2094,47 @@ async function kiAudios() {
  * technique rotate per person (ANLEITUNG §1 Abwechslung); voice + layout + captions + clips are claimed as one
  * combination, so a voice comes back only with other clips or another look.
  */
+/**
+ * Beat-Edit (Erik's edit format, 2026-12-06): talk of the base video in the square, a short pause, then the beat drop
+ * with clip changes exactly on the beats. The Python engine lives in local/edit-paket (kit.py + engine/edit.py, run by
+ * run_edit.py); the material (lib/, sounds/, tools/fonts) in NLS_EDIT_PAKET, default <NLS_HOME>/Edit-Paket.
+ * Every combination of base video and sound only once per customer (<NLS_HOME>/edits-verlauf.json, like
+ * KOMBIS_BENUTZT.md). No effects and no colour grade (NLS_EDIT_FX=on brings Erik's old transitions back).
+ * job.topic may name a base video ("Burj14") or "Grundvideo+Sound" ("Ziele+Sky").
+ */
+async function renderEditsJob(job, report, temps, short) {
+  const home = process.env.NLS_HOME || path.join(process.env.HOME || '', 'NLS')
+  const paket = process.env.NLS_EDIT_PAKET || path.join(home, 'Edit-Paket')
+  if (!existsSync(path.join(paket, 'lib', 'words.json')) || !existsSync(path.join(paket, 'sounds'))) {
+    throw new UserError('Das Material für Beat-Edits fehlt noch (Edit-Paket). Es kommt mit dem nächsten Material-Update.')
+  }
+  const runner = path.join(WORKER_DIR, '..', 'local', 'edit-paket', 'run_edit.py')
+  const python = process.env.NLS_EDIT_PYTHON || venvPython(ERIK_ROOT)
+  const work = path.join(WORKER_DIR, 'cache', 'edits', short)
+  mkdirSync(work, { recursive: true })
+  temps.push(work)
+  const [base, sound] = String(job.topic ?? '').trim().split('+').map((x) => x.trim())
+  const extra = [...(/^[\w-]+$/.test(base ?? '') ? ['--grundvideo', base] : []), ...(/^[\w-]+$/.test(sound ?? '') ? ['--sound', sound] : [])]
+  report.set(15, 'Grundvideo und Sound werden gewählt', true)
+  report.set(30, 'Edit wird geschnitten', true)
+  let stdout
+  try {
+    ;({ stdout } = await execFileP(python, [runner, '--paket', paket, '--state', path.join(home, 'edits-verlauf.json'), '--work', work, '--seed', String(jobSeed(job) % 1e9), '--name', `E${short.slice(0, 6)}`, ...extra], {
+      env: { ...process.env, ...threadEnv(), PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      maxBuffer: 32 * 1024 * 1024,
+      timeout: 30 * 60 * 1000,
+    }))
+  } catch (e) {
+    const msg = String(e.stderr || e.stdout || e.message)
+    if (msg.includes('KEINE_KOMBI')) throw new UserError('Alle Kombinationen aus Grundvideo und Sound sind schon benutzt. Neue Sounds oder Grundvideos kommen mit dem nächsten Material-Update.')
+    throw new Error(`Beat-Edit fehlgeschlagen: ${msg.trim().split('\n').slice(-4).join(' | ').slice(0, 600)}`)
+  }
+  const res = JSON.parse(stdout.trim().split('\n').pop())
+  log(`  Beat-Edit: ${res.grundvideo} + ${res.sound}, Untertitel-Stil ${res.stil}, Beat-Abweichung ${res.onset_median ?? '?'} s`)
+  report.set(85, 'Edit wird geprüft', true)
+  return res.file
+}
+
 async function renderKiJob(job, counts, report, temps, short) {
   report.set(4, 'KI-Stimme wird gewählt', true)
   const voices = await kiAudios()

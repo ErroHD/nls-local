@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { clausesIn } from './lineplanner.mjs'
 
 /** Folder per format under NLS_HOME/Videos (what the customer sees in the explorer). */
-export const FORMAT_FOLDER = { justcut: 'Just Cut', storytelling: 'Storytelling', ki: 'KI-Story', viral: 'Viral', slideshow: 'Slideshow' }
+export const FORMAT_FOLDER = { justcut: 'Just Cut', storytelling: 'Storytelling', ki: 'KI-Story', viral: 'Viral', slideshow: 'Slideshow', edits: 'Edits' }
 
 const pad = (n) => String(n).padStart(2, '0')
 /** YYYY-MM-DD of an ISO time on this computer's clock. */

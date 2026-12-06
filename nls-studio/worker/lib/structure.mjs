@@ -384,7 +384,15 @@ export function fillFaceGaps(inserts, { words, dur, shown = [], maxGap = JC_MAX_
     for (const { w, score } of cands.slice(0, 16)) {
       // the whole clean clause that starts here (mglib clauseIn: clause start to clause end, real words, no small money)
       // clauseIn drops a leading "und" / "aber", so the first shown word may sit a little after the candidate
-      const c = clauseIn(toks, w.s - 0.05, hi + 0.3, { max: 12 })
+      let c = clauseIn(toks, w.s - 0.05, hi + 0.3, { max: 12 })
+      // a list said in short pieces ("Kunden generieren, weiterleiten, fertig."): the comma pieces of one sentence are
+      // one clause together (seed 3 of the density test had 8.5 s of face because every piece was under 3 words)
+      for (let k = 0; c && k < 3 && c.text.split(' ').length < 3 && /,$/.test(String(c.run.at(-1).w)); k++) {
+        const next = toks.find((q) => q.s > c.run.at(-1).s + 0.01)
+        const d = next && clauseIn(toks, next.s - 0.05, hi + 0.3, { max: 12 })
+        if (!d || d.run[0].s > next.s + 0.01 || c.text.split(' ').length + d.text.split(' ').length > 7) break
+        c = { text: `${c.text} ${d.text}`, run: [...c.run, ...d.run] }
+      }
       // a clause that says little ("Was passiert ist") only closes a face stretch over maxGap, never for density alone
       if (!c || c.run[0].s < w.s - 0.01 || c.run[0].s > w.s + 0.6 || c.text.split(' ').length < 3 || (need && !saysSomething(c.text))) continue
       const start = r2(Math.max(lo, c.run[0].s - 0.05))

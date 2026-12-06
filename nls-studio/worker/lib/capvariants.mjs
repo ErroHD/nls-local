@@ -46,8 +46,25 @@ export const CE_AXES = {
   align: ['center', 'left'],
   keyInk: ['#E8892B', '#F0923F', '#E9B949', '#F07C6C', '#3FBFB0'],
 }
-// storytelling keeps Erik's K1 layouts, and since 2026-11-29 the owner's favourite edel look as well
-const STORY_LAYOUTS = new Set(['slide', 'box', 'serif', 'edel'])
+/**
+ * zick (Erik 2026-12-06, storytelling TikTok ZGd4yjsnH: "die Untertitel sind sehr gut"): two to four words in the
+ * K1 zigzag in the middle of the picture: the words before the key word small and white on the left, the key word
+ * in warm yellow (measured #FDD03A) only about 1.8x as big, the rest small on the right under it ("einfach die /
+ * Schnauze / voll."). Bold geometric sans, sentence case, no box, no edge, only a soft dark shadow; the words come in
+ * one after the other. Its own pool (ids CZ...).
+ */
+export const CZ_AXES = {
+  font: ['mont', 'inter'],
+  weight: [700, 800],
+  keyScale: [1.75, 1.9],
+  anim: ['type', 'riseblur', 'rise'],
+  band: [0.7, 0.73, 0.76, 0.79],
+  keyInk: ['#FDD03A', '#FFC928', '#FFD84A'],
+}
+export const ZICK_SIZE = 0.032 // small words 61 px at 1080x1920 (as edel), the key word ~1.8x (measured on the reference)
+// storytelling keeps Erik's K1 layouts, and since 2026-11-29 the owner's favourite edel look as well, since
+// 2026-12-06 the zick look
+const STORY_LAYOUTS = new Set(['slide', 'box', 'serif', 'edel', 'zick'])
 const valid = (v) => {
   if (v.font === 'anton' && v.case === 'asis') return false // Anton is set in capitals in every look
   if (v.layout === 'karaoke' && v.anim !== 'cut') return false // karaoke lights the words, it has no entrance
@@ -61,7 +78,7 @@ const valid = (v) => {
  *  machst"; at 0.73-0.79 the lines sat in TikTok's description area at the bottom). Still under his mouth. */
 export const safeY = (band) => Math.round((0.58 + ((band - 0.7) / 0.09) * 0.07) * 1000) / 1000
 /** Every structurally distinct caption variant, before the perceptual check. */
-export const capVariantsAll = () => [...distinctPool(CE_AXES, { seed: 0xede1c, cap: 1200, colour: ['keyInk'], prefix: 'CE' }).map((v) => ({ ...v, layout: 'edel' })), ...distinctPool(C_AXES, { seed: 0xc0ffee, cap: 4200, colour: ['keyInk'], valid, prefix: 'C' })]
+export const capVariantsAll = () => [...distinctPool(CZ_AXES, { seed: 0x21c4, cap: 400, colour: ['keyInk'], prefix: 'CZ' }).map((v) => ({ ...v, layout: 'zick' })), ...distinctPool(CE_AXES, { seed: 0xede1c, cap: 1200, colour: ['keyInk'], prefix: 'CE' }).map((v) => ({ ...v, layout: 'edel' })), ...distinctPool(C_AXES, { seed: 0xc0ffee, cap: 4200, colour: ['keyInk'], valid, prefix: 'C' })]
 /** Picking weight of the edel look (owner 2026-11-29: "THE look they like") against one other variant. */
 export const CE_WEIGHT = 25 // only ~45 edel captions pass the dHash check (one calm line varies little), so each weighs more
 let cache = null
@@ -69,7 +86,8 @@ export function capVariants() {
   if (cache) return cache
   const all = capVariantsAll()
   const ok = POOL.C ? new Set(POOL.C) : null
-  cache = (ok ? all.filter((v) => ok.has(v.id)) : all).filter((v) => !hasBackgroundC(v))
+  // the zick looks are new (2026-12-06) and not in the perceptual pool yet: they differ in size, weight and motion
+  cache = (ok ? all.filter((v) => v.layout === 'zick' || ok.has(v.id)) : all).filter((v) => !hasBackgroundC(v))
   return cache
 }
 export const capVariantById = (id) => capVariants().find((v) => v.id === id) ?? null
@@ -85,6 +103,10 @@ const FACE = { inter: {}, mont: { font: 'mont', track: -0.01 }, montI: { font: '
  * (capSystem: stack / box / serif / punch). Sizes stay the scene's own defaults (the readable ones).
  */
 export function capLookOf(v) {
+  if (v.layout === 'zick') {
+    const look = { name: v.id, system: 'zick', motion: 'cut', align: 'center', x: 0.5, full: true, ...FACE[v.font], weight: v.weight, upper: false, keyInk: v.keyInk, size: ZICK_SIZE, keySize: Math.round(ZICK_SIZE * v.keyScale * 1000) / 1000, y: safeY(v.band), clean: true, contrast: false, scrim: 'soft', anim: v.anim }
+    return { look, system: 'stack' }
+  }
   if (v.layout === 'edel') {
     // readable on any picture without a box (lead 2026-11-29): a big soft dark glow (scrim strong) and a thin dark edge
     const look = { name: v.id, system: 'edel', motion: 'cut', align: 'center', x: 0.5, full: true, track: -0.01, scrim: 'strong', contrast: true, ...FACE[v.font], weight: v.weight, upper: false, keyInk: v.keyInk, keySerif: true, serifScale: v.serifScale, clean: true, anim: v.anim }
@@ -185,5 +207,9 @@ export function applyCapVariant(caps, v, applyCapLook) {
 /** The variant for the next video; story: storytelling (K1 layouts only). */
 export function pickCapVariant(seed, recent = [], { story = false } = {}) {
   const pool = [...capVariants(), ...loadEigene('C', C_AXES)].filter((v) => !hasBackgroundC(v) && (!story || isStoryVariant(v)))
-  return pickVariant(pool, recent, seed, (v) => variantWeight('C')(v) * (v.layout === 'edel' ? CE_WEIGHT : 1))
+  // zick weighs as much in all as edel (two favourite looks), the generated K1 variants share the rest
+  const nE = pool.filter((v) => v.layout === 'edel').length
+  const nZ = pool.filter((v) => v.layout === 'zick').length
+  const zw = nZ ? (Math.max(1, nE) * CE_WEIGHT) / nZ : 1
+  return pickVariant(pool, recent, seed, (v) => variantWeight('C')(v) * (v.layout === 'edel' ? CE_WEIGHT : v.layout === 'zick' ? zw : 1))
 }

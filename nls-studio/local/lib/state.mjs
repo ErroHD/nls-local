@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
-export const FORMATS = ['justcut', 'storytelling', 'slideshow', 'viral', 'ki']
+export const FORMATS = ['justcut', 'storytelling', 'slideshow', 'viral', 'ki', 'edits']
 /** What the site may read of a job (the columns supabaseStore selects), plus the Claude-in-the-loop state. */
 const PUBLIC = ['id', 'owner_email', 'orientation', 'format', 'title', 'topic', 'status', 'progress', 'message', 'storage_path', 'duration', 'size_bytes', 'created_at', 'started_at', 'finished_at', 'plan']
 /** Columns the worker may set (studio_video_jobs). */

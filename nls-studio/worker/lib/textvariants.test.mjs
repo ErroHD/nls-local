@@ -10,7 +10,7 @@ import { renderSlides } from './slideshow.mjs'
 import { buildKitAss, CAP_FONTS, cutColours, FONT_EM, fontMeasurer, insideZone, KI_AXES, KIT_EM, KIT_POP, kiVariants, kiVariantsAll, capFontKey } from './kicaps.mjs'
 import { ensureEdelFonts, ensureVariantFont } from './kirender.mjs'
 import { pathToFileURL } from 'node:url'
-import { applyCapVariant, C_AXES, CE_AXES, capLookOf, capVariants, capVariantsAll, pickCapVariant } from './capvariants.mjs'
+import { applyCapVariant, C_AXES, CE_AXES, CZ_AXES, capLookOf, capVariants, capVariantsAll, pickCapVariant } from './capvariants.mjs'
 import { EDEL_AXES } from './kiedel.mjs'
 import { applyCapLook } from './caption-fx.mjs'
 import { loadEigene } from './eigene.mjs'
@@ -19,7 +19,7 @@ import { CAP_MAX_W, fixKiWords, KI_MATERIAL } from './kistory.mjs'
 const FAMILIES = [
   ['A', A_AXES, slideVariantsAll, slideVariants, ['accent']],
   ['B', { ...KI_AXES, ...EDEL_AXES }, kiVariantsAll, kiVariants, ['accent']],
-  ['C', { ...C_AXES, ...CE_AXES }, capVariantsAll, capVariants, ['keyInk']],
+  ['C', { ...C_AXES, ...CE_AXES, ...CZ_AXES }, capVariantsAll, capVariants, ['keyInk']],
 ]
 const lum = (hex) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
@@ -125,7 +125,7 @@ describe('text-style variants: readable on a phone', () => {
   it('general captions: key colours >= 4.5:1 against the black edge, sizes never below the scene defaults', () => {
     for (const ink of [...C_AXES.keyInk, ...CE_AXES.keyInk]) expect((lum(ink) + 0.05) / 0.05).toBeGreaterThanOrEqual(4.5)
     for (const v of capVariants()) {
-      if (v.layout === 'edel') continue // its own size test below
+      if (v.layout === 'edel' || v.layout === 'zick') continue // their own size tests (edel below, zick.test.mjs)
       const { look } = capLookOf(v)
       if (look.size != null) expect(look.size).toBeGreaterThanOrEqual(0.11)
       if (look.flatSize != null) expect(look.flatSize).toBeGreaterThanOrEqual(0.033)
@@ -216,7 +216,7 @@ describe('text-style variants: picking', () => {
       expect(hist).not.toContain(v.id)
       hist.push(v.id)
     }
-    for (let i = 0; i < 30; i++) expect(['slide', 'box', 'serif', 'edel']).toContain(pickCapVariant(i, [], { story: true }).layout)
+    for (let i = 0; i < 30; i++) expect(['slide', 'box', 'serif', 'edel', 'zick']).toContain(pickCapVariant(i, [], { story: true }).layout)
   })
   it('customer styles from eigene/ join their family; a wrong value is skipped', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'eigen-'))

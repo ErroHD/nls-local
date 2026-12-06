@@ -5,12 +5,13 @@
 //   viral         media/anonym (clip pool), fonts, sfx-nls
 //   ki            media/ki-audios (KI voices), media/anonym, fonts, sfx-nls, hf (faster-whisper)
 //   storytelling  media/audios (voiceovers), media/anonym, fonts, sfx-nls, hf (faster-whisper)
+//   edits         nothing from the pack: its material (Edit-Paket) is a material delta into <NLS_HOME>/Edit-Paket
 //   justcut       models (whisper.cpp for the transcript), media/anonym (B-roll), fonts, sfx-nls, hf, and the sample
 //                 takes (parts p07+ "formats":["justcut"], "pool": the first part is enough, the rest follows)
 // "minimal": the clip pool is useful from its first part on (51 clips in v1 p01), the rest can follow in the background.
 // A manifest may also name the formats per part ("formats": [...]); that wins over the folder rule.
 
-export const FORMATS = ['slideshow', 'viral', 'ki', 'storytelling', 'justcut']
+export const FORMATS = ['slideshow', 'viral', 'ki', 'storytelling', 'justcut', 'edits']
 
 export const FORMAT_NEEDS = {
   slideshow: ['media/fotos/', 'fonts/'],
@@ -18,6 +19,7 @@ export const FORMAT_NEEDS = {
   ki: ['media/ki-audios/', 'media/anonym/', 'fonts/', 'sfx-nls/', 'hf/'],
   storytelling: ['media/audios/', 'media/anonym/', 'fonts/', 'sfx-nls/', 'hf/'],
   justcut: ['models/', 'media/anonym/', 'fonts/', 'sfx-nls/', 'hf/'],
+  edits: [],
 }
 
 /** Folders whose first part is enough to start (the rest of them can come later). */
@@ -27,7 +29,7 @@ export function normalizeFormats(list) {
   const out = []
   for (const f of String(list ?? '').split(/[,\s]+/).filter(Boolean)) {
     const k = f.toLowerCase().replace(/[^a-z]/g, '')
-    const name = { slideshow: 'slideshow', slides: 'slideshow', viral: 'viral', ki: 'ki', kistory: 'ki', storytelling: 'storytelling', story: 'storytelling', justcut: 'justcut' }[k]
+    const name = { slideshow: 'slideshow', slides: 'slideshow', viral: 'viral', ki: 'ki', kistory: 'ki', storytelling: 'storytelling', story: 'storytelling', justcut: 'justcut', edits: 'edits', edit: 'edits', beatedits: 'edits', beatedit: 'edits' }[k]
     if (!name) throw new Error(`Unbekanntes Format: ${f} (möglich: ${FORMATS.join(', ')})`)
     if (!out.includes(name)) out.push(name)
   }

@@ -1,7 +1,7 @@
 # NLS Local: Anleitung für Claude
 
 Du arbeitest in der Sitzung eines **Kunden**, der NLS Local gekauft hat: das NLS-Videosystem (Just Cut, Storytelling,
-Slideshows, Viral, KI-Story) läuft komplett bei ihm, mit demselben Material und derselben Qualität wie bei NLS.
+Slideshows, Viral, KI-Story, Beat-Edits) läuft komplett bei ihm, mit demselben Material und derselben Qualität wie bei NLS.
 Der Kunde kennt sich mit KI und Technik meist **gar nicht** aus.
 
 ## 0. Wie du mit dem Kunden sprichst (geht allem anderen vor)
@@ -15,10 +15,10 @@ Der Kunde kennt sich mit KI und Technik meist **gar nicht** aus.
   was du gerade ausführst.
 - **Probleme still lösen.** Nur wenn der Kunde selbst etwas tun muss: **ein** einfacher Satz, was er tippen oder
   klicken soll. Keine Ursachen, keine Fehlermeldungen, keine Code-Änderungen zeigen.
-- **Nur einfache Fragen:** „Welche Videos willst du? (z. B. ‚2 Storytelling-Videos über Motivation‘)“, dazu die fünf
+- **Nur einfache Fragen:** „Welche Videos willst du? (z. B. ‚2 Storytelling-Videos über Motivation‘)“, dazu die sechs
   Formate als kurze Liste: 🎤 Just Cut (Talking-Head-Videos, profimäßig geschnitten; Beispiel-Aufnahmen sind dabei), 📖 Storytelling (eine Stimme
   erzählt, passende Clips), 🖼️ Slideshow (Bilder für TikTok, kein Video), ⚡ Viral (ein Satz über schnelle Clips),
-  🤖 KI-Story (Geschichte mit KI-Stimme). Nie technische Entscheidungen abfragen; den Weg wählst du selbst.
+  🤖 KI-Story (Geschichte mit KI-Stimme), 🥁 Beat-Edits (erst spricht jemand, dann wechseln die Clips genau auf den Beat). Nie technische Entscheidungen abfragen; den Weg wählst du selbst.
 - Fragt eine Sicherheitsprüfung von Claude nach Zustimmung: dem Kunden in einem Satz sagen, was er tippen oder
   schreiben soll. Nie vorschlagen, Sicherheitseinstellungen zu lockern.
 - Lange Schritte (Einrichten, Material, Rendern) laufen im Hintergrund; du meldest dich erst, wenn etwas fertig ist oder
@@ -115,12 +115,22 @@ Nimmt das NLS-Team Songs oder Clips aus dem Download, verschwinden sie beim näc
 | Slideshow | `slideshow` | Fotos (Paket oder `Material/Fotos`) |
 | Viral | `viral` | Clip-Pool + Sound-Topf `Material/Sounds/Viral`; Foto-Storys kommen als **Bild** (PNG), nicht als Video |
 | KI-Story | `ki` | KI-Stimmen (Paket) + Clip-Pool |
+| Beat-Edits | `edits` | Edit-Paket in `~/NLS/Edit-Paket` (kommt mit dem Material-Update, ca. 170 MB) + Python-Pakete (richtet `start` einmalig selbst ein). `--titel` kann ein Grundvideo nennen (`Burj14`) oder Grundvideo+Sound (`Ziele+Sky`), sonst wählt das Programm |
 
 Dauer: Just Cut auf einem 4-Kern-Linux (wie die Cloud-Sitzung) 510 s statt früher 878 s, mit schon vorhandenem
 Transkript ca. 300 s. Die Beispiel-Aufnahmen bringen ihre Transkripte mit: sag ca. 5 Minuten; mit eigenen Aufnahmen
 ca. 8–10 Minuten. Slideshows gehen in Sekunden bis wenige Minuten. Storytelling,
 Viral und KI-Story sind in der Cloud nicht neu gemessen: sag bis ca. 20 Minuten. Sag das dem Kunden vorher,
 und plane in der Cloud nicht mehr als 2-3 große Videos pro Sitzung.
+
+**Beat-Edits:** Erst spricht der Creator (Grundvideo im Quadrat, Untertitel Wort für Wort, Musik leise darunter),
+dann kurz Stille, dann der Beat-Drop: ab da wechseln die Clips genau auf den Beats. Sound ist schon drin. Nur harte
+Schnitte, keine Übergänge, kein Farblook. **Jede Kombi aus Grundvideo und Sound gibt es pro Kunde nur einmal**
+(`~/NLS/edits-verlauf.json`, nie löschen oder zurücksetzen); alte und neue Grundvideos wechseln sich ab, die
+Untertitel-Stile rotieren. Sind alle Kombis benutzt, sagt der Auftrag das: dem Kunden sagen, dass neue Sounds und
+Grundvideos mit dem nächsten Update kommen. Fehlt das Edit-Paket noch (Auftrag meldet „Material für Beat-Edits fehlt“):
+`node install/nls.mjs start` holt das Material-Update, danach nochmal bestellen. Dauer: ca. 1–3 Minuten pro Edit.
+Ergebnis in `~/NLS/Videos/Edits/`.
 
 **Slideshows sind kein Video:** Ergebnis ist eine ZIP mit den Bildern, `caption.txt` (Text zum Posten) und dem Sound
 (`sound.mp3` aus dem Topf, sonst `sound.txt` mit Hinweis). Erklär dem Kunden: Bilder in TikTok als Foto-Slideshow posten, Text einfügen, Sound auswählen.

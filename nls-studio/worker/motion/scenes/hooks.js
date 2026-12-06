@@ -586,6 +586,73 @@
     }
   })
 
+  /* statCard (Erik 2026-12-06, TikTok ZGd4yRpva 0:22): a full-screen light card. A small tracked kicker (ZEIT), the
+     figure huge in black, its unit beside it in grey, a hairline under it drawing in. The card fades in over the
+     footage while the figure counts up from 1, holds, fades out. Values: n, unit, kicker. */
+  reg('statCard', (s, c) => {
+    c.out = 0
+    const W = c.W
+    const H = c.H
+    const dur = s.end - s.start
+    const n = Math.max(1, Math.round(Number(s.n ?? 10)))
+    const unit = String(s.unit ?? 'Stunden')
+    const el = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(ellipse 80% 60% at 50% 45%, #fbfbfa 0%, #efefed 70%, #e4e4e1 100%)`)
+    const cy = Math.round(H * Number(s.y ?? 0.46))
+    const big = Math.round(Math.min(W * 0.26, (W * 0.62) / Math.max(1, String(n).length * 0.62)))
+    const blk = c.el('div', null, null, el, `position:absolute;left:50%;top:${cy}px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center`)
+    const kick = c.el('div', null, M.esc(String(s.kicker ?? 'ZEIT').toUpperCase()), blk, `font-family:'NInter',sans-serif;font-weight:600;letter-spacing:.22em;font-size:${Math.round(W * 0.022)}px;color:rgba(20,20,20,.55);margin-bottom:${Math.round(W * 0.03)}px`)
+    const row = c.el('div', null, null, blk, `display:flex;align-items:baseline;white-space:nowrap;gap:${Math.round(W * 0.012)}px`)
+    const fig = c.el('div', null, '1', row, `font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:-.01em;font-size:${Math.round(big * 1.25)}px;line-height:.9;color:#111;font-variant-numeric:tabular-nums`)
+    const un = c.el('div', null, M.esc(unit), row, `font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${Math.round(big * 0.42)}px;color:#8a8a8a`)
+    const line = c.el('div', null, null, blk, `margin-top:${Math.round(W * 0.06)}px;width:${Math.round(W * 0.42)}px;height:${Math.max(2, Math.round(W * 0.0025))}px;background:#222;transform-origin:50% 50%;transform:scaleX(0)`)
+    return (t, u) => {
+      const a = M.clamp(u / 0.3)
+      const b = M.clamp((u - (dur - 0.3)) / 0.3)
+      el.style.opacity = M.f(a * (1 - b), 3)
+      const q = M.clamp((u - 0.1) / 0.55)
+      fig.textContent = String(Math.max(1, Math.round(1 + (n - 1) * M.ioc(q))))
+      blk.style.transform = `translate(-50%,-50%) scale(${M.f(1.06 - 0.06 * eo(M.clamp(u / 0.6)), 4)})`
+      blk.style.filter = u < 0.3 ? `blur(${M.f((1 - u / 0.3) * 8, 1)}px)` : 'none'
+      kick.style.opacity = M.f(M.clamp((u - 0.2) / 0.3), 3)
+      un.style.opacity = M.f(M.clamp((u - 0.25) / 0.3), 3)
+      line.style.transform = `scaleX(${M.f(M.ioc(M.clamp((u - 0.55) / 0.45)), 4)})`
+    }
+  })
+
+  /* blueType (Erik 2026-12-06, TikTok ZGd4yRpva 0:30): a full-screen blue gradient; the sentence types in word by
+     word in a small white line as it is said, its last word lands big and bold under it ("ihr werdet nicht von heute
+     auf morgen / reichen,"). Values: words [[text, t]] (t from the scene start), the last one is the big word. */
+  reg('blueType', (s, c) => {
+    c.out = 0
+    const W = c.W
+    const H = c.H
+    const dur = s.end - s.start
+    const ws = (s.words || []).map((w) => (Array.isArray(w) ? { text: String(w[0]), t: Number(w[1]) } : w)).filter((w) => w.text)
+    const bigW = ws.length > 1 ? ws.pop() : null
+    const el = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(200deg, ${s.from || '#1F4FCC'} 0%, ${s.mid || '#3F74D8'} 45%, ${s.to || '#8FC0EA'} 100%)`)
+    const cy = Math.round(H * Number(s.y ?? 0.42))
+    const small = Math.round(W * 0.05)
+    const lineEl = c.el('div', null, null, el, `position:absolute;left:50%;top:${cy}px;transform:translate(-50%,-100%);width:${Math.round(W * 0.9)}px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .24em;font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${small}px;line-height:1.2;color:#fff;text-shadow:0 2px 10px rgba(0,40,120,.25)`)
+    const spans = ws.map((w) => ({ w, el: c.el('span', null, M.esc(w.text), lineEl, 'opacity:0') }))
+    const bigPx = bigW ? Math.round(Math.min(W * 0.15, (W * 0.84) / Math.max(3, bigW.text.length * 0.42))) : 0
+    const bigEl = bigW ? c.el('div', null, M.esc(bigW.text), el, `position:absolute;left:50%;top:${cy + Math.round(W * 0.02)}px;transform:translate(-50%,0);white-space:nowrap;font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${Math.round(bigPx * 1.2)}px;line-height:1;color:#fff;opacity:0;text-shadow:0 4px 18px rgba(0,40,120,.3)`) : null
+    return (t, u) => {
+      const a = M.clamp(u / 0.3)
+      const b = M.clamp((u - (dur - 0.3)) / 0.3)
+      el.style.opacity = M.f(a * (1 - b), 3)
+      for (const sp of spans) {
+        const q = M.clamp((u - Math.max(0.12, sp.w.t)) / 0.12)
+        sp.el.style.opacity = M.f(q, 3)
+      }
+      if (bigEl) {
+        const q = M.clamp((u - Math.max(0.3, bigW.t)) / 0.22)
+        bigEl.style.opacity = M.f(Math.min(1, q * 2), 3)
+        bigEl.style.transform = `translate(-50%,${M.f((1 - eo(q)) * W * 0.03, 1)}px) scale(${M.f(1.18 - 0.18 * eo(q), 4)})`
+        bigEl.style.filter = q < 1 ? `blur(${M.f((1 - q) * 6, 1)}px)` : 'none'
+      }
+    }
+  })
+
   reg('keyPill', (s, c) => {
     c.out = 0
     c0 = c.el

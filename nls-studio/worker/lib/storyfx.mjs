@@ -167,7 +167,7 @@ function withWhips(sfx, whips) {
   return [...keep, ...add].sort((a, b) => a.t - b.t)
 }
 
-const FULL_CAP = new Set(['colorCard', 'chapterCard', 'scrambleWord', 'splitHuge', 'strikeList', 'giantCard', 'iconTile', 'endCard', 'bigTitle', 'balanceCard', 'slotNumber', 'checklist', 'commentCard', 'splitLabels', 'count'])
+const FULL_CAP = new Set(['colorCard', 'chapterCard', 'scrambleWord', 'splitHuge', 'strikeList', 'giantCard', 'iconTile', 'endCard', 'bigTitle', 'balanceCard', 'slotNumber', 'checklist', 'commentCard', 'splitLabels', 'count', 'blueType'])
 /** Windows where captions pause: only graphics that show the spoken words themselves (full cards). */
 export function captionSkip(scenes) {
   return scenes.filter((s) => FULL_CAP.has(s.type)).map((s) => [s.start, s.end])

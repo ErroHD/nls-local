@@ -102,7 +102,7 @@ export type VideoRequest = {
   updated_at: string
 }
 
-export type JobFormat = "justcut" | "storytelling" | "slideshow" | "viral" | "ki"
+export type JobFormat = "justcut" | "storytelling" | "slideshow" | "viral" | "ki" | "edits"
 export type JobStatus = "wartet" | "laeuft" | "fertig" | "fehler"
 export type Orientation = "portrait" | "landscape"
 

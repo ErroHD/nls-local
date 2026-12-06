@@ -127,6 +127,53 @@ export function pickTheme(seed, recent = []) {
   return { palette, stage, font, stroke, glow: r() < glowP }
 }
 
+const hueOf = (hex) => {
+  const n = parseInt(hex.slice(1), 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255)
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn
+  if (!d) return 0
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return h * 60
+}
+const hueDist = (x, y) => Math.min(Math.abs(x - y), 360 - Math.abs(x - y))
+
+/** The dark stage that sits with a hue: warm light -> warm, blue -> navy, green -> green, else black. */
+export function stageForHue(h) {
+  if (h < 70 || h >= 330) return 'warm'
+  if (h >= 85 && h < 170) return 'green'
+  if (h >= 180 && h < 265) return 'navy'
+  return 'black'
+}
+
+/**
+ * Colours in harmony with the video (Erik 2026-12-06: "die Farben bei den Just Cut Formaten immer passend zum Video",
+ * reference: orange light on the wall -> orange label, euro sign, underline and key word). The theme keeps its fonts,
+ * stroke and glow (the variation); accent = the hand-picked palette closest to the background's main hue, accent2 = the
+ * next closest (one colour family, no clashing partner), on the dark stage of that hue. Contrast-checked like every
+ * theme; among near-equal palettes the seed picks, so two videos in the same room still differ a little.
+ */
+export function harmonizeVars(vars, hues, seed = 1) {
+  if (!vars || !hues?.length) return vars
+  const [a] = hues
+  const r = rng((seed >>> 0) ^ 0x4a11)
+  const near = Object.entries(PALETTES).map(([k, p]) => ({ k, d: hueDist(hueOf(p.dark), a) })).sort((x, y) => x.d - y.d)
+  const close = near.filter((x) => x.d <= near[0].d + 12).slice(0, 3)
+  const first = close[Math.floor(r() * close.length)] ?? near[0]
+  const stages = [stageForHue(a), 'black']
+  for (const p of [first, ...near.filter((x) => x.k !== first.k)].slice(0, 4)) {
+    for (const stage of stages) {
+      const c = colours(p.k, stage)
+      if (!c) continue
+      const second = near.find((x) => x.k !== p.k && colours(x.k, stage) && contrast(PALETTES[x.k].dark, STAGES[stage].bg) >= 3)
+      const accent2 = second ? PALETTES[second.k].dark : c.accent
+      const key = String(vars.mgTheme ?? '').split('/')
+      if (key.length >= 2) { key[0] = p.k; key[1] = stage }
+      return { ...vars, ...c, accent2, ...(vars.mgTheme ? { mgTheme: key.join('/') } : {}), harmony: `${Math.round(a)}°` }
+    }
+  }
+  return vars
+}
+
 /** The scene variables of a theme (what palette.mjs gives the line scenes, plus fonts / stroke / glow). */
 export function themeVars(t) {
   const c = colours(t.palette, t.stage)

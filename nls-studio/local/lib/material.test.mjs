@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { overlayStamp, withOverlay } from '../../worker/lib/data-overlay.mjs'
 import { deltaFiles, fetchFile, localPath, mergedMeta, pendingFiles, readState, runUpdate, staleFiles } from './material.mjs'
 

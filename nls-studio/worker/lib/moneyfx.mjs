@@ -2,7 +2,8 @@
 // x 2 themes x 6 entrances x 3 badges x 3 heights = 93,312 combinations; the next video's never shares box,
 // counter or entrance with the last two (user 2026-11-13: 75,000 videos a month, every one different).
 export const MONEY_AXES = {
-  box: ['bare', 'card', 'glass', 'bank', 'push', 'dashboard', 'chart', 'compare', 'stack'],
+  // phone last (Erik 2026-12-06): appended so the saved look names of earlier videos keep their meaning
+  box: ['bare', 'card', 'glass', 'bank', 'push', 'dashboard', 'chart', 'compare', 'stack', 'phone'],
   counter: ['count', 'roll', 'slot', 'live'],
   face: ['inter', 'anton', 'montI', 'unbounded'],
   accent: ['#4ADE80', '#F2C94C', '#9CC9F5', '#F2A7A7', '#F6B98A', '#A8D5A2'],
@@ -35,6 +36,8 @@ export function nextMoney(seed, recent = []) {
   const keys = Object.keys(MONEY_AXES)
   for (let i = 0; i < 60; i++) {
     const m = Object.fromEntries(keys.map((k) => [k, MONEY_AXES[k][Math.floor(r() * MONEY_AXES[k].length)]]))
+    // the full-screen 3D phone (Erik 2026-12-06: "die Motion Graphics ... sind ganz gut") about every fourth video
+    if (r() < 0.18) m.box = 'phone'
     // a plate-less number has no light theme
     if (m.box === 'bare') m.theme = 'dark'
     const idx = keys.map((k) => MONEY_AXES[k].indexOf(m[k]))

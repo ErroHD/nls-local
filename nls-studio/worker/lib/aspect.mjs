@@ -10,6 +10,7 @@ export const FORMAT_ASPECTS = {
   slideshow: ['9:16'],
   ki: ['9:16'], // Benya 2026-12-01: the square window looked broken
   viral: ['9:16', '1:1'],
+  edits: ['9:16'], // the square sits in a 1080x1920 frame on black (Erik's edit format), the file itself is 9:16
 }
 const RATIO = { '9:16': 16 / 9, '1:1': 1 }
 

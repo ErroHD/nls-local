@@ -1,6 +1,6 @@
 /* moneyShow: one scene for every money display (user 2026-11-13: "Kontostand-Einblendungen ... ultra viel
    Variation"; families K01-K34 in docs/video-style/motion-refs-2026-11-13.md). The look comes from axes on s:
-     box      bare | card | glass | bank | push | dashboard | chart | compare | stack
+     box      bare | card | glass | bank | push | dashboard | chart | compare | stack | phone (full-screen 3D phone)
               (receipt 'Beleg' and the small price pill dropped 2026-11-14: "Beleg klingt so scammy", "Dieses Layout ... Kacke")
      counter  count | roll | slot | live
      face     inter | anton | montI | unbounded
@@ -22,7 +22,113 @@
   let sparkId = 0
   const backOut = (a) => 1 + 2.2 * (a - 1) ** 3 + 1.2 * (a - 1) ** 2
 
+  /* phone (Erik 2026-12-06, TikTok ZGd4yRpva: "die Motion Graphics ... sind ganz gut"): a full-screen insert. A dark
+     phone floats slightly turned on a dark warm stage and turns a little further while the revenue on its screen
+     counts up, a gold line chart draws under it, gold coins drift around it at different depths (the far and the
+     near ones soft), and when the number lands a white "Neuer Verkauf / gerade eben" push pops in beside it. */
+  function phoneShow(s, c) {
+    c.out = 0
+    const W = c.W
+    const H = c.H
+    const gold = '#E8B04A'
+    const v0 = Number(s.v0 ?? 0)
+    const v1 = Number(s.v1 ?? 1000)
+    const dec = s.dec ?? (Math.abs(v1) < 1000000 ? 2 : 0)
+    const tc = Number(s.tc ?? 0.25)
+    const te = Number(s.te ?? 1.4)
+    const dur = Math.max(0.6, Number(s.end) - Number(s.start))
+    const rnd = M.rng(M.hash('phone' + String(v1) + (s.seed ?? 1)))
+    const ph = Math.round(c.portrait ? H * 0.56 : H * 0.82)
+    const pw = Math.round(ph * 0.485)
+    const u0 = pw / 100 // one hundredth of the phone width
+    const stage = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(ellipse 70% 55% at 50% 48%, #2a1f12 0%, #120d07 55%, #050403 100%)`)
+    // coins: [x, y, size, depth] in shares of the frame; depth 0 far (small, soft), 2 near (big, soft), 1 sharp
+    const coins = Array.from({ length: 7 }, (_, i) => {
+      const depth = i % 3
+      const size = W * (depth === 0 ? 0.035 : depth === 1 ? 0.055 : 0.1) * (0.85 + rnd() * 0.3)
+      const el = c.el('div', null, null, stage, `position:absolute;left:0;top:0;width:${M.f(size, 1)}px;height:${M.f(size, 1)}px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #FFE9A8 0%, #F2C14E 38%, #B9851F 78%, #7A5410 100%);box-shadow:inset 0 0 0 ${M.f(size * 0.07, 1)}px rgba(122,84,16,.55), inset 0 0 0 ${M.f(size * 0.12, 1)}px rgba(255,233,168,.35), 0 ${M.f(size * 0.1, 1)}px ${M.f(size * 0.3, 1)}px rgba(0,0,0,.5);filter:blur(${depth === 1 ? 0 : depth === 0 ? 2.5 : 5}px);opacity:${depth === 0 ? 0.7 : 1}`)
+      const side = i % 2 ? 1 : -1
+      return { el, size, depth, x: 0.5 + side * (0.22 + rnd() * 0.22), y: 0.12 + rnd() * 0.76, sp: (0.3 + rnd() * 0.5) * (depth + 1), ph: rnd() * 6.28, rot: rnd() * 360 }
+    })
+    const wrap = c.el('div', null, null, stage, `position:absolute;left:${Math.round(W * 0.47 - pw / 2)}px;top:${Math.round(H * 0.5 - ph / 2)}px;width:${pw}px;height:${ph}px;transform-style:preserve-3d`)
+    const phone = c.el('div', null, null, wrap, `position:absolute;inset:0;border-radius:${M.f(u0 * 15, 1)}px;background:#07080b;border:${M.f(u0 * 1.1, 1)}px solid #2b2e35;box-shadow:inset 0 0 0 ${M.f(u0 * 0.5, 1)}px #000, 0 ${M.f(u0 * 6, 1)}px ${M.f(u0 * 24, 1)}px rgba(0,0,0,.7), 0 0 ${M.f(u0 * 40, 1)}px rgba(232,176,74,.08);overflow:hidden;font-family:'NInter',sans-serif;color:#fff`)
+    // glass reflection across the screen
+    const glare = c.el('div', null, null, phone, `position:absolute;inset:0;background:linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 42%, rgba(255,255,255,0) 54%);pointer-events:none;z-index:3`)
+    const scr = c.el('div', null, null, phone, `position:absolute;left:${M.f(u0 * 6, 1)}px;right:${M.f(u0 * 6, 1)}px;top:${M.f(u0 * 5, 1)}px;bottom:${M.f(u0 * 5, 1)}px;display:flex;flex-direction:column`)
+    const bar = c.el('div', null, null, scr, `display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:${M.f(u0 * 3.6, 1)}px;color:rgba(255,255,255,.85)`)
+    c.el('div', null, '9:41', bar)
+    c.el('div', null, null, bar, `width:${M.f(u0 * 26, 1)}px;height:${M.f(u0 * 7, 1)}px;border-radius:99px;background:#000`)
+    c.el('div', null, '&#9679;&#9679;&#9679;', bar, `font-size:${M.f(u0 * 2.4, 1)}px;letter-spacing:.1em`)
+    const lab = c.el('div', null, null, scr, `margin-top:${M.f(u0 * 9, 1)}px;display:flex;align-items:center;gap:${M.f(u0 * 1.6, 1)}px;font-weight:600;font-size:${M.f(u0 * 3.8, 1)}px;color:rgba(255,255,255,.6)`)
+    c.el('div', null, null, lab, `width:${M.f(u0 * 1.8, 1)}px;height:${M.f(u0 * 1.8, 1)}px;border-radius:50%;background:${gold}`)
+    lab.append(String(s.label && s.label !== 'Kontostand' ? s.label : 'Umsatz'))
+    const num = c.el('div', null, '', scr, `margin-top:${M.f(u0 * 1.5, 1)}px;font-weight:800;letter-spacing:-.03em;font-size:${M.f(u0 * 10.5, 1)}px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap`)
+    // a percentage only where the start value is real (from 0 it reads as nonsense, see the badge rule below)
+    const pill = c.el('div', null, v0 >= 1 && v1 > v0 ? '+' + Math.round(((v1 - v0) / v0) * 100) + ' %' : 'Heute', scr, `align-self:flex-start;margin-top:${M.f(u0 * 3, 1)}px;padding:${M.f(u0 * 0.8, 1)}px ${M.f(u0 * 2.2, 1)}px;border-radius:${M.f(u0 * 1.5, 1)}px;background:rgba(232,176,74,.16);color:${gold};font-weight:700;font-size:${M.f(u0 * 3.2, 1)}px;opacity:0`)
+    // the chart: a rising gold line with a soft gold area under it, drawn while the number counts
+    const cw = pw - u0 * 12
+    const ch = u0 * 46
+    const pts = [0.95, 0.9, 0.92, 0.8, 0.83, 0.7, 0.74, 0.55, 0.6, 0.38, 0.3, 0.08].map((y, i, arr) => [M.f((i / (arr.length - 1)) * cw, 1), M.f(y * ch, 1)])
+    const d = 'M' + pts.map((p) => p.join(',')).join(' L')
+    const gid = 'phg' + Math.floor(rnd() * 1e6)
+    const svg = c.el('div', null, `<svg width="${M.f(cw, 1)}" height="${M.f(ch, 1)}" viewBox="0 0 ${M.f(cw, 1)} ${M.f(ch, 1)}" style="overflow:visible"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gold}" stop-opacity=".35"/><stop offset="1" stop-color="${gold}" stop-opacity="0"/></linearGradient></defs><path class="ar" d="${d} L${M.f(cw, 1)},${M.f(ch, 1)} L0,${M.f(ch, 1)} Z" fill="url(#${gid})" opacity="0"/><path class="ln" d="${d}" fill="none" stroke="${gold}" stroke-width="${M.f(u0 * 0.9, 2)}" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`, scr, `margin-top:${M.f(u0 * 8, 1)}px`)
+    const ln = svg.querySelector('.ln')
+    const ar = svg.querySelector('.ar')
+    const rows = c.el('div', null, null, scr, `margin-top:auto;display:flex;flex-direction:column;gap:${M.f(u0 * 2.4, 1)}px`)
+    for (let i = 0; i < 3; i++) {
+      const row = c.el('div', null, null, rows, `display:flex;align-items:center;gap:${M.f(u0 * 2.5, 1)}px;padding:${M.f(u0 * 2.6, 1)}px;border-radius:${M.f(u0 * 3, 1)}px;background:rgba(255,255,255,.045)`)
+      c.el('div', null, null, row, `width:${M.f(u0 * 7, 1)}px;height:${M.f(u0 * 7, 1)}px;border-radius:${M.f(u0 * 2, 1)}px;background:rgba(255,255,255,.08)`)
+      const col = c.el('div', null, null, row, `flex:1;display:flex;flex-direction:column;gap:${M.f(u0 * 1.2, 1)}px`)
+      c.el('div', null, null, col, `width:${45 + i * 9}%;height:${M.f(u0 * 1.8, 1)}px;border-radius:9px;background:rgba(255,255,255,.22)`)
+      c.el('div', null, null, col, `width:${28 + i * 6}%;height:${M.f(u0 * 1.4, 1)}px;border-radius:9px;background:rgba(255,255,255,.1)`)
+      c.el('div', null, null, row, `width:${M.f(u0 * 11, 1)}px;height:${M.f(u0 * 3.6, 1)}px;border-radius:${M.f(u0 * 1.2, 1)}px;background:${gold};opacity:.85`)
+    }
+    // the push beside the phone (white card, gold icon)
+    const push = c.el('div', null, null, stage, `position:absolute;left:${Math.round(Math.min(W * 0.47 + pw * 0.38, W * 0.97 - u0 * 72))}px;top:${Math.round(H * 0.5 - ph * 0.3)}px;display:flex;align-items:center;gap:${M.f(u0 * 1.5 * 3, 1)}px;padding:${M.f(u0 * 1.5 * 3.2, 1)}px ${M.f(u0 * 1.5 * 5.5, 1)}px ${M.f(u0 * 1.5 * 3.2, 1)}px ${M.f(u0 * 1.5 * 3.2, 1)}px;border-radius:${M.f(u0 * 1.5 * 4.5, 1)}px;background:rgba(250,248,243,.97);box-shadow:0 ${M.f(u0 * 1.5 * 2, 1)}px ${M.f(u0 * 1.5 * 4, 1)}px rgba(0,0,0,.25),0 ${M.f(u0 * 1.5 * 8, 1)}px ${M.f(u0 * 1.5 * 20, 1)}px rgba(0,0,0,.5);font-family:'NInter',sans-serif;white-space:nowrap;opacity:0;transform-origin:0 50%`)
+    c.el('div', null, M.icon ? M.icon('check', Math.round(u0 * 1.5 * 5), '#141414') : '', push, `flex:none;width:${M.f(u0 * 1.5 * 9, 1)}px;height:${M.f(u0 * 1.5 * 9, 1)}px;border-radius:${M.f(u0 * 1.5 * 2.4, 1)}px;background:${gold};display:flex;align-items:center;justify-content:center`)
+    const pcol = c.el('div', null, null, push, 'display:flex;flex-direction:column')
+    c.el('div', null, M.esc(s.title || 'Neuer Verkauf'), pcol, `font-weight:700;font-size:${M.f(u0 * 1.5 * 4.2, 1)}px;color:#141414`)
+    c.el('div', null, 'gerade eben', pcol, `font-weight:500;font-size:${M.f(u0 * 1.5 * 3.2, 1)}px;color:rgba(20,20,20,.55)`)
+
+    return (t, local) => {
+      const u = local
+      const a = M.clamp(u / 0.35)
+      const b = M.clamp((u - (dur - 0.25)) / 0.25)
+      stage.style.opacity = M.f(Math.min(1, a / 0.6) * (1 - b), 3)
+      // the phone turns a little further over the whole insert (the reference's slow orbit), rising in at the start
+      const q = M.clamp(u / dur)
+      const ry = -30 + 14 * q
+      const rx = 9 - 4 * q
+      const rise = (1 - (1 - a) ** 3) * 1
+      wrap.style.transform = `perspective(${M.f(W * 2.2, 0)}px) translate3d(0,${M.f((1 - rise) * H * 0.06, 1)}px,0) rotateY(${M.f(ry, 2)}deg) rotateX(${M.f(rx, 2)}deg) rotateZ(${M.f(2 - 1.5 * q, 2)}deg) scale(${M.f(0.94 + 0.06 * q, 4)})`
+      glare.style.transform = `translateX(${M.f((q - 0.5) * pw * 0.6, 1)}px)`
+      // the value
+      const p = M.clamp((u - tc) / Math.max(0.05, te - tc))
+      const v = u >= te ? v1 : v0 + (v1 - v0) * M.ioc(p)
+      num.innerHTML = M.esc(fmt(v, dec)) + `<span style="font-size:.62em;margin-left:.12em">€</span>`
+      ln.setAttribute('stroke-dashoffset', M.f(1 - M.ioc(M.clamp((u - tc) / Math.max(0.3, te - tc))), 4))
+      ar.setAttribute('opacity', M.f(M.clamp((u - tc) / Math.max(0.3, te - tc)), 3))
+      const land = M.clamp((u - te) / 0.25)
+      pill.style.opacity = M.f(land, 3)
+      num.style.transform = u >= te ? `scale(${M.f(1 + 0.05 * (1 - land), 4)})` : 'none'
+      num.style.color = u >= te ? gold : '#fff' // lands in gold, as in the reference
+      num.style.transformOrigin = '0 70%'
+      // the push pops in just after the number lands
+      const pa = M.clamp((u - te - 0.15) / 0.35)
+      push.style.opacity = M.f(Math.min(1, pa / 0.25), 3)
+      push.style.transform = `translateX(${M.f((1 - pa) * W * 0.04, 1)}px) scale(${M.f(0.6 + 0.4 * backOut(pa), 4)})`
+      // coins drift and turn
+      for (const k of coins) {
+        const x = k.x * W + Math.sin(u * 0.7 + k.ph) * W * 0.012 * (k.depth + 1) - (q - 0.5) * W * 0.04 * (k.depth - 1)
+        const y = k.y * H - u * k.sp * H * 0.012 + Math.cos(u * 0.9 + k.ph) * H * 0.006
+        const turn = Math.abs(Math.cos(u * 1.1 + k.ph))
+        k.el.style.transform = `translate(${M.f(x - k.size / 2, 1)}px,${M.f(y - k.size / 2, 1)}px) rotate(${M.f(k.rot + u * 20, 1)}deg) scaleX(${M.f(0.35 + 0.65 * turn, 3)})`
+      }
+    }
+  }
+
   reg('moneyShow', (s, c) => {
+    if ((s.box || 'card') === 'phone') return phoneShow(s, c)
     c.out = 0
     const W = c.W
     const H = c.H

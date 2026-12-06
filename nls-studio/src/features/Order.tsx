@@ -69,9 +69,10 @@ export function Order() {
       {/* NLS Local has no daily limit and no autopilot: the formats are the page */}
       {!LOCAL && <DayMeter day={day} className="rise mb-4 w-full sm:w-fit" />}
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Formate">
+      {/* six formats since the Beat-Edits (2026-12-06): 2 / 3 / 6 per row fill evenly; an odd count widens the last tile */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Formate">
         {FORMATS.map((f, i) => (
-          <li key={f.id} className={`rise rise-blur ${i === FORMATS.length - 1 ? "tile-wide max-sm:col-span-2" : ""}`} style={{ animationDelay: `${(i + 1) * 100}ms` }}>
+          <li key={f.id} className={`rise rise-blur ${FORMATS.length % 2 && i === FORMATS.length - 1 ? "tile-wide max-sm:col-span-2" : ""}`} style={{ animationDelay: `${(i + 1) * 100}ms` }}>
             <Tile f={f} index={i} disabled={left === 0} onPick={pick} />
           </li>
         ))}

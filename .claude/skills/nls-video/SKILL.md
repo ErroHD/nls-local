@@ -11,7 +11,7 @@ description: Macht NLS-Videos für den Kunden (Just Cut, Storytelling, Slideshow
    prüfen mit `variants-check` bzw. `npm test`; in `erfunden` eintragen; dem Kunden eine einfache Zeile). Nie zwei
    Videos gleich aufbauen, nie dasselbe Design zweimal in einem Video.
 1. Klären mit **einer** einfachen Frage ("Welche Videos willst du? z. B. 2 Storytelling-Videos über Motivation"), die
-   fünf Formate als kurze Emoji-Liste (CLAUDE.md Abschnitt 0). Keine Fachwörter, keine technischen Fragen. Just Cut geht
+   sechs Formate als kurze Emoji-Liste (CLAUDE.md Abschnitt 0). Keine Fachwörter, keine technischen Fragen. Just Cut geht
    sofort mit den Beispiel-Aufnahmen in `~/NLS/Material/JustCut` (kommen mit `neu justcut` automatisch). Nicht nach
    Aufnahmen fragen; nach dem Video eine Zeile: Beispiel-Aufnahmen genommen, eigene gehen über das „+“ im Chat (Handy:
    Anhänge nach `~/NLS/Material/JustCut`; sonst filebin.net und `node install/nls.mjs eingang --link <Adresse>`).

@@ -34,7 +34,10 @@ export function mergeLayer(base, extra) {
   const out = { ...base }
   for (const [k, v] of Object.entries(extra)) {
     const b = out[k]
-    out[k] = plain(b) && plain(v) ? { ...b, ...v, ...(b.exclude && !v.exclude ? { exclude: b.exclude } : {}) } : v
+    // "ungeprueft" is no block but "not tagged yet": a layer with tags for the file lifts it (lib/autotag.mjs)
+    const keep = b?.exclude && b.exclude !== 'ungeprueft'
+    out[k] = plain(b) && plain(v) ? { ...b, ...v, ...(keep && !v.exclude ? { exclude: b.exclude } : {}) } : v
+    if (plain(out[k]) && out[k].exclude === 'ungeprueft' && plain(v) && !v.exclude && v.tags?.length) delete out[k].exclude
   }
   return out
 }

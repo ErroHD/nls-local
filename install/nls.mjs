@@ -35,7 +35,7 @@ const LOGS = path.join(HOME, 'logs')
 const PIDFILE = path.join(LOGS, 'nls-local.pid')
 const PORTFILE = path.join(HOME, 'port.json')
 const DEFAULT_PORT = 5190
-const FORMATS = ['justcut', 'storytelling', 'slideshow', 'viral', 'ki']
+const FORMATS = ['justcut', 'storytelling', 'slideshow', 'viral', 'ki', 'edits']
 const [cmd = 'status', ...rest] = process.argv.slice(2)
 const opt = (f, d = null) => (rest.includes(f) ? rest[rest.indexOf(f) + 1] : d)
 
@@ -180,6 +180,12 @@ function viralPaket() {
   if (existsSync(v)) spawnSync(process.execPath, [v], { cwd: ROOT, stdio: 'inherit', timeout: 15 * 60_000 })
 }
 
+/** Beat-Edits (install/edit-paket.mjs): the Python packages of its engine in the venv; quiet when ready. */
+function editPaket() {
+  const e = path.join(ROOT, 'install', 'edit-paket.mjs')
+  if (existsSync(e)) spawnSync(process.execPath, [e], { cwd: ROOT, stdio: 'inherit', timeout: 25 * 60_000 })
+}
+
 async function start(retry = 0) {
   const saved = savedPort()
   const state = await identify(PORT)
@@ -189,7 +195,10 @@ async function start(retry = 0) {
     const u = spawnSync(process.execPath, [path.join(ROOT, 'install', 'update.mjs'), '--auto'], { cwd: ROOT, stdio: 'inherit', timeout: 15 * 60_000 })
     if (u.status !== 0) warn('Update-Prüfung nicht möglich (offline?): die vorhandene Version startet.')
   }
-  if (state !== 'ours' && retry === 0) viralPaket()
+  if (state !== 'ours' && retry === 0) {
+    viralPaket()
+    editPaket()
+  }
   if (state === 'ours') {
     await kickMaterial()
     return opened(ok(`läuft schon: ${base()}`))
@@ -308,6 +317,10 @@ async function neu() {
   if (!(await up())) await start()
   if (!rest.includes('--ohne-material-check')) ensureMaterial(format)
   if (format === 'viral') viralPaket()
+  if (format === 'edits') {
+    editPaket()
+    await kickMaterial() // the edit material comes as a material delta: fetch it now if it is new
+  }
   const n = Math.max(1, Math.min(20, Number(opt('--anzahl', 1)) || 1))
   for (let i = 0; i < n; i++) {
     const body = { format, orientation: rest.includes('--quer') ? 'landscape' : 'portrait' }

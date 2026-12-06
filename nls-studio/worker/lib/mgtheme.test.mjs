@@ -58,3 +58,27 @@ describe('motion-graphic themes', () => {
     expect(themeScene(src, 'x', { accent: '#fff' })).toBe(src)
   })
 })
+
+describe('harmonizeVars (colours follow the video, Erik 2026-12-06)', async () => {
+  const { harmonizeVars, stageForHue } = await import('./mgtheme.mjs')
+  const hue = (hex) => { const n = parseInt(hex.slice(1), 16); const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return h * 60 }
+  const dist = (x, y) => Math.min(Math.abs(x - y), 360 - Math.abs(x - y))
+  it('orange light on the wall -> orange accent on a warm or black stage', () => {
+    const v = harmonizeVars({ accent: '#ffffff', mgTheme: 'gold/black/a/b' }, [25, 40], 7)
+    expect(dist(hue(v.accent), 25)).toBeLessThan(25)
+    expect(['warm', 'black']).toContain(v.mgTheme.split('/')[1])
+  })
+  it('every hue gives a readable accent near that hue', () => {
+    for (let h = 0; h < 360; h += 15) for (const seed of [1, 2, 3]) {
+      const v = harmonizeVars({ accent: '#ffffff', mgTheme: 'gold/black/a/b' }, [h], seed)
+      expect(dist(hue(v.accent), h)).toBeLessThan(60)
+      expect(v.bg).toBeTruthy()
+      expect(v.accent2).toBeTruthy()
+    }
+  })
+  it('keeps the theme when no colour was found', () => {
+    const vars = { accent: '#ffffff' }
+    expect(harmonizeVars(vars, [], 1)).toBe(vars)
+    expect(stageForHue(210)).toBe('navy')
+  })
+})

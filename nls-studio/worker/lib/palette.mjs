@@ -57,6 +57,41 @@ export function paletteFromHues([a, b]) {
   }
 }
 
+/**
+ * The two dominant hues of the BACKGROUND (Erik 2026-12-06, reference: orange light on wood slats -> orange graphics
+ * and an orange key word): 12 small portrait-or-landscape frames, the middle where the speaker sits left out, so his
+ * skin does not decide the colour. Falls back to the whole picture when the edges have no colour.
+ */
+export async function footageHues(video, duration = 60, { w = 36, h = 64 } = {}) {
+  const fps = Math.max(0.05, 12 / Math.max(1, duration))
+  const { stdout } = await execFileP('ffmpeg', ['-v', 'error', '-i', video, '-vf', `fps=${fps.toFixed(4)},scale=${w}:${h}`, '-frames:v', '12', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], { encoding: 'buffer', maxBuffer: 16 * 1024 * 1024 })
+  return backgroundHues(stdout, w, h)
+}
+
+/** dominantHues of the pixels outside the centre box (x 22-78 %, y 30-100 %: head and body of a talking head). */
+export function backgroundHues(rgb, w, h) {
+  const frame = w * h * 3
+  const keep = []
+  for (let i = 0; i + 2 < rgb.length; i += 3) {
+    const p = (i % frame) / 3
+    const x = (p % w) / w
+    const y = Math.floor(p / w) / h
+    if (x > 0.22 && x < 0.78 && y > 0.3) continue
+    keep.push(rgb[i], rgb[i + 1], rgb[i + 2])
+  }
+  const colourful = keep.length / 3 >= 40 && hasColour(Buffer.from(keep))
+  return dominantHues(colourful ? Buffer.from(keep) : rgb)
+}
+
+function hasColour(rgb) {
+  let n = 0
+  for (let i = 0; i + 2 < rgb.length; i += 3) {
+    const [, s, l] = rgbToHsl(rgb[i], rgb[i + 1], rgb[i + 2])
+    if (s >= 0.18 && l >= 0.12 && l <= 0.9) n++
+  }
+  return n >= rgb.length / 3 * 0.04
+}
+
 /** Samples 12 small frames of the video and returns the palette. */
 export async function footagePalette(video, duration = 60) {
   const fps = Math.max(0.05, 12 / Math.max(1, duration))

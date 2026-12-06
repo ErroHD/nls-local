@@ -1,0 +1,13 @@
+# Beat-Edits (nls-studio/local/edit-paket): Python 3.9-3.12, getestet mit 3.9.6 (Eriks Mac) und der 3.11-venv von NLS Local.
+# Für ein Edit nötig (run_edit.py -> kit.py -> engine/edit.py):
+pillow>=10
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+soxr>=0.3
+pyloudnorm>=0.1
+librosa>=0.10
+# Nur für Werkzeuge, nicht für ein Edit: engine/untertitel.py (neues Grundvideo transkribieren),
+# engine/sound_analyse.py --plot (Bild des Beat-Rasters). Darum nicht Pflicht:
+# faster-whisper>=1.0
+# matplotlib>=3.7

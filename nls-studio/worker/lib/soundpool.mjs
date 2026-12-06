@@ -37,6 +37,9 @@ export function listPool(format, { roots = soundRoots() } = {}) {
   const want = new Set((FORMAT_DIRS[format] ?? [format]).map(norm))
   const own = []
   const shared = []
+  // the same order on every disk (APFS lists "Alle" before "all.m4a", ext4 by its own order): own folder, then
+  // the files in the root, then Sounds/Alle
+  const alle = []
   for (const root of roots) {
     for (const e of entries(root)) {
       const p = path.join(root, e.name)
@@ -44,7 +47,7 @@ export function listPool(format, { roots = soundRoots() } = {}) {
         for (const f of entries(p)) if (f.isFile() && AUDIO_RE.test(f.name)) own.push(path.join(p, f.name))
       } else if (e.isDirectory() && SHARED.has(norm(e.name))) {
         // the material sync puts the files from the root of the owner's sound folder into Sounds/Alle
-        for (const f of entries(p)) if (f.isFile() && AUDIO_RE.test(f.name)) shared.push(path.join(p, f.name))
+        for (const f of entries(p)) if (f.isFile() && AUDIO_RE.test(f.name)) alle.push(path.join(p, f.name))
       } else if (e.isFile() && AUDIO_RE.test(e.name)) shared.push(p)
     }
   }
@@ -55,7 +58,7 @@ export function listPool(format, { roots = soundRoots() } = {}) {
       return false
     }
   }
-  return [...own, ...shared].filter(big)
+  return [...own, ...shared, ...alle].filter(big)
 }
 
 /** A sound not among the recently used ones (by base name), chosen by seed; null when the pot is empty. */

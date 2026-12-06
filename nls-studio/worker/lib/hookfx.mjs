@@ -8,7 +8,7 @@
 
 import { sfx } from './erikvary.mjs'
 
-export const HOOK_FAMILIES = ['liveKpi', 'ringGauge', 'lineSpike', 'badges', 'chatToast', 'postMetric', 'promptBar', 'weekGrid', 'serifWord', 'versusCard', 'noList', 'followCard', 'keyPill', 'titleSlam', 'verdict']
+export const HOOK_FAMILIES = ['liveKpi', 'ringGauge', 'lineSpike', 'badges', 'chatToast', 'postMetric', 'promptBar', 'weekGrid', 'serifWord', 'versusCard', 'noList', 'followCard', 'keyPill', 'titleSlam', 'verdict', 'statCard', 'blueType']
 const SURFACES = ['dark', 'glass', 'paper', 'bare']
 const ENTERS = ['pop', 'rise', 'drop', 'slide', 'flip', 'zoom']
 const GAP = 2.2 // s between two of ours
@@ -117,6 +117,21 @@ function triggers(sent, r) {
   if (/folg\w*\s+mir|folgt\s+mir/i.test(t)) out.push({ type: 'followCard', t: at(/^folg/i), handle: '@' + ['nls.studio', 'dein.business', 'erfolg.daily'][Math.floor(r() * 3)], sub: /teil\s*2/i.test(t) ? 'Teil 2 kommt' : 'Mehr davon jeden Tag', dur: 2.4 })
   const date = t.match(/\b(?:am|der|den|zum)\s+(\d{1,2})\.(?!\d)/i)
   if (date && Number(date[1]) <= 31) out.push({ type: 'chatToast', kind: 'calendar', t: at(/^\d/), title: /gehalt|lohn/i.test(t) ? 'Gehalt da' : 'Stichtag', text: /weg|leer|aufgebraucht/i.test(t) ? 'und schon wieder weg' : '', day: Number(date[1]), month: ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'][Math.floor(r() * 12)], dur: 2.4 })
+  // "10 Stunden", "drei Monate", "200 Kunden" (Erik 2026-12-06, TikTok ZGd4yRpva): the figure huge on a light card
+  const stat = t.match(/(?<![\d,.-])(\d{1,4}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwölf|zwanzig|dreißig|hundert)\s+(Stunden|Minuten|Tage|Tagen|Wochen|Monate|Monaten|Jahre|Jahren|Kunden|Videos|Follower|Leute|Mitarbeiter|Calls)\b(?![\s-]*(€|euro))/i)
+  if (stat) {
+    const WORDN = { zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwölf: 12, zwanzig: 20, dreißig: 30, hundert: 100 }
+    const k = Number(stat[1]) || WORDN[stat[1].toLowerCase()]
+    const unit = (stat[2].charAt(0).toUpperCase() + stat[2].slice(1)).replace(/(Tagen|Monaten|Jahren)$/i, (x) => x.slice(0, -1))
+    const time = /stunden|minuten|tage|wochen|monate|jahre/i.test(unit)
+    if (k >= 2) out.push({ type: 'statCard', t: at(new RegExp('^' + stat[1] + '$', 'i')), n: k, unit, kicker: time ? 'Zeit' : '', dur: 2.0 })
+  }
+  // a punchline said in one breath (Erik 2026-12-06, TikTok ZGd4yRpva: "ihr werdet nicht von heute auf morgen /
+  // reichen,"): the sentence types in on a blue screen, its last word lands big
+  const lastW = bare(ws.at(-1)?.w ?? '')
+  if (/von heute auf morgen|über nacht|die wahrheit ist|das geheimnis|der unterschied ist|merk dir|niemand wird|keiner wird|das ist der grund|ohne ausnahme/i.test(t) && ws.length >= 4 && ws.length <= 11 && sent.e - sent.s <= 4.6 && lastW.length >= 4 && !FUNC.test(lastW)) {
+    out.push({ type: 'blueType', t: sent.s, words: ws.map((w) => [clean(w.w), r2(Math.max(0, w.s - sent.s + 0.12))]), dur: r2(Math.min(5, sent.e - sent.s + 0.9)) })
+  }
   const val = ws.find((w) => VALUE.test(bare(w.w)))
   if (val) out.push({ type: 'serifWord', t: val.s, word: bare(val.w).charAt(0).toUpperCase() + bare(val.w).slice(1), frame: ['rects', 'ring', 'none'][Math.floor(r() * 3)], dur: 2.2 })
   return out
@@ -144,6 +159,8 @@ export function hookSounds(x, r = Math.random) {
     case 'followCard': return [sfx(t, 'pro_pop_in_round.wav', 'pop', 0.4), sfx(t + 0.9, 'click_snap.wav', 'click', 0.3)]
     case 'verdict': return [sfx(t + 0.25, x.style === 'tape' ? 'whoosh_fast_crisp.wav' : 'swipe_flick.wav', 'swish', 0.4)]
     case 'titleSlam': return [sfx(t + 0.12, x.style === 'slam' || x.style === 'stretch' ? 'cut_hit_punch.wav' : 'whoosh_fast_crisp.wav', x.style === 'slam' || x.style === 'stretch' ? 'hit' : 'whoosh', 0.4)]
+    case 'statCard': return [sfx(t, 'whoosh_fast_crisp.wav', 'whoosh', 0.4), sfx(t + 0.6, 'ui_pop_blip.wav', 'tick', 0.25)]
+    case 'blueType': return [sfx(t, 'swipe_flick.wav', 'swish', 0.4)]
     case 'keyPill': return [sfx(t, pick(['pro_tap_finger.wav', 'ui_pop_blip.wav', 'toggle_on.wav']), 'pop', 0.35)]
     default: return []
   }
@@ -178,7 +195,7 @@ export function planHooks({ sentences, dur, busy = [], seed = 1, look = {}, rece
   const scenes = []
   const place = (d) => {
     const len = d.type === 'promptBar' ? Math.min(4.2, 0.3 + d.text.length / 26 + 1.7) : d.dur
-    if ((count[d.type] ?? 0) >= (['serifWord', 'keyPill', 'titleSlam', 'verdict'].includes(d.type) ? 4 : 2)) return false
+    if ((count[d.type] ?? 0) >= (['serifWord', 'keyPill', 'titleSlam', 'verdict'].includes(d.type) ? 4 : d.type === 'blueType' ? 1 : 2)) return false
     // where it is said, or up to 1.2 s later when a neighbour still holds that moment
     const ok = (a, b) => free(a, b) && !scenes.some((x) => a < x.end + GAP && b > x.start - GAP)
     // never ahead of the word (Benya 2026-11-14: "der soll das währenddessen machen"); a little late is fine

@@ -100,6 +100,16 @@ function pickVariant(v) {
   return { v: nv, key: `${v.name}#${i}` }
 }
 
+/** True when a face (photo-normalised box, padded like render.mjs drawCover) leaves no spot in the band where text may
+ *  go (render.mjs LOOK band 0.36-0.66, a block about 0.1 high): the text would land on the face. Faces far at the side
+ *  do not count (the text block is up to 84 % wide). */
+export const blocksText = (f) => {
+  const top = f.y - f.h * 0.25
+  const bottom = f.y + f.h * 1.25
+  const side = f.x + f.w < 0.12 || f.x > 0.88
+  return !side && top < 0.41 && bottom > 0.61
+}
+
 /** Every photo slide gets its photo here: the first "need" tag must fit (the rest only counts as a plus), photos of
  *  the last posts count against, so the same template shows other pictures every time. */
 function pickPhotos(slides) {
@@ -112,8 +122,11 @@ function pickPhotos(slides) {
     const core = need.includes('altes-bild') ? ['altes-bild'] : need.includes('rolex') ? ['rolex'] : need.slice(0, 1)
     const plus = [...need, ...(s.want ?? [])].filter((t) => !core.includes(t))
     const ok = ([id, p]) => !used.has(id) && (past || !p.tags.includes('altes-bild'))
-    let fits = Object.entries(fotoTags).filter((e) => ok(e) && core.every((t) => e[1].tags.includes(t)))
-    if (fits.length < 2) fits = Object.entries(fotoTags).filter((e) => ok(e) && need.some((t) => e[1].tags.includes(t)))
+    // a close-up whose face fills the whole text band leaves no free spot: the text would sit on the face (seed 4242)
+    const free = ([, p]) => !s.text || !(p.faces ?? []).some(blocksText)
+    const pool = (f) => { const all = Object.entries(fotoTags).filter((e) => ok(e) && f(e)); const open = all.filter(free); return open.length ? open : all }
+    let fits = pool((e) => core.every((t) => e[1].tags.includes(t)))
+    if (fits.length < 2) fits = pool((e) => need.some((t) => e[1].tags.includes(t)))
     if (!fits.length) return s
     const best = fits.map(([id, p]) => ({ id, k: plus.filter((t) => p.tags.includes(t)).length * 0.8 - (recent.has(id) ? 3 : 0) + r() * 2.5 })).sort((a, b) => b.k - a.k)[0]
     used.add(best.id)

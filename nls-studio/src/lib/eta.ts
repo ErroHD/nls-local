@@ -11,6 +11,7 @@ const BASE: Record<string, number> = {
   "viral:portrait": 2,
   // KI-Story: ~30 cuts from 4K clips + transcript; measured on the test renders of 2026-11-21
   "ki:portrait": 4,
+  "edits:portrait": 2,
 }
 
 /**
@@ -26,6 +27,8 @@ export const LOCAL_BASE: Record<string, number> = {
   "slideshow:portrait": 0.5,
   "viral:portrait": 3,
   "ki:portrait": 6,
+  // Beat-Edit: 47 s on Erik's Mac (M-series, 2026-12-06), a slower PC a few minutes
+  "edits:portrait": 3,
 }
 /** Minutes until Claude Code writes a Just Cut plan, before one is measured (local/skills/plan-video.md). */
 export const LOCAL_PLAN_MINUTES = 2
