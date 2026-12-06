@@ -110,9 +110,12 @@ export function createState(file, { now = () => new Date().toISOString(), saveDe
       save()
       return j
     },
-    /** studio_claim_job: the oldest waiting job becomes this worker's. */
-    claim(worker) {
-      const j = s.jobs.filter((x) => x.status === 'wartet').sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
+    /**
+     * studio_claim_job: the oldest waiting job becomes this worker's. `hold(job)` keeps a job waiting (a Beat-Edit
+     * while its material is still loading); the next one in line goes first.
+     */
+    claim(worker, { hold = () => false } = {}) {
+      const j = s.jobs.filter((x) => x.status === 'wartet' && !hold(x)).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
       if (!j) return null
       Object.assign(j, { status: 'laeuft', worker, started_at: now(), progress: 0, message: 'Übernommen' })
       save()

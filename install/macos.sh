@@ -54,7 +54,7 @@ ram=$(( $(sysctl -n hw.memsize) / 1073741824 ))
 if [ "$ram" -ge 16 ]; then ok "$ram GB Arbeitsspeicher"; else info "HINWEIS $ram GB Arbeitsspeicher (16 GB empfohlen)"; fi
 mkdir -p "$NLS_HOME" 2>/dev/null
 free=$(df -g "$NLS_HOME" | awk 'NR==2{print $4}')
-if [ "$free" -ge 25 ]; then ok "$free GB frei"; else miss platz "nur $free GB frei (mind. 25 GB)"; fi
+if [ "$free" -ge 35 ]; then ok "$free GB frei"; else miss platz "nur $free GB frei (mind. 35 GB)"; fi
 
 # ------------------------------------------------------------------ Homebrew + Programme
 step "Programme"

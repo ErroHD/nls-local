@@ -1,6 +1,6 @@
 {
   "product": "NLS Local",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "templateRepo": "ErroHD/nls-local",
   "assets": {
     "version": "v1",
@@ -10,8 +10,8 @@
     "https://huggingface.co/datasets/ErroHD/nls-local-assets/resolve/main/{version}"
   ],
   "exportedFrom": {
-    "ref": "c09e5bf",
-    "commit": "c09e5bf7f8b4"
+    "ref": "325cd82",
+    "commit": "325cd82ef871"
   },
-  "exportedAt": "2026-12-06T19:01:31.167Z"
+  "exportedAt": "2026-12-06T20:45:17.679Z"
 }

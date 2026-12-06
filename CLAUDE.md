@@ -39,7 +39,7 @@ Wichtige Orte: Programm = dieses Repo. Daten = NLS-Ordner `~/NLS` (Windows `%USE
 
 ## 2. Einrichten (Skill `/nls-start`)
 
-1. Kurz erklären, was gleich passiert (Programme prüfen, ggf. installieren, ca. 7 GB Material laden, ca. 30-60 Minuten).
+1. Kurz erklären, was gleich passiert (Programme prüfen, ggf. installieren, ca. 15 GB Material laden, ca. 30-60 Minuten).
 2. Installer **ohne** Installationsrecht starten (er prüft nur und richtet das Projekt ein). Er endet mit einem Code:
    - `0` fertig (`npm run local:check` ist grün),
    - `3` es fehlen Programme → Schritt 3,
@@ -129,7 +129,7 @@ Schnitte, keine Übergänge, kein Farblook. **Jede Kombi aus Grundvideo und Soun
 (`~/NLS/edits-verlauf.json`, nie löschen oder zurücksetzen); alte und neue Grundvideos wechseln sich ab, die
 Untertitel-Stile rotieren. Sind alle Kombis benutzt, sagt der Auftrag das: dem Kunden sagen, dass neue Sounds und
 Grundvideos mit dem nächsten Update kommen. Fehlt das Edit-Paket noch (Auftrag meldet „Material für Beat-Edits fehlt“):
-`node install/nls.mjs start` holt das Material-Update, danach nochmal bestellen. Dauer: ca. 1–3 Minuten pro Edit.
+`node install/nls.mjs start` holt das Material-Update, danach nochmal bestellen. Dauer: ca. 1–2 Minuten pro Edit (gemessen 2026-12-06: 47 s auf Windows, 54 s auf einem Mac).
 Ergebnis in `~/NLS/Videos/Edits/`.
 
 **Slideshows sind kein Video:** Ergebnis ist eine ZIP mit den Bildern, `caption.txt` (Text zum Posten) und dem Sound

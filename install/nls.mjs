@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, wri
 import net from 'node:net'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { materialThere, paketDir } from './edit-paket.mjs'
 import { fail, nlsHome, ok, ROOT, say, warn } from './lib/common.mjs'
 
 const HOME = nlsHome()
@@ -311,6 +312,25 @@ function ensureMaterial(format) {
   spawnSync(process.execPath, [a, '--hintergrund'], { stdio: 'inherit' })
 }
 
+/**
+ * Beat-Edits need the edit material, a material delta. The server only updates material while no job waits or
+ * renders, so an edit job queued at once would block the very download it needs and fail. Wait for it here instead.
+ * Exit 12: still loading after this call's time limit (other videos running, slow line): just order again.
+ */
+async function ensureEditMaterial(maxMin = 8) {
+  const paket = paketDir(HOME)
+  if (materialThere(paket)) return
+  say('Das Material für Beat-Edits wird zuerst geladen (ca. 180 MB) ...')
+  await kickMaterial()
+  const until = Date.now() + maxMin * 60_000
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 5000))
+    if (materialThere(paket)) return ok('Material für Beat-Edits da')
+  }
+  say('Das Material für Beat-Edits lädt noch (laufen gerade andere Videos, kommt es danach). Einfach nochmal: node install/nls.mjs neu edits')
+  process.exit(12)
+}
+
 async function neu() {
   const format = rest[0]
   if (!FORMATS.includes(format)) fail(`Format fehlt oder falsch. Möglich: ${FORMATS.join(', ')}`)
@@ -319,7 +339,7 @@ async function neu() {
   if (format === 'viral') viralPaket()
   if (format === 'edits') {
     editPaket()
-    await kickMaterial() // the edit material comes as a material delta: fetch it now if it is new
+    await ensureEditMaterial()
   }
   const n = Math.max(1, Math.min(20, Number(opt('--anzahl', 1)) || 1))
   for (let i = 0; i < n; i++) {

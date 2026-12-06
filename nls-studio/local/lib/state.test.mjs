@@ -26,6 +26,17 @@ describe('NLS Local queue', () => {
     expect(s.jobs().map((x) => x.id)).toEqual([b.id, a.id])
   })
 
+  it('a held job (Beat-Edit without its material) stays waiting and the next one goes first', () => {
+    const s = createState(null, { now: clock })
+    const e = s.create({ format: 'edits', title: 'E' }, 'lokal')
+    const v = s.create({ format: 'viral', title: 'V' }, 'lokal')
+    const hold = (j) => j.format === 'edits'
+    expect(s.claim('lokal', { hold }).id).toBe(v.id)
+    expect(s.claim('lokal', { hold })).toBe(null)
+    expect(s.job(e.id).status).toBe('wartet')
+    expect(s.claim('lokal').id).toBe(e.id) // material there: handed out
+  })
+
   it('never hands out a combination twice and reports used material like studio_used_material', () => {
     const s = createState(null, { now: clock })
     const row = { combo: 'justcut:abc', owner_email: 'lokal', format: 'justcut', main: 'take1', source_ids: ['take1'], job_id: 'j1' }

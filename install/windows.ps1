@@ -49,7 +49,7 @@ $ramGB = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemor
 if ($ramGB -ge 16) { Ok "$ramGB GB Arbeitsspeicher" } else { Write-Host "  HINWEIS $ramGB GB Arbeitsspeicher (16 GB empfohlen; Renders werden langsamer)" -ForegroundColor Yellow }
 $drive = (Split-Path -Qualifier $env:NLS_HOME).TrimEnd(':')
 $freeGB = [math]::Round((Get-PSDrive $drive).Free / 1GB)
-if ($freeGB -ge 25) { Ok "$freeGB GB frei auf ${drive}:" } else { Miss "nur $freeGB GB frei auf ${drive}: (mind. 25 GB nötig: Material 7 GB + Programme + Zwischendateien)"; [void]$Missing.Add('platz') }
+if ($freeGB -ge 35) { Ok "$freeGB GB frei auf ${drive}:" } else { Miss "nur $freeGB GB frei auf ${drive}: (mind. 35 GB nötig: Material ca. 15 GB + Programme + Zwischendateien)"; [void]$Missing.Add('platz') }
 
 # ------------------------------------------------------------------ Programme (winget)
 Step 'Programme'

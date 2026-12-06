@@ -262,7 +262,11 @@ setInterval(clipWarmTick, 5000).unref()
 // New clips/photos/takes from the owner (lib/material.mjs): on start, every 6 h, and when `nls start` asks
 // (POST /api/local/material/check). Only while no video waits or renders; a download in flight is stopped then.
 const mat = { on: material.enabled(), running: false, child: null, error: '', last: null, wantAt: Date.now() + 30_000 }
-const jobsBusy = () => state.jobs().some((j) => j.status === 'laeuft' || j.status === 'wartet')
+// A Beat-Edit job waits for its material (a delta, <home>/Edit-Paket): it is not handed to the worker and does not
+// count as busy, else it would block the very material update it waits for (and fail at once).
+const editMaterialMissing = () => !existsSync(path.join(process.env.NLS_EDIT_PAKET || path.join(L.home, 'Edit-Paket'), 'lib', 'words.json'))
+const heldForMaterial = (j) => j.format === 'edits' && editMaterialMissing()
+const jobsBusy = () => state.jobs().some((j) => j.status === 'laeuft' || (j.status === 'wartet' && !heldForMaterial(j)))
 async function materialTick() {
   if (!mat.on || quitting || mat.running || Date.now() < mat.wantAt || jobsBusy()) return
   mat.running = true
@@ -577,6 +581,7 @@ async function api(req, res, url) {
   if (p === '/api/local/jobs' && m === 'GET') return send(res, 200, state.jobs())
   if (p === '/api/local/jobs' && m === 'POST') {
     const b = await readJson(req)
+    if (b.format === 'edits' && editMaterialMissing()) mat.wantAt = 0 // fetch the edit material now; the job waits for it
     return send(res, 200, state.create(b, OWNER))
   }
   let r = /^\/api\/local\/jobs\/([\w-]+)$/.exec(p)
@@ -615,7 +620,7 @@ async function api(req, res, url) {
 
   // --- the worker (lib/localdb.mjs)
   if (p === '/api/worker/ping') return send(res, 200, { ok: true })
-  if (p === '/api/worker/claim' && m === 'POST') return send(res, 200, state.claim(String((await readJson(req)).worker || 'lokal')))
+  if (p === '/api/worker/claim' && m === 'POST') return send(res, 200, state.claim(String((await readJson(req)).worker || 'lokal'), { hold: heldForMaterial }))
   r = /^\/api\/worker\/jobs\/([\w-]+)$/.exec(p)
   if (r && m === 'GET') return send(res, 200, state.fullJob(r[1]))
   if (r && m === 'PATCH') {
