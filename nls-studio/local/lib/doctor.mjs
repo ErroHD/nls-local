@@ -114,7 +114,7 @@ export async function doctor(L, { slow = true } = {}) {
   } catch {
     pot = 0
   }
-  add('viral-sounds', viral > 0 || pot > 0, pot ? `Sound-Topf: ${pot} Songs (Viral mit Drop, Slideshow mit Sound)` : viral ? `Viral-Sounds: ${viral} (nur Team-PC)` : 'Sound-Topf leer: Viral ohne Drop, Sound in TikTok beim Posten hinzufügen (Songs kommen mit dem Material-Update)', '', 'info')
+  add('viral-sounds', viral > 0 || pot > 0, pot ? `Sound-Topf: ${pot} Songs (Viral mit Drop, Slideshow mit Sound)` : viral ? `Viral-Sounds: ${viral} (nur Team-PC)` : 'Sound-Topf noch leer: die Songs laden gerade mit dem Material-Update (zuerst, auch während Videos laufen); neue Videos warten kurz darauf, ein Video ohne Musik neu machen, sobald sie da sind', '', 'info')
   items.at(-1).ok = true
   const nTakes = count(L.material.justcut, MEDIA)
   add('takes', nTakes > 0, `Eigene Just-Cut-Takes: ${nTakes}`, 'für Just Cut eigene Takes auf der Seite unter Material hochladen (oder in Material/JustCut legen)', 'warnung')

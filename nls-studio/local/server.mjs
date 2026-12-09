@@ -265,10 +265,28 @@ const mat = { on: material.enabled(), running: false, child: null, error: '', la
 // A Beat-Edit job waits for its material (a delta, <home>/Edit-Paket): it is not handed to the worker and does not
 // count as busy, else it would block the very material update it waits for (and fail at once).
 const editMaterialMissing = () => !existsSync(path.join(process.env.NLS_EDIT_PAKET || path.join(L.home, 'Edit-Paket'), 'lib', 'words.json'))
-const heldForMaterial = (j) => j.format === 'edits' && editMaterialMissing()
+// Songs come with the material update too (Sound-Topf <home>/Material/Sounds/<Format>). On a fresh install a video that
+// lays a song waits for its format's songs, at most SOUND_WAIT_MS, then goes without (owner 2026-12-09: the first cloud
+// videos had no music). The songs load first and even while videos render (lib/material.mjs isSoundFile).
+const SOUND_POT = { storytelling: 'Storytelling', justcut: 'JustCut', ki: 'KI-Story', viral: 'Viral', slideshow: 'Slideshow' }
+const SOUND_WAIT_MS = 10 * 60_000
+const potCache = new Map()
+function potEmpty(dir) {
+  const hit = potCache.get(dir)
+  if (hit && Date.now() - hit.at < 5000) return hit.empty
+  let empty = true
+  try {
+    empty = !readdirSync(path.join(L.home, 'Material', 'Sounds', dir), { recursive: true }).some((f) => /\.(mp3|m4a|wav|aac|ogg)$/i.test(String(f)))
+  } catch {}
+  potCache.set(dir, { at: Date.now(), empty })
+  return empty
+}
+const waitsForSongs = (j) => mat.on && !mat.soundsDone && SOUND_POT[j.format] && Date.now() - Date.parse(j.created_at) < SOUND_WAIT_MS && potEmpty(SOUND_POT[j.format])
+const heldForMaterial = (j) => (j.format === 'edits' && editMaterialMissing()) || waitsForSongs(j)
 const jobsBusy = () => state.jobs().some((j) => j.status === 'laeuft' || (j.status === 'wartet' && !heldForMaterial(j)))
 async function materialTick() {
-  if (!mat.on || quitting || mat.running || Date.now() < mat.wantAt || jobsBusy()) return
+  // while songs are still missing the update runs next to the videos (only the songs, see lib/material.mjs)
+  if (!mat.on || quitting || mat.running || Date.now() < mat.wantAt || (jobsBusy() && mat.soundsDone)) return
   mat.running = true
   try {
     mat.last = await material.runUpdate({
@@ -276,8 +294,11 @@ async function materialTick() {
       assets: L.assets,
       busy: () => quitting || jobsBusy(),
       onSpawn: (p) => (mat.child = p),
+      onFile: (f) => (mat.soundFile = material.isSoundFile(f.path)),
       log: (line) => console.log(line),
     })
+    mat.soundsDone = mat.last.pendingSounds === 0
+    potCache.clear()
     mat.error = ''
     if (mat.last.installed) tags.wantAt = 0
     // stopped by a job: try again once it is idle; otherwise the next regular check
@@ -291,7 +312,7 @@ async function materialTick() {
   }
 }
 setInterval(() => {
-  if (mat.child && (quitting || jobsBusy())) killTree(mat.child)
+  if (mat.child && (quitting || (jobsBusy() && !mat.soundFile))) killTree(mat.child)
   materialTick()
 }, 5000).unref()
 // New files without tags (lib/autotag.mjs): tagged with the customer's Anthropic key when there is one, else the
@@ -582,6 +603,7 @@ async function api(req, res, url) {
   if (p === '/api/local/jobs' && m === 'POST') {
     const b = await readJson(req)
     if (b.format === 'edits' && editMaterialMissing()) mat.wantAt = 0 // fetch the edit material now; the job waits for it
+    if (SOUND_POT[b.format] && !mat.soundsDone && potEmpty(SOUND_POT[b.format])) mat.wantAt = 0 // same for the songs
     return send(res, 200, state.create(b, OWNER))
   }
   let r = /^\/api\/local\/jobs\/([\w-]+)$/.exec(p)

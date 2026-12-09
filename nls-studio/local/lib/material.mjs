@@ -62,8 +62,16 @@ export function staleFiles(manifest, state) {
   return Object.keys(state.installed ?? {}).filter((p) => !now.has(p))
 }
 
+/**
+ * Songs and sounds (sound pot, viral package, edit package): small, and without them a video has no music. They come
+ * first and load even while a video renders (owner 2026-12-09: videos in a fresh cloud session came without music,
+ * because the queue was never idle long enough for the update).
+ */
+export const isSoundFile = (rel) => /\.(mp3|m4a|wav|aac|ogg)$/i.test(rel)
+
 export function pendingFiles(manifest, state) {
-  return deltaFiles(manifest).filter((f) => state.installed[f.path] !== f.sha256)
+  const all = deltaFiles(manifest).filter((f) => state.installed[f.path] !== f.sha256)
+  return [...all.filter((f) => isSoundFile(f.path)), ...all.filter((f) => !isSoundFile(f.path))]
 }
 
 /** Catalog entries of all deltas, merged per file (later deltas win), and the ids of the deltas they came from. */
@@ -145,7 +153,7 @@ export async function fetchFile(f, dest, { base = baseUrl(), download, onSpawn }
  * One update pass. busy() = a video waits or renders: the pass stops before the next file (a started download is
  * cancelled and resumes next time). Returns { checked, installed, failed, pending, newClips }.
  */
-export async function runUpdate({ home, assets, busy = () => false, log = () => {}, fetchJson, download, onSpawn, base = baseUrl() }) {
+export async function runUpdate({ home, assets, busy = () => false, log = () => {}, fetchJson, download, onSpawn, onFile = () => {}, base = baseUrl() }) {
   const manifest = fetchJson ? await fetchJson() : await fetchManifest(base)
   const state = readState(home)
   // the catalog entries first: a clip that lands before its tags would be cut untagged
@@ -176,7 +184,9 @@ export async function runUpdate({ home, assets, busy = () => false, log = () => 
   let installed = 0
   let failed = 0
   for (const f of todo) {
-    if (busy()) break
+    const sound = isSoundFile(f.path)
+    if (busy() && !sound) break
+    onFile(f)
     const dest = localPath(f.path, { home, assets })
     if (!dest || !f.sha256 || !Number.isFinite(f.size)) {
       failed++
@@ -187,8 +197,9 @@ export async function runUpdate({ home, assets, busy = () => false, log = () => 
         state.installed[f.path] = f.sha256
       } else {
         const part = await fetchFile(f, dest, { base, download, onSpawn })
-        // a changed file replaces the old one only while nothing renders (a job might have it open)
-        if (busy()) break
+        // a changed file replaces the old one only while nothing renders (a job might have it open); a new song may
+        // land any time
+        if (busy() && !(sound && !existsSync(dest))) break
         renameSync(part, dest)
         state.installed[f.path] = f.sha256
         state.newClips = (state.newClips ?? 0) + (VIDEO.test(f.path) ? 1 : 0)
@@ -204,5 +215,6 @@ export async function runUpdate({ home, assets, busy = () => false, log = () => 
   state.lastCheck = new Date().toISOString()
   state.version = manifest?.material?.version ?? 0
   writeState(home, state)
-  return { checked: true, installed, failed, pending: pendingFiles(manifest, state).length, newClips: state.newClips ?? 0 }
+  const left = pendingFiles(manifest, state)
+  return { checked: true, installed, failed, pending: left.length, pendingSounds: left.filter((f) => isSoundFile(f.path)).length, newClips: state.newClips ?? 0 }
 }

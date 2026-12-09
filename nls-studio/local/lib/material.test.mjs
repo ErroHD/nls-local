@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'vitest'
 import { overlayStamp, withOverlay } from '../../worker/lib/data-overlay.mjs'
-import { deltaFiles, fetchFile, localPath, mergedMeta, pendingFiles, readState, runUpdate, staleFiles } from './material.mjs'
+import { deltaFiles, fetchFile, isSoundFile, localPath, mergedMeta, pendingFiles, readState, runUpdate, staleFiles } from './material.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const CLIP = Buffer.from('fake clip bytes '.repeat(64))
@@ -118,4 +118,11 @@ test('files the team removed from the download leave the machine (replaced sound
   const manifest = { material: { deltas: [{ id: 'b', files: [{ path: 'home/Material/Sounds/Viral/neu.mp3', sha256: 'x' }] }] } }
   const state = { installed: { 'home/Material/Sounds/Viral/neu.mp3': 'x', 'home/Material/Sounds/Storytelling/alt.mp3': 'y' } }
   assert.deepEqual(staleFiles(manifest, state), ['home/Material/Sounds/Storytelling/alt.mp3'])
+})
+
+test('songs come first, so a video in a fresh session has music', () => {
+  const f = (p) => ({ path: p, size: 1, sha256: 'x' })
+  const m = { material: { deltas: [{ id: 'a', files: [f('media/anonym/a.mov'), f('home/Material/Sounds/JustCut/s.mp3')] }, { id: 'b', files: [f('home/Viral-Vorlagen/x/sound.m4a')] }] } }
+  assert.deepEqual(pendingFiles(m, { installed: {} }).map((x) => x.path), ['home/Material/Sounds/JustCut/s.mp3', 'home/Viral-Vorlagen/x/sound.m4a', 'media/anonym/a.mov'])
+  assert.equal(isSoundFile('media/fotos/a.jpg'), false)
 })

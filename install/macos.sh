@@ -58,14 +58,43 @@ if [ "$free" -ge 35 ]; then ok "$free GB frei"; else miss platz "nur $free GB fr
 
 # ------------------------------------------------------------------ Homebrew + Programme
 step "Programme"
-if ! xcode-select -p >/dev/null 2>&1; then
-  miss xcode "Xcode-Befehlszeilenwerkzeuge.  Installieren: xcode-select --install  (Fenster bestätigen, dann neu starten)"
-  [ $CHECK -eq 1 ] || exit 3
-fi
-for p in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$p" ] && eval "$("$p" shellenv)"; done
+brew_env() { for p in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$p" ] && eval "$("$p" shellenv)"; done; }
+# waits up to $2 minutes until "$1" succeeds (the customer finishes a window that macOS or Homebrew opened)
+wait_for() { local i=0; while [ $i -lt $(( $2 * 6 )) ]; do eval "$1" >/dev/null 2>&1 && return 0; sleep 10; i=$((i + 1)); done; return 1; }
+brew_env
+# Homebrew needs the Mac password once; that is the only thing the customer types (owner 2026-12-09: "auf dem Mac so
+# einfach wie es geht, alles über Claude"). Without a terminal (Claude runs this) a Terminal window opens with the
+# official installer from brew.sh and this script waits for it. Homebrew brings the developer tools itself.
 if ! have brew; then
-  miss brew 'Homebrew.  Installieren (offizielles Skript von brew.sh):  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
-  [ $CHECK -eq 1 ] || exit 3
+  if [ $CHECK -eq 1 ] || [ $INSTALL -ne 1 ]; then
+    miss brew 'Homebrew (bash install/macos.sh --install richtet es ein)'
+    [ $CHECK -eq 1 ] || exit 3
+  else
+    BREW_URL=https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
+    if [ -t 0 ]; then
+      info "Homebrew wird eingerichtet: Enter drücken und dein Mac-Passwort eingeben (man sieht beim Tippen nichts)."
+      /bin/bash -c "$(curl -fsSL "$BREW_URL")" || die "Homebrew ließ sich nicht einrichten (siehe oben)."
+    else
+      mkdir -p "$NLS_HOME"
+      cmdf="$NLS_HOME/Homebrew-einrichten.command"
+      printf '#!/bin/bash\nclear\necho "NLS Local braucht einmal Homebrew."\necho "Drück Enter und gib dein Mac-Passwort ein (man sieht beim Tippen nichts). Dann Enter."\necho\n/bin/bash -c "$(curl -fsSL %s)"\necho\necho "Fertig. Du kannst dieses Fenster schließen."\n' "$BREW_URL" > "$cmdf"
+      chmod +x "$cmdf"
+      open -a Terminal "$cmdf" || die "Terminal ließ sich nicht öffnen. Bitte $cmdf doppelklicken."
+      printf '\nAKTION: Im Terminal-Fenster Enter drücken und das Mac-Passwort eingeben. Ich warte (bis 30 Min.) ...\n'
+      wait_for 'test -x /opt/homebrew/bin/brew || test -x /usr/local/bin/brew' 30 || die "Homebrew ist noch nicht fertig. Danach den Befehl einfach nochmal starten." 3
+    fi
+    brew_env
+    have brew && ok "Homebrew eingerichtet" || die "Homebrew fehlt noch. Terminal neu öffnen und nochmal starten." 5
+  fi
+fi
+if ! xcode-select -p >/dev/null 2>&1; then
+  if [ $CHECK -eq 1 ] || [ $INSTALL -ne 1 ]; then miss xcode "Entwicklerwerkzeuge (xcode-select --install)"; [ $CHECK -eq 1 ] || exit 3
+  else
+    xcode-select --install >/dev/null 2>&1
+    printf '\nAKTION: Im Fenster der Entwicklerwerkzeuge auf "Installieren" klicken. Ich warte (bis 30 Min.) ...\n'
+    wait_for 'xcode-select -p' 30 || die "Die Entwicklerwerkzeuge sind noch nicht fertig. Danach den Befehl nochmal starten." 3
+    ok "Entwicklerwerkzeuge da"
+  fi
 fi
 
 node_ok() { have node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] 2>/dev/null; }
