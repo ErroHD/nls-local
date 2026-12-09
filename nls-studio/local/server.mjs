@@ -259,7 +259,7 @@ function clipWarmTick() {
 setInterval(clipWarmTick, 5000).unref()
 
 // ---------------------------------------------------------------- material update ---
-// New clips/photos/takes from the owner (lib/material.mjs): on start, every 6 h, and when `nls start` asks
+// New clips/photos/takes from the owner (lib/material.mjs): on start, every hour, and when `nls start` asks
 // (POST /api/local/material/check). Only while no video waits or renders; a download in flight is stopped then.
 const mat = { on: material.enabled(), running: false, child: null, error: '', last: null, wantAt: Date.now() + 30_000 }
 // A Beat-Edit job waits for its material (a delta, <home>/Edit-Paket): it is not handed to the worker and does not

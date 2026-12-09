@@ -17,7 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 export const DEFAULT_BASE = 'https://huggingface.co/datasets/ErroHD/nls-local-assets/resolve/main/v1'
-export const CHECK_EVERY_MS = 6 * 3600_000
+export const CHECK_EVERY_MS = 3600_000 // hourly, like the owner-side clipsync (owner 2026-12-09: new Drive clips must arrive by themselves)
 export const enabled = (env = process.env) => env.NLS_AUTO_MATERIAL !== '0'
 export const baseUrl = (env = process.env) => (env.NLS_MATERIAL_URL || DEFAULT_BASE).replace(/\/+$/, '')
 
