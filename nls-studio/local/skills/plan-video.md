@@ -86,8 +86,16 @@ nächste noch nicht gezeigte Design der Art. Nie zweimal dasselbe Design in eine
   zwei gleiche direkt nacheinander. **`none` dazwischen zählt nicht:** der Worker vergleicht mit der letzten gezeigten
   Szene und lässt eine gleiche `comp` still weg, auch mit anderem `design` (zwei `jkinetic` mit nur `none` dazwischen →
   die zweite fehlt). Aussagen darum mit Zahlen, Absagen und Abläufen abwechseln. Lieber `none` als eine Wiederholung
-  oder ein sinnloses Bild — aber **viele Grafiken**:
-  der Kunde will 10–14 pro Minute; `none` nur, wenn wirklich nichts Sinnvolles gesagt wird.
+  oder ein sinnloses Bild. **Wenige Grafiken (Kunde 2026-12-07):** „wirklich cleane Untertitel und nur ab und zu paar
+  Motion Graphics … nicht scammy“: plane nur die stärksten Momente (eine Zahl, ein Vergleich, ein Ablauf, eine Absage),
+  etwa 4–5 pro Minute, mindestens ~8 s auseinander, alles andere `none`. **Referenz (Kunde 2026-12-08, „so sieht ein gutes Beispiel aus“):** nur er und ruhige Vollbild-Grafiken, **keine Clips**; der Worker setzt dazu selbst eine helle Zahlenkarte („10 Stunden“) und einen getippten Satz auf Farbfläche. Der Worker behält ohnehin nur so viele
+  (`cleanGraphics`), reine Aussagen fallen zuerst weg.
+- **Referenz-Grafiken (Kunde 2026-12-08, TikTok ZGd4yRpva, „solche Motion Graphics … immer Variationen“):** der
+  Worker setzt sie selbst, du planst sie nicht: 3D-Handy mit hochzählendem Umsatz als Hook (Betrag in den ersten
+  Sekunden gesagt), helle Zahlenkarte („ZEIT 10 Stunden“), getippter Kernsatz auf Farbfläche, ein großes Wort auf
+  Farbfläche („GUTE“), Kommentar-Handy beim Aufruf („Kommentiere „WORT““). Jedes Video hat einen Grafik-Look, der
+  wechselt: `ref` (vor allem diese Grafiken, deine nur dazwischen), `mix` (deine plus ein paar davon), `lib` (deine,
+  eine Zahlenkarte). Plane darum weiter nur die stärksten Momente, **mit ≥ 6 s Abstand**, damit Platz bleibt.
 - **Fenster 0 (`role: open`) beginnt bis 2,75 s: dort immer eine Grafik, nie `none`** (harte Regel: eine Grafik in den
   ersten 3 Sekunden). Passend zum Einstieg im Aufbau: `number` → die gesagte Zahl (`lcounter`), `question`/`statement` →
   der gesagte Teilsatz (`jkinetic`), `cold` → Vollbild ab 0,25 s, `graphic` → die stärkste Grafik des Fensters. Lässt du
@@ -125,3 +133,4 @@ dem Dump. Wörter, die die Erkennung offensichtlich falsch gehört hat (kein Wor
 Satz), korrigierst du in der Plan-Datei mit `"fixes": [["gehört", "richtig"], ...]` neben `"scenes"`. Ein Eintrag
 ersetzt ein ganzes Untertitel-Wort (Groß-/Kleinschreibung egal, Satzzeichen bleiben). Nur eindeutige Fehler; Umgangs-
 sprache, die er wirklich sagt („nimm“, „hab“, „Bro“), bleibt.
+- Abwechslung (Kunde 2026-12-09): schau in der Dump-Datei, welche Grafik-Typen die letzten Videos hatten, und nimm andere. Höchstens 2× jkinetic je Video; jedes Video soll sichtbar anders aussehen.

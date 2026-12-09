@@ -46,6 +46,11 @@
     fredoka: `font-family:'NFredoka',sans-serif;`,
     serif: `font-family:'NSerif',serif;font-style:italic;`,
     play: `font-family:'NPlay',serif;font-style:italic;`,
+    // luxury captions (Erik 2026-12-07): a Didone serif, a quiet grotesk and the upright Instrument Serif
+    imbue: `font-family:'NImbue',serif;font-variation-settings:'opsz' 40;`,
+    onest: `font-family:'NOnest',sans-serif;`,
+    serifUp: `font-family:'NSerif',serif;font-style:normal;`,
+    inter: `font-family:'NInter',system-ui,sans-serif;font-variation-settings:'opsz' 20;`,
   }
   const kfont = (px, wt = KW, tr = KTRACK, fam = null) => (FACES[fam] ?? `font-family:'NInter',system-ui,sans-serif;font-variation-settings:'opsz' 20;`) + `font-weight:${wt};letter-spacing:${tr}em;line-height:1;white-space:pre;font-variant-numeric:proportional-nums;font-size:${M.f(px, 2)}px;` // proportional figures like the references ("16", "20s,"), nothing counts in place
   // Each word eases along (1 - e^(-3u)) / (1 - e^(-3)), u running from its own cut-in to the phrase's settle
@@ -363,6 +368,8 @@
       let cur = -1
       if (karaoke) for (let i = 0; i < items.length; i++) if (items[i] && t >= tins[i] - 1e-6) cur = i
       if (karaoke && cur < 0) cur = 0
+      // typed captions (Erik 2026-12-08 reference): the next word already stands faintly in its place
+      const ghostI = s.ghost ? items.findIndex((it, i) => it && t < tins[i] - 1e-6) : -1
       for (let i = 0; i < items.length; i++) {
         const it = items[i]
         if (!it) continue
@@ -374,6 +381,13 @@
         const shown = karaoke || wk || t >= tin - 1e-6
         const strobe = (w.strobe ?? (i === key && s.strobe)) && !karaoke && shown && strobeOff(t - tin)
         if (it.block) it.block.style.display = blocks && shown ? '' : 'none'
+        if (!shown && i === ghostI && !blocks && !hideAll) {
+          it.el.style.opacity = M.f(Number(s.ghost), 3)
+          it.el.style.filter = `blur(${M.f(1.2 * (c.H / 1080), 2)}px)`
+          it.el.style.transform = 'none'
+          it.el.style.clipPath = 'none'
+          continue
+        }
         if (!shown || strobe || blocks || hideAll) {
           it.el.style.opacity = '0'
           continue

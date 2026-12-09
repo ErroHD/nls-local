@@ -289,6 +289,24 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
 - **Untertitel:** das Schlüsselwort hat pro Video einen von 5 Looks (`JC_CAP_STYLES`: serif, serifflat, italicbold,
   condensed, boldglow), nie wie die letzten 2 (`jcCaps`). `JC_CAP_STYLE=<name>` erzwingt einen, `off` = der alte.
 
+## Just Cut clean: edle Untertitel, nur ab und zu eine Grafik (Kunde, 2026-12-07)
+
+> „bei Just Cut wirklich cleane Untertitel machst und nur ab und zu paar Motion Graphic reinmachst … luxuriöse
+> Untertitel, und die Motion Graphics sollen halt wirklich passend jeweils zu der Hintergrundfarbe sein … nicht zu
+> viele … soll jetzt nicht irgendwie scammy ausschauen“ — „probier mal da vieles aus … seriöse Untertitel und sehr viele
+> unterschiedliche“
+
+- **Wenige Grafiken** (ersetzt die 10–14 pro Minute oben): nach allen Planungs-Schritten bleiben etwa 3,5 pro Minute,
+  mindestens 11 s auseinander. Die erste (3-s-Regel) und der Kommentar-Aufruf bleiben, dann Zahlen/Vergleiche, Abläufe,
+  Absagen; reine Aussagen (Text, den die Untertitel schon zeigen) nur, wenn sonst zu wenig da ist (`cleanGraphics`,
+  `worker/lib/structure.mjs`). `JC_CLEAN=off` = alle geplanten.
+- **Farben:** wie seit 06.12. passend zum Hintergrund (`harmonizeVars`).
+- **Luxus-Untertitel** (`LUX_STYLES`, `worker/lib/refedit.mjs`): ruhige Zeile in leichtem Schnitt (Inter 400/500,
+  Montserrat, Onest, Didone Imbue, Instrument Serif), eng oder weit gesperrt; das Schlüsselwort nur ein Stück größer in
+  Playfair kursiv, Instrument kursiv, Imbue, gesperrten Versalien oder nur in Farbe; Farbe Champagner, Gold, der
+  Video-Akzent Richtung Elfenbein oder Weiß. Nie Glow, Kasten oder harte Kante, weicher Schatten. Über 400 Looks, jedes
+  Video einer, den die letzten 12 nicht hatten. `JC_CAP_LUX=off` = die 5 alten Looks.
+
 ## Sounds der Grafiken (Kunde, 2026-11-29)
 
 - Wenn eine Grafik landet, spielt ein **passender kurzer Sound** aus dem eigenen Paket `assets/sfx-nls` (keine Sounds
@@ -385,3 +403,49 @@ Neue Regeln kommen zuerst hierher, dann in den Code. Die Formate selbst: `docs/F
   `collage` (Packpapier, gerissenes Papier, Klebeband), `swiss` (Raster, hartes Schwarz/Weiß, roter Balken) und
   `glass3d` (Nachtblau, Licht, Glasplatte in 3D).
 - **Seit 1.7.1 nur auf Wunsch** (`MG_LIB=on`, Kamerafahrten `MG_SEQ=on`): ohne die Schalter laufen die Designs von 1.6. Eine Familie erzwingen: `MG_LIB_FAMILY=clean|cine|line|theme|editorial|collage|swiss|glass3d`.
+
+## Just Cut wie die Referenz (Kunde, 2026-12-08)
+
+„Die Clips haben einfach manchmal nicht gepasst … so sieht ein gutes Beispiel aus“ (TikTok ZGd4yRpva):
+- **Keine Clips** in Just Cut: nur der Sprecher und unsere Grafiken (`JC_BROLL=on` holt die Clips zurück).
+- **Untertitel getippt:** klein, weiß, linksbündig unter dem Kinn, ein feiner Strich davor, Wort für Wort, das nächste
+  Wort schon blass sichtbar. Variation: Schrift (Inter/Onest/Montserrat), Schlüsselwort schlicht oder Playfair kursiv,
+  Strich weiß/Champagner/Videofarbe, zwei Größen (`JC_CAP_LOOK=lux` holt die Luxus-Looks zurück).
+- **Ruhige Vollbild-Karten:** eine gesagte Zahl mit Einheit auf der hellen Karte, ein kurzer Kernsatz getippt auf
+  einer Farbfläche (Blau, Navy, Graphit oder Espresso), letztes Wort groß. Untertitel machen darunter Platz.
+- Etwa 4–5 Grafiken pro Minute plus diese Karten, mindestens ~8 s auseinander.
+- **Referenz-Grafiken mit Wechsel (Kunde 2026-12-08):** „auch solche Motion Graphics wie im Beispielvideo … immer
+  Variationen … mal solche Videos, mal solche“. Pro Video ein Grafik-Look, nie zweimal derselbe hintereinander
+  (`ref` / `mix` / `lib`, `JC_GFX_LOOK` erzwingt einen): 3D-Umsatz-Handy als Hook, Zahlenkarte, getippter Satz, großes
+  Wort, Kommentar-Handy. Nie über dem Beweis-Bildschirm.
+- **Kein App-Abspann (Kunde 2026-12-08):** „am Ende ist 'n CapCut-Logo … das musst du rauscutten“. Ein schwarzes Ende
+  mit Logo wird abgeschnitten (`NLS_OUTRO_CUT=off` lässt es), eine eigene dunkle Grafik dort bleibt.
+
+## Mehr Abwechslung zwischen den Videos (Kunde, 2026-12-09)
+"Die Motion Graphics sind zu gleich ... die Untertitel sind immer gleich ... Variationen reinbringen."
+- Untertitel: jedes Video eine andere Untertitel-Art als die letzten zwei: getippt (Referenz), luxuriös (edles
+  Schlüsselwort), klassisch (Serif mit Glanz, fett kursiv, schmale Großbuchstaben). JC_CAP_LOOK=type|lux|classic erzwingt eine.
+- Grafiken: Jedes Video wird geplant (Plan-Datei), auch über Nacht. Die Ersatz-Planung ist nur ein Notnagel.
+  Typen der letzten zwei Videos kommen zuletzt; höchstens 2 reine Text-Grafiken (jkinetic) je Video.
+
+## Rezeptbuch: was der Kunde gut und schlecht fand (Kunde, 2026-12-09)
+"Wo ich gesagt habe, das ist gut ... genauso nachmachen, um Variationen einzuführen ... nicht nur eine Sache."
+Jedes Just Cut nimmt ein ganzes gelobtes Rezept, reihum, nie dasselbe wie in den letzten sechs Videos (Code:
+worker/lib/jcref.mjs JC_RECIPES; JC_RECIPE=<id> erzwingt eines, JC_RECIPE=off schaltet ab). Neue gelobte Looks
+kommen als neues Rezept dazu, nicht als Ersatz der alten.
+
+Gut (nachmachen):
+- Referenz TikTok ZGd4yRpva: keine fremden Clips, getippte kleine Untertitel, 3D-Handy mit Umsatz, Zahlen-Karte,
+  getippter Merksatz, großes Wort, Kommentar-Handy am Ende.
+- TikTok ZGd4mqU1u: warmer braun/orange Bibliothek-Look.
+- Cleane, luxuriöse Untertitel, nur ab und zu Grafiken, Farben passend zur Umgebung (07.12.).
+- Payoff-Wort in Playfair (Serif), "Das will ich genauso haben" (17.11.).
+- Hohe Qualität, Helligkeit wie im Original.
+
+Schlecht (nie wieder):
+- Clips, die nicht zum Gesagten passen (z. B. "500"-Clip am Anfang).
+- Schrift zu groß, in der roten Zone (unten/rechts/oben), Untertitel zu schnell weg.
+- Zu viele oder komische Sounds; zu leise Sounds.
+- Grafiken "ballern" (scammy); halbe Sätze als Einblendung.
+- Alle Videos gleich (gleiche Untertitel, gleiche Grafiken) – TikTok drosselt das.
+- App-Logo (CapCut) am Ende, unscharfe Lieferung, Filter/Effekte, Helligkeit ändern.

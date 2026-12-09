@@ -15,6 +15,16 @@ const MIN_VIDEO_BPS = 1_000_000 // was 2 Mbit/s: videos over ~80 s could not fit
 export const HARD_LIMIT = 50 * MB
 const AUDIO_BPS = 128_000
 
+/**
+ * High quality on the customer's own disk (Erik 2026-12-08: "Die Qualität ist sehr oft schlecht ... in wirklich guter
+ * Qualität"): NLS Local keeps the videos on his Mac, so no 20 MB upload cap there; the video goes out at ~12 Mbit/s
+ * (CRF 16 in the one-pass encode). NLS_QUALITY=small brings the cap back.
+ */
+export const highQuality = (env = process.env) => env.NLS_LOCAL === '1' && env.NLS_QUALITY !== 'small'
+export const HQ_VIDEO_BPS = 12_000_000
+/** Above this the finished file is re-encoded (high quality: only far above 12 Mbit/s). */
+export const capBytes = (duration, env = process.env) => (highQuality(env) ? Math.ceil((Number(duration) * (HQ_VIDEO_BPS * 1.4 + 192_000)) / 8) : CAP_BYTES)
+
 function run(cmd, args, cwd) {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { cwd, windowsHide: true })
@@ -43,6 +53,7 @@ export async function sizeOf(file) {
 
 /** Video bitrate so video + 128k AAC lands near TARGET_BYTES; 3 % kept back for container overhead. */
 export function videoBitrate(duration, target = TARGET_BYTES) {
+  if (highQuality() && target === TARGET_BYTES) return HQ_VIDEO_BPS
   const total = (target * 8 * 0.97) / duration
   return Math.max(MIN_VIDEO_BPS, Math.floor(total - AUDIO_BPS))
 }
@@ -54,6 +65,7 @@ export function videoBitrate(duration, target = TARGET_BYTES) {
  * `audioBps` is what the composite spends on audio (192k AAC), taken off the video budget.
  */
 export function finalEncodeArgs(duration, audioBps = 192_000) {
+  if (highQuality()) return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-maxrate', String(Math.round(HQ_VIDEO_BPS * 1.4)), '-bufsize', String(HQ_VIDEO_BPS * 3), '-pix_fmt', 'yuv420p', ...BT709_FLAGS]
   const bv = videoBitrate(duration) - Math.max(0, audioBps - AUDIO_BPS)
   return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', String(bv), '-bufsize', String(bv * 2), '-pix_fmt', 'yuv420p', ...BT709_FLAGS]
 }
@@ -69,7 +81,7 @@ export async function shrink(input, duration, workDir, tag) {
   const common = ['-y', '-hide_banner', '-loglevel', 'error', '-i', input, '-c:v', 'libx264', '-preset', 'slow', '-b:v', bv, '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...BT709_FLAGS, '-passlogfile', passlog]
   try {
     await run('ffmpeg', [...common, '-pass', '1', '-an', '-f', 'null', process.platform === 'win32' ? 'NUL' : '/dev/null'], workDir)
-    await run('ffmpeg', [...common, '-pass', '2', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], workDir)
+    await run('ffmpeg', [...common, '-pass', '2', '-c:a', 'aac', '-b:a', highQuality() ? '192k' : '128k', '-movflags', '+faststart', out], workDir)
   } catch (err) {
     await rm(out, { force: true })
     throw err

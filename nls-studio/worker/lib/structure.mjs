@@ -423,3 +423,38 @@ export function fillFaceGaps(inserts, { words, dur, shown = [], maxGap = JC_MAX_
   }
   return { inserts: out, added }
 }
+
+// ------------------------------------------------------------------ Just Cut clean (Erik 2026-12-07)
+// "wirklich cleane Untertitel und nur ab und zu paar Motion Graphics ... nicht zu viele, das soll nicht scammy
+// ausschauen": after every planning step a Just Cut keeps only a few graphics, far apart. The first one (the 3-second
+// rule) and the comment call stay; the rest are ranked by how much they show (a number or a comparison before a
+// process before a negation before a statement) and taken while they are at least `minGap` seconds from the others.
+// Erik 2026-12-08 reference (ZGd4yRpva): calm full-screen cards every few seconds, so a few more than on 12-07
+export const JC_CLEAN = { perMin: 6, minGap: 6, min: 2 }
+const RANK = [
+  [/^(lcounter|lbars|lcurve|dn|dc|dg|nwaage|nlupe|moneyShow)/, 5],
+  [/^(lgears|lorbit|ds|ntrichter|ncheck)/, 4],
+  [/^(lstamp|dx)/, 3],
+  [/^(kommentar|dk)/, 2],
+]
+const rankOf = (x) => {
+  if (x.role === 'end' && /^(kommentar|dk)/.test(String(x.comp))) return 6
+  const hit = RANK.find(([re]) => re.test(String(x.base ?? '')) || re.test(String(x.comp ?? '')))
+  return hit ? hit[1] : 1
+}
+/** The few graphics a clean Just Cut keeps (sorted by time); `keepFirstBy`: the graphic that starts by then stays. */
+export function cleanGraphics(inserts, { dur, perMin = JC_CLEAN.perMin, minGap = JC_CLEAN.minGap, min = JC_CLEAN.min, keepFirstBy = 3.2 } = {}) {
+  const xs = [...inserts].sort((a, b) => a.start - b.start)
+  const max = Math.max(min, Math.round(((Number(dur) || 60) / 60) * perMin))
+  const chosen = []
+  const far = (x) => chosen.every((c) => Math.abs(x.start - c.start) >= minGap)
+  const first = xs.find((x) => x.start <= keepFirstBy)
+  if (first) chosen.push(first)
+  const order = xs.filter((x) => x !== first).map((x, i) => ({ x, r: rankOf(x), i })).sort((a, b) => b.r - a.r || a.i - b.i)
+  // a plain statement (text the captions already say) only when nothing that shows something is left
+  for (const { x, r } of order) {
+    if (chosen.length >= max) break
+    if ((r > 1 || chosen.length < min) && far(x)) chosen.push(x)
+  }
+  return chosen.sort((a, b) => a.start - b.start)
+}

@@ -40,7 +40,7 @@ export function refSentencesFromCards(cards) {
   // words heard before the Studio transcript starts (its keep ranges are padded, the transcript is not): captioned too
   const first = words[0]?.s ?? Infinity
   const lead = (src === heard ? [] : cards.heard ?? []).filter((h) => String(h.text ?? '').trim() && h.end <= first + 0.02 && h.start < first - 0.1).map((h) => ({ w: h.text, s: h.start, e: h.end }))
-  words = [...lead, ...words]
+  words = joinSplitWords([...lead, ...words])
   const ends = (cards.sentences ?? []).map((x) => x.end).filter(Number.isFinite).sort((a, b) => a - b)
   const out = []
   let cur = []
@@ -55,6 +55,22 @@ export function refSentencesFromCards(cards) {
   }
   if (cur.length) out.push(cur)
   return out.map((ws) => ({ s: ws[0].s, e: ws.at(-1).e ?? ws.at(-1).s, text: ws.map((w) => w.w).join(' '), words: ws }))
+}
+
+/** The transcript splits numbers and compounds ("30 .000", "1 -stellig", "30 -60", "AI -Zug"): one word again, so a
+ *  caption never starts with ".000 Euro" (Erik's examples 2026-12-07). */
+export function joinSplitWords(words) {
+  const out = []
+  for (const w of words) {
+    const prev = out.at(-1)
+    const t = String(w.w ?? '')
+    if (prev && (/^[.,]\d/.test(t) && /\d$/.test(String(prev.w)) || /^-[\p{L}\d]/u.test(t) && /[\p{L}\d]$/u.test(String(prev.w)))) {
+      out[out.length - 1] = { ...prev, w: String(prev.w) + t, e: w.e ?? prev.e }
+      continue
+    }
+    out.push(w)
+  }
+  return out
 }
 
 /** Clause groups: broken at punctuation, sentence ends and pauses, 3-8 words, short rests merged. */
@@ -720,6 +736,107 @@ export const JC_CAP_STYLES = {
   boldglow: { face: 'mont', glow: true, weight: 800, scale: 0.96 },
 }
 
+/**
+ * Luxury captions for Just Cut (Erik 2026-12-07: "wirklich cleane Untertitel ... luxuriös ... seriös ... sehr viele
+ * unterschiedliche"): calm sentence-case lines in a light weight, the key word set apart by an elegant face (Playfair
+ * italic, Instrument italic, Imbue Didone, spaced capitals or only a lighter colour), never a glow, box or edge.
+ * Generated from the axes below (ids lux-<base>-<track>-<accent>-<ink>-<scale>); each video takes one the last ones
+ * did not show. JC_CAP_LUX=off brings back the five old looks above.
+ */
+export const LUX_AXES = {
+  base: ['inter4', 'inter5', 'mont5', 'onest5', 'imbue5', 'serif4'],
+  track: ['t', 'w'], // tight -0.01 em / wide +0.025 em
+  accent: ['play', 'serif', 'imbue', 'caps', 'plain'],
+  ink: ['champ', 'gold', 'match', 'white'],
+  scale: ['s', 'l'],
+}
+const LUX_BASE = { inter4: ['inter', 400], inter5: ['inter', 500], mont5: ['mont', 500], onest5: ['onest', 500], imbue5: ['imbue', 450], serif4: ['serifUp', 400] }
+// the faces that read smaller than Inter at the same size get a step up
+const LUX_FIT = { inter: 1, mont: 0.96, onest: 1, imbue: 1.16, serifUp: 1.12, play: 1.02, serif: 1.12 }
+export const LUX_INKS = { champ: '#E9D9B6', gold: '#D8B46A', white: '#FFFFFF' }
+const luxValid = (b, a) => !(LUX_BASE[b][0] === 'imbue' && a === 'imbue') && !(LUX_BASE[b][0] === 'serifUp' && a === 'serif')
+export const LUX_STYLES = Object.fromEntries(
+  LUX_AXES.base.flatMap((b) => LUX_AXES.track.flatMap((t) => LUX_AXES.accent.filter((a) => luxValid(b, a)).flatMap((a) => LUX_AXES.ink.flatMap((k) => LUX_AXES.scale.map((sc) => {
+    const [bf, bw] = LUX_BASE[b]
+    const face = a === 'caps' || a === 'plain' ? bf : a === 'imbue' ? 'imbue' : a
+    const scale = (sc === 'l' ? 1.16 : 1.0) * (LUX_FIT[face] ?? 1) * (a === 'caps' ? 0.82 : 1)
+    return [`lux-${b}-${t}-${a}-${k}-${sc}`, {
+      lux: true, face, glow: false, weight: a === 'caps' ? Math.min(600, bw + 100) : a === 'plain' ? Math.min(650, bw + 150) : face === 'imbue' ? 500 : 400,
+      scale: Math.round(scale * 1000) / 1000, upper: a === 'caps', keyTrack: a === 'caps' ? 0.12 : -0.005,
+      base: { face: bf, weight: bw, track: t === 'w' ? 0.025 : -0.01, fit: LUX_FIT[bf] ?? 1 }, ink: k,
+    }]
+  }))))))
+/**
+ * Typed captions after Erik's reference (2026-12-08, TikTok ZGd4yRpva: "so sieht ein gutes Beispiel aus"): a small
+ * clean white line, left-aligned under the chin, a thin bar in front, the words arriving one by one as they are said
+ * while the next one already shows faintly. Variation from the axes (ids type-<face>-<accent>-<bar>-<scale>): the
+ * face, the key word plain or in Playfair italic, the bar white / champagne / the video's colour, two sizes.
+ */
+export const TYPE_AXES = {
+  face: ['inter6', 'inter5', 'onest6', 'mont6'],
+  accent: ['none', 'play'],
+  bar: ['white', 'champ', 'match'],
+  scale: ['s', 'l'],
+}
+const TYPE_FACE = { inter6: ['inter', 600], inter5: ['inter', 500], onest6: ['onest', 600], mont6: ['mont', 600] }
+export const TYPE_STYLES = Object.fromEntries(
+  TYPE_AXES.face.flatMap((f) => TYPE_AXES.accent.flatMap((a) => TYPE_AXES.bar.flatMap((b) => TYPE_AXES.scale.map((sc) => {
+    const [face, weight] = TYPE_FACE[f]
+    return [`type-${f}-${a}-${b}-${sc}`, { typed: true, face, weight, accent: a, bar: b, size: sc === 'l' ? 0.029 : 0.025, ghost: 0.28, fit: LUX_FIT[face] ?? 1 }]
+  })))))
+/**
+ * The caption looks a Just Cut may take: the typed reference look (JC_CAP_LOOK=lux: the luxury set, JC_CAP_LUX=off
+ * with it: the five old looks).
+ */
+/**
+ * Erik 2026-12-09 ("die Untertitel sind immer gleich ... Variationen reinbringen"): the typed styles alone differ only
+ * in details, so every video takes another caption FAMILY than the last two: typed (the reference), luxury (elegant
+ * key word), classic (glow serif, bold italic, condensed capitals). JC_CAP_LOOK=type|lux|classic forces one.
+ */
+export const CAP_FAMILIES = { type: TYPE_STYLES, lux: LUX_STYLES, classic: JC_CAP_STYLES }
+export const capFamily = (name) => (String(name).startsWith('type-') ? 'type' : String(name).startsWith('lux-') ? 'lux' : 'classic')
+export function jcCapFamily(env = process.env, recent = []) {
+  if (env.JC_CAP_LOOK === 'lux') return env.JC_CAP_LUX === 'off' ? 'classic' : 'lux'
+  if (CAP_FAMILIES[env.JC_CAP_LOOK]) return env.JC_CAP_LOOK
+  const last = recent.slice(-2).map(capFamily)
+  const fresh = Object.keys(CAP_FAMILIES).filter((f) => !last.includes(f))
+  // the family the last videos showed least long ago: with three families every one comes in turn
+  return fresh[0] ?? Object.keys(CAP_FAMILIES).find((f) => f !== last.at(-1)) ?? 'type'
+}
+export const jcCapRotation = (env = process.env, recent = []) => Object.keys(CAP_FAMILIES[jcCapFamily(env, recent)])
+export const jcCapStyle = (name) => TYPE_STYLES[name] ?? LUX_STYLES[name] ?? JC_CAP_STYLES[name] ?? null
+
+/** The typed captions (TYPE_STYLES): short chunks, left-aligned, bar in front, the next word faint. */
+export function typedCaptions(sentences, { landscape = false, dur = Infinity, accent, st, faces = [], frames = [] }) {
+  const groups = landscape ? refGroups(sentences) : refGroups(sentences).flatMap((g) => captionChunks(g, { maxWords: 4, maxChars: 24 }))
+  const size = landscape ? st.size * 1.1 : st.size
+  const barInk = st.bar === 'match' ? luxInk('match', accent) : st.bar === 'champ' ? LUX_INKS.champ : '#FFFFFF'
+  const keyInk = st.bar === 'white' ? LUX_INKS.champ : barInk
+  return groups.map((g, gi) => {
+    const acc = st.accent === 'play' ? josephAccent(g) : -1
+    const next = groups[gi + 1]
+    const start = r2(Math.max(0, g[0].s - 0.033))
+    let end = r2(Math.min(dur - 0.05, (g.at(-1).e ?? g.at(-1).s + 0.3) + 0.7, next ? next[0].s - 0.05 : Infinity))
+    if (end < start + 0.3) end = r2(start + 0.3)
+    const words = g.map((w, i) => [w.w, w.s, i === acc
+      ? { face: 'play', weight: 500, ink: keyInk, shadow: true, track: -0.005, size: r3(size * 1.1 * (LUX_FIT.play ?? 1)) }
+      : { face: st.face, weight: st.weight, ink: '#FFFFFF', shadow: true, track: -0.01, size: r3(size * st.fit) }])
+    const base = landscape ? 0.86 : captionBase(g[0].s, { faces, frames })
+    const lines = [{ w: g.map((_, i) => i), size, align: 'left', x: landscape ? 0.06 : 0.09, base }]
+    return { type: 'wordCluster', caption: true, ref: true, typed: true, start, end, key: -1, words, lines, anim: 'jo', motion: 'cut', full: true, lead: 0, leadAll: 0.033, weight: st.weight, track: -0.01, bar: barInk, ghost: st.ghost }
+  })
+}
+/** The key word's colour: champagne / gold, the video's accent toned towards ivory (match), or white. */
+export function luxInk(ink, accent) {
+  if (ink !== 'match') return LUX_INKS[ink] ?? LUX_INKS.champ
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(accent ?? ''))
+  if (!m) return LUX_INKS.champ
+  const n = parseInt(m[1], 16)
+  const mix = (c, i) => Math.round(c * 0.55 + i * 0.45)
+  const [r, g, b] = [mix((n >> 16) & 255, 0xf4), mix((n >> 8) & 255, 0xee), mix(n & 255, 0xe2)]
+  return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase()
+}
+
 /** Captions, Look A (landscape) / B-like (portrait): laid out first, revealed word by word in place. */
 /**
  * Portrait caption chunks (owner 2026-12-05, reference @poehmerers): one to three words on one line, never two
@@ -759,7 +876,10 @@ export function captionBase(t, { faces = [], frames = [] } = {}) {
 }
 
 export function josephCaptions(sentences, { landscape = true, dur = Infinity, accent = JOSEPH.accent, style = 'serif', faces = [], frames = [] } = {}) {
-  const st = JC_CAP_STYLES[style] ?? JC_CAP_STYLES.serif
+  const st = jcCapStyle(style) ?? JC_CAP_STYLES.serif
+  if (st.typed) return typedCaptions(sentences, { landscape, dur, accent, st, faces, frames })
+  const keyInk = st.lux ? luxInk(st.ink, accent) : accent
+  const baseInk = st.lux ? '#F4F1EA' : '#F3F3F3'
   // portrait: short one-line chunks under the chin; landscape keeps its clauses in the band
   const groups = landscape ? refGroups(sentences) : refGroups(sentences).flatMap((g) => captionChunks(g))
   // portrait smaller (owner 2026-12-05: "Schrift zu groß")
@@ -776,7 +896,10 @@ export function josephCaptions(sentences, { landscape = true, dur = Infinity, ac
     const start = r2(Math.max(0, g[0].s - 0.033))
     let end = r2(Math.min(dur - 0.05, (g.at(-1).e ?? g.at(-1).s + 0.3) + (landscape ? 0.6 : 0.9), next ? next[0].s - 0.05 : Infinity))
     if (end < start + 0.3) end = r2(start + 0.3)
-    const words = g.map((w, i) => [i === acc && st.upper ? String(w.w).toUpperCase() : w.w, w.s, i === acc ? { face: st.face, ink: accent, glow: st.glow, wipe: true, weight: st.weight, size: r3(size * JOSEPH.accentScale * st.scale) } : { shadow: true, ink: '#F3F3F3' }])
+    // luxury: the key word only a touch bigger than the line (the old looks: JOSEPH.accentScale), the line in its own face
+    const words = g.map((w, i) => [i === acc && st.upper ? String(w.w).toUpperCase() : w.w, w.s, i === acc
+      ? { face: st.face, ink: keyInk, glow: st.glow, wipe: true, weight: st.weight, size: r3(size * (st.lux ? 1.12 : JOSEPH.accentScale) * st.scale), ...(st.lux ? { shadow: true, track: st.keyTrack } : {}) }
+      : st.lux ? { shadow: true, ink: baseInk, face: st.base.face, weight: st.base.weight, track: st.base.track, size: r3(size * st.base.fit) } : { shadow: true, ink: baseInk }])
     const lines = (two ? [g.slice(0, cut), g.slice(cut)] : [g]).map((ln, li) => ({ w: ln.map((_, i) => (li ? cut : 0) + i), size, align: 'center', x: 0.5, base: bases[li] }))
     return { type: 'wordCluster', caption: true, ref: true, start, end, key: -1, words, lines, anim: 'jo', motion: 'cut', full: true, lead: 0, leadAll: 0.033, weight: landscape ? 500 : 700, track: -0.01 }
   })

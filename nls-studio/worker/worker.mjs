@@ -17,7 +17,7 @@ import { pipeline } from 'node:stream/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from './lib/env.mjs'
-import { CAP_BYTES, fastFinal, fastFinalPreset, finalEncodeArgs, HARD_LIMIT, MB, probeDuration, shrink, shrinkFast, sizeOf } from './lib/media.mjs'
+import { capBytes, fastFinal, highQuality, fastFinalPreset, finalEncodeArgs, HARD_LIMIT, MB, probeDuration, shrink, shrinkFast, sizeOf } from './lib/media.mjs'
 import { clipFits, displaySize, dropFraming, forcedOrientation, outputOk, takeFits } from './lib/aspect.mjs'
 import { driveTime, pickJustcut, pickStorytelling, usageCounts, UserError } from './lib/select.mjs'
 import { comboKey, comboRow, isComboClash, isMissingTable, legacyRows, othersOf, withUsed } from './lib/unique.mjs'
@@ -50,6 +50,8 @@ import { spaceSfx } from './lib/sfx-levels.mjs'
 import { captionSfx, planCaptions, planCinema } from './lib/cinema.mjs'
 import { planScenes } from './lib/scenes.mjs'
 import { planJustcutFx, sentencesFromCards } from './lib/justcutfx.mjs'
+import { trimOutro } from './lib/outro.mjs'
+import { anchorCards, capsAround, GFX_LOOKS, pickRecipe, refCardSfx, refCards } from './lib/jcref.mjs'
 import { parseAmount } from './lib/scenes.mjs'
 import { footageHues, footagePalette } from './lib/palette.mjs'
 import { harmonizeVars, pickTheme, themeKey, themeVars } from './lib/mgtheme.mjs'
@@ -60,7 +62,7 @@ import { pickEditStyle, thinToGap } from './lib/editstyle.mjs'
 import { replaceWrong as libReplaceWrong, familyKey, familyVars, loadLibrary, mixLibrary, pickFamily, readHistory as readLibHistory, summary as libSummary, writeHistory as writeLibHistory } from './lib/mglib.mjs'
 import { applyDesigns, available as designsOf, designKey, designName, KIND_NAMES as DESIGN_KINDS, kindOf as designKindOf, parseDesign, pickDesigns, rankDesigns } from './lib/mgdesign.mjs'
 import { loadStyleDna, mixSeed } from './lib/styledna.mjs'
-import { densityOf, describeStructure, ensureFirstGraphic, fillFaceGaps, graphicByStart, JC_FIRST_BY, pickStructure, shapeWindows, structureKey } from './lib/structure.mjs'
+import { cleanGraphics, densityOf, describeStructure, ensureFirstGraphic, fillFaceGaps, graphicByStart, JC_FIRST_BY, pickStructure, shapeWindows, structureKey } from './lib/structure.mjs'
 import { graphicSfx, mixSfxArgs } from './lib/mgsfx.mjs'
 import { storySfx } from './lib/storymg.mjs'
 import { writeVariationStatus } from './lib/variationstatus.mjs'
@@ -69,7 +71,7 @@ import { applyLineScenes, planLineScenes } from './lib/lineplanner.mjs'
 import { blankWindows, boostAccent, iconOf, overlayHf, overlayUi, renderHf, showWindows } from './lib/hfinsert.mjs'
 import { lightZooms } from './lib/zoom.mjs'
 import { deliveryMessage, qaGate, repairFrames } from './lib/qagate.mjs'
-import { JC_CAP_STYLES, toLinePack, JOSEPH_FULL, JOSEPH_OVER, josephPlan, josephBlurs, josephCaptions, josephFrames, josephSfx, refIntroBlock, refChapters, faceAll, refFill, pickRefStyle, refOpener, refPace, refVary, refPunches, refTransitionKinds, refCaptions, refSentencesFromCards, refPills, refPost, refSfx, refTransitions, refZoom } from './lib/refedit.mjs'
+import { JC_CAP_STYLES, jcCapRotation, jcCapStyle, toLinePack, JOSEPH_FULL, JOSEPH_OVER, josephPlan, josephBlurs, josephCaptions, josephFrames, josephSfx, refIntroBlock, refChapters, faceAll, refFill, pickRefStyle, refOpener, refPace, refVary, refPunches, refTransitionKinds, refCaptions, refSentencesFromCards, refPills, refPost, refSfx, refTransitions, refZoom } from './lib/refedit.mjs'
 // Just cut edits like reference 16.39.52 (user 2026-11-16); JUSTCUT_EDIT=hf brings back the 3D-scene edit of 2026-11-15
 const REF_EDIT = process.env.JUSTCUT_EDIT !== 'hf'
 // the stacked keyword collage: off | white | adapt | orange forces it, unset = the rotation (lib/keystack.mjs)
@@ -552,6 +554,8 @@ async function remember(owner, plan) {
   if (plan.storyDesign) push('storyDesigns', plan.storyDesign)
   if (plan.storyTheme) push('storyThemes', plan.storyTheme)
   if (plan.jcCaps) push('jcCaps', plan.jcCaps)
+  if (plan.jcGfx) push('jcGfx', plan.jcGfx)
+  if (plan.jcRecipe) push('jcRecipes', plan.jcRecipe)
   if (plan.editStyle) push('editStyles', plan.editStyle)
   // the camera grammars of the last videos (lib/mgcam.mjs: the next video starts with other ones)
   if (plan.camGrammars?.length) h.camRuns = [...(h.camRuns ?? []), plan.camGrammars].slice(-6)
@@ -919,7 +923,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             // many graphic types: each line scene may become a designed scene of the same content, never twice a type
             // 1.7.2: with the library on, the n* scenes stay out (several stayed small: funnel, check list)
             if (process.env.MG_MIX !== 'off' && process.env.MG_LIB !== 'on') {
-              const mixed = mixScenes(ins, { seed, recent: (hist.mgComps ?? []).at(-1) ?? [], palette })
+              const mixed = mixScenes(ins, { seed, recent: (hist.mgComps ?? []).slice(-2).flat(), palette }) // the last two videos (Erik 2026-12-09: "die Motion Graphics sind zu gleich")
               ins = mixed.inserts
               plan.mgComps = mixed.comps
               log(`  Grafik-Typen: ${mixed.comps.join(', ')}`)
@@ -959,6 +963,13 @@ async function addMotion(file, projectId, temps, tag, report, job) {
               ins = fg.inserts
               if (fg.added) log(`  Grafik in den ersten 3 s ergänzt: ${designName(fg.added.comp)} @${fg.added.start} "${fg.added.vars.phrases[0][0]}"`)
               else (job.mgIssues ??= []).push('keine Grafik in den ersten 3 Sekunden (nichts gesagt)')
+            }
+            // clean Just Cut (Erik 2026-12-07 "nur ab und zu paar Motion Graphics ... nicht scammy"): only a few graphics,
+            // far apart, the first and the strongest; JC_CLEAN=off keeps every planned one
+            if (process.env.JC_CLEAN !== 'off') {
+              const n0 = ins.length
+              ins = cleanGraphics(ins, { dur: cards.duration })
+              if (ins.length < n0) log(`  Clean: ${ins.length} von ${n0} Grafiken bleiben (${ins.map((x) => `${designName(x.comp)}@${x.start}`).join(', ')})`)
             }
             // the matched sounds of the graphics (owner 2026-11-29): 50-70 % of them, of their kind, from the pack, ducked
             if (LOOK === 'line' && process.env.MG_SFX !== 'off') {
@@ -1112,8 +1123,50 @@ async function addMotion(file, projectId, temps, tag, report, job) {
             return onStock(c) ? { ...c, x: 0.5 } : c
           })
       // line look: one payoff-word look per video (refedit JC_CAP_STYLES), another than the last two, leaned by the DNA
-      if (ref && LOOK === 'line' && process.env.JC_CAP_STYLE !== 'off') plan.jcCaps = JC_CAP_STYLES[process.env.JC_CAP_STYLE] ? process.env.JC_CAP_STYLE : pickFresh(Object.keys(JC_CAP_STYLES), hist.jcCaps ?? [], seed ^ 0xc4b, 2, 'capLook')
+      // Erik's recipe book (jcref JC_RECIPES, 2026-12-09): a whole approved look per video, another than the last six
+      const recipe = ref && jc && process.env.JC_RECIPE !== 'off' ? pickRecipe(hist.jcRecipes ?? [], seed ^ 0x5ec, pickFresh) : null
+      if (recipe) {
+        plan.jcRecipe = recipe.id
+        log(`  Rezept: ${recipe.id} (Grafiken ${recipe.gfx}, Untertitel ${recipe.caps}) · ${recipe.from}`)
+      }
+      const capEnv = recipe && !process.env.JC_CAP_LOOK ? { ...process.env, JC_CAP_LOOK: jcCapStyle(recipe.caps) ? 'classic' : recipe.caps } : process.env
+      if (ref && LOOK === 'line' && process.env.JC_CAP_STYLE !== 'off') plan.jcCaps = jcCapStyle(process.env.JC_CAP_STYLE) ? process.env.JC_CAP_STYLE : recipe && jcCapStyle(recipe.caps) ? recipe.caps : pickFresh(jcCapRotation(capEnv, hist.jcCaps ?? []), hist.jcCaps ?? [], seed ^ 0xc4b, 12, 'capLook')
       if (ref) plan.scenes = [...plan.scenes.filter((x) => !x.caption), ...(refT.look === 'joseph' ? josephCaptions(refSents, { landscape, dur: cards.duration, faces: jcFaces, frames: refT.frames ?? [], ...(refT.palette ? { accent: refT.palette.accent } : {}), ...(plan.jcCaps ? { style: plan.jcCaps } : {}) }) : refCaptions(refSents, { landscape, faces: jcFaces, dur: cards.duration, seed, style: refT.style }))].sort((a, b) => a.start - b.start)
+      // clean Just Cut after Erik's reference (2026-12-08, TikTok ZGd4yRpva): the reference graphics (3D phone hook,
+      // number card, typed punchline, big word, comment phone). Erik: "mal solche Videos, mal solche": each video takes
+      // a graphics look the last one did not have (jcref GFX_LOOKS): 'ref' leads with them and the planned graphics
+      // only fill in, 'mix' puts a few between the planned ones, 'lib' keeps the planned ones with one number card.
+      // Never over his proof (face in the picture), the captions step aside under them.
+      if (ref && jc && LOOK === 'line' && process.env.JC_REFCARDS !== 'off') {
+        const gl = GFX_LOOKS.includes(process.env.JC_GFX_LOOK) ? process.env.JC_GFX_LOOK : recipe ? recipe.gfx : pickFresh(GFX_LOOKS, hist.jcGfx ?? [], seed ^ 0x6f1, 1, 'jcGfx')
+        plan.jcGfx = gl
+        const allow = (a, b) => faceAll(jcFaces, a, b)
+        const shownW = showWindows(refSents)
+        const isIns = (x) => x.type === 'hfInsert'
+        const busyOf = (xs) => xs.filter((x) => !x.caption && Number.isFinite(x.start) && Number.isFinite(x.end) && x.type !== 'letterbox').map((x) => [x.start, x.end])
+        const anchors = anchorCards(refSents, { dur: cards.duration, look: gl, allow, parseAmount, seed })
+        // 'ref': the cards are placed first and the planned graphics give way; else the cards fit between them
+        const others = plan.scenes.filter((x) => gl === 'ref' ? !isIns(x) : true)
+        const rc0 = refCards(refSents, { dur: cards.duration, look: gl, seed, allow, busy: [...busyOf(others.filter((x) => !anchors.some((k) => x.start < k.end && x.end > k.start) || !isIns(x))), ...anchors.map((k) => [k.start, k.end]), ...shownW] })
+        const rc = [...anchors, ...rc0].sort((a, b) => a.start - b.start)
+        if (rc.length) {
+          const near = gl === 'ref' ? 2.5 : 0
+          const gone = plan.scenes.filter((x) => isIns(x) && rc.some((k) => x.start < k.end + near && x.end > k.start - near))
+          if (gone.length) {
+            const g = new Set(gone)
+            plan.scenes = plan.scenes.filter((x) => !g.has(x))
+            const edge = (t) => gone.some((x) => Math.abs(t - x.start) < 0.05 || Math.abs(t - x.end) < 0.05)
+            if (refT?.blurs) refT.blurs = refT.blurs.filter((b) => !edge(b.t))
+            if (refT?.full) refT.full = refT.full.filter((x) => !g.has(x) && !gone.some((y) => y.start === x.start && y.end === x.end))
+            if (plan.mgSfx) plan.mgSfx = plan.mgSfx.filter((f) => !gone.some((x) => f.t >= x.start - 0.4 && f.t <= x.end))
+            log(`  Für die Referenz-Grafiken weichen: ${gone.map((x) => `${x.comp ?? x.type}@${x.start}`).join(', ')}`)
+          }
+          plan.scenes = capsAround([...plan.scenes, ...rc], rc).sort((a, b) => a.start - b.start)
+          plan.mgSfx = [...(plan.mgSfx ?? []), ...refCardSfx(rc, SFX_DIR)].sort((a, b) => a.t - b.t)
+          if (job) job.qaScenes = [...(job.qaScenes ?? []), ...rc.map((x) => ({ start: x.start, end: x.end }))]
+        }
+        log(`  Grafik-Look ${gl}: ${rc.map((x) => `${x.type}@${x.start}`).join(', ') || '-'}`)
+      }
       // the stacked keyword collage (Benya 2026-11-23, TikTok reference): a few caption phrases become a script + sans
       // collage, beside / under the face, never over a graphic; coloured from the footage further down
       if (jc && KEYSTACK !== 'off') {
@@ -1130,7 +1183,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
         const packFace = { block: 'anton', editorial: 'serif', tech: 'mono', capsule: 'round' }[plan.mgPack]
         for (const x of plan.scenes) {
           if (x.type === 'fullBack') x.pack = plan.mgPack
-          if (x.caption || !(HOOK_FAMILIES.includes(x.type) || x.type === 'ctaEnd')) continue
+          if (x.caption || x.refCard || !(HOOK_FAMILIES.includes(x.type) || x.type === 'ctaEnd')) continue // the reference cards keep their clean face
           x.pack = plan.mgPack
           if (packFace && !['titleSlam', 'verdict', 'serifWord'].includes(x.type)) x.face = packFace
         }
@@ -1230,7 +1283,7 @@ async function addMotion(file, projectId, temps, tag, report, job) {
       if (footage) job.zoomPlan = { dur: cards.duration, footage, fly: 0, scenes: [] }
       const stillCam = !footage || (footage.open === 'blur' && !footage.landings.length && footage.closeAt == null && !footage.punches.length && !footage.frames.length && !footage.track.some((g) => g.z0 !== 1 || g.z1 !== 1))
       const zoomLog = () => (stillCam ? 'keine Zooms (ruhige Kamera)' : `${footage.track.filter((g) => g.z0 !== g.z1).length} leichte Zooms (höchstens ${Math.max(1, ...footage.track.map((g) => g.z1))}x), ${footage.landings.length} Landungen, Close-up ${footage.closeAt ?? '-'}`)
-      if (jc && ref && !hfIns.length) {
+      if (jc && ref && !hfIns.length && !plan.scenes.some((x) => x.refCard)) { // the reference cards are graphics too
         (job.mgIssues ??= []).push('keine Motion Graphics geplant (der Plan hatte keine Szene)')
         log('  WARNUNG: keine Motion Graphics geplant, das Video hat nur Untertitel')
       }
@@ -1492,6 +1545,15 @@ async function processJob(job) {
           }
         }
         if (!takeId) throw new UserError(NO_FRESH)
+      } else if (process.env.JC_BROLL !== 'on') {
+        // clean Just Cut (Erik 2026-12-08: "die Clips haben einfach manchmal nicht gepasst", reference ZGd4yRpva): no
+        // b-roll clips, only him and our graphics. A take nobody has used first; when every take was used, the take
+        // again with a look of its own (other captions, graphics and cards from this job's seed)
+        const fresh = []
+        for (const id of ranked) if (await claimCombo(job, counts, [id])) { fresh.push(id); break }
+        if (fresh.length) takeId = fresh[0]
+        else if (!(await claimCombo(job, counts, [takeId, `look:${jobSeed(job)}`]))) throw new UserError(NO_FRESH)
+        log('  Clean: keine Clips, nur Sprecher und Grafiken')
       }
       log(`  Aufnahme: 9:16 (${fitting.length} passende)`)
       studioFormat = 'justcut'
@@ -1542,7 +1604,7 @@ async function processJob(job) {
     await waitStudioJob(analyze.id, jcJob ? JC_ANALYZE_MAP : ANALYZE_MAP, ANALYZE_TIMEOUT_MS, report)
     // landscape: the stock goes in later, on the spoken word (lib/wordstock.mjs), not per sentence
     stage('Analyse')
-    if (job.format === 'justcut' && job.orientation !== 'landscape') await placeBroll(job, project.id, counts, sources, report)
+    if (job.format === 'justcut' && job.orientation !== 'landscape' && process.env.JC_BROLL === 'on') await placeBroll(job, project.id, counts, sources, report)
     if (job.format === 'storytelling') await placeStory(job, project.id, counts, sources, report)
     stage('B-Roll gesetzt')
     report.set(jcJob ? JC_STEP.render : 40, 'Rendern', true)
@@ -1562,6 +1624,12 @@ async function processJob(job) {
     file = await addMotion(file, project.id, temps, short, report, job)
     }
     // the finished picture checked before delivery: black, flashes, odd single frames, the zoom budget (lib/qagate.mjs)
+    // the app outro of the take (CapCut logo on black) never ends the video (Erik 2026-12-08)
+    if (job.format === 'justcut' && process.env.NLS_OUTRO_CUT !== 'off') {
+      const cutFile = path.join(TMP, `${short}-outro.mp4`)
+      const t = await trimOutro(file, cutFile, { scenes: job.qaScenes ?? [], log }).catch((e) => (log(`  Abspann-Prüfung fehlgeschlagen: ${String(e.message).slice(0, 120)}`), file))
+      if (t !== file) { temps.push(t); file = t }
+    }
     if (job.format === 'justcut') file = await qaDeliver(job, file, { temps, short })
     // a real song quietly under the voice (owner 2026-12-01; lib/musicbed.mjs); MUSIC_BED=off keeps the voice alone
     if (['justcut', 'storytelling', 'ki'].includes(job.format) && process.env.MUSIC_BED !== 'off' && !job.kiOwnSound) {
@@ -1584,13 +1652,15 @@ async function processJob(job) {
     }
     let size = await sizeOf(file)
     // a file already encoded at the target bitrate is as small as shrink() would make it
-    if (size > CAP_BYTES && !(atTarget.has(file) && size < HARD_LIMIT)) {
-      log(`  ${(size / MB).toFixed(1)} MB > ${CAP_BYTES / MB} MB, komprimiere …`)
+    const cap = capBytes(duration)
+    if (highQuality()) log(`  Hohe Qualität (eigener Rechner): ${(size / MB).toFixed(1)} MB, ${((size * 8) / duration / 1e6).toFixed(1)} Mbit/s`)
+    if (size > cap && !(atTarget.has(file) && (highQuality() || size < HARD_LIMIT))) {
+      log(`  ${(size / MB).toFixed(1)} MB > ${(cap / MB).toFixed(0)} MB, komprimiere …`)
       report.set(job.format === 'justcut' ? JC_STEP.shrink : 91, 'Komprimieren', true)
       const tShrink = performance.now()
       // small machines (the Claude cloud, 4 cores): one pass at the same bitrate; over the cap it is done in two passes
       let small = fastFinal() ? await shrinkFast(file, duration, TMP, short).catch((e) => (log(`  Ein-Pass-Kodierung fehlgeschlagen: ${String(e.message).slice(0, 120)}`), null)) : null
-      if (small && (await sizeOf(small)) > CAP_BYTES) {
+      if (small && (await sizeOf(small)) > cap) {
         log(`  Ein-Pass-Kodierung ${((await sizeOf(small)) / MB).toFixed(1)} MB über der Grenze, zwei Durchgänge`)
         temps.push(small)
         small = null
@@ -1601,7 +1671,7 @@ async function processJob(job) {
       temps.push(file)
       size = await sizeOf(file)
       log(`  komprimiert auf ${(size / MB).toFixed(1)} MB`)
-      if (size >= HARD_LIMIT) throw new UserError('Video ist auch komprimiert zu groß für den Upload')
+      if (size >= HARD_LIMIT && !highQuality()) throw new UserError('Video ist auch komprimiert zu groß für den Upload')
     }
 
     // hard format gate (owner 2026-12-01): a video in a picture format its format does not allow is never delivered

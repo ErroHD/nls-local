@@ -598,12 +598,16 @@
     const unit = String(s.unit ?? 'Stunden')
     const el = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(ellipse 80% 60% at 50% 45%, #fbfbfa 0%, #efefed 70%, #e4e4e1 100%)`)
     const cy = Math.round(H * Number(s.y ?? 0.46))
-    const big = Math.round(Math.min(W * 0.26, (W * 0.62) / Math.max(1, String(n).length * 0.62)))
+    const big0 = Math.round(Math.min(W * 0.26, (W * 0.62) / Math.max(1, String(n).length * 0.62)))
+    // Inter is wider: figure and unit together stay inside 86 % of the width
+    const big = s.face === 'inter' ? Math.round(Math.min(big0, (W * 0.86) / (String(n).length * 0.68 + unit.length * 0.23))) : big0
     const blk = c.el('div', null, null, el, `position:absolute;left:50%;top:${cy}px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center`)
     const kick = c.el('div', null, M.esc(String(s.kicker ?? 'ZEIT').toUpperCase()), blk, `font-family:'NInter',sans-serif;font-weight:600;letter-spacing:.22em;font-size:${Math.round(W * 0.022)}px;color:rgba(20,20,20,.55);margin-bottom:${Math.round(W * 0.03)}px`)
     const row = c.el('div', null, null, blk, `display:flex;align-items:baseline;white-space:nowrap;gap:${Math.round(W * 0.012)}px`)
-    const fig = c.el('div', null, '1', row, `font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:-.01em;font-size:${Math.round(big * 1.25)}px;line-height:.9;color:#111;font-variant-numeric:tabular-nums`)
-    const un = c.el('div', null, M.esc(unit), row, `font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${Math.round(big * 0.42)}px;color:#8a8a8a`)
+    // face 'inter' (Just Cut clean, Erik 2026-12-08 reference): the figure in heavy Inter, the unit bold grey
+    const inter = s.face === 'inter'
+    const fig = c.el('div', null, '1', row, inter ? `font-family:'NInter',sans-serif;font-weight:800;letter-spacing:-.04em;font-size:${Math.round(big * 1.05)}px;line-height:.9;color:#111;font-variant-numeric:tabular-nums` : `font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:-.01em;font-size:${Math.round(big * 1.25)}px;line-height:.9;color:#111;font-variant-numeric:tabular-nums`)
+    const un = c.el('div', null, M.esc(unit), row, inter ? `font-family:'NInter',sans-serif;font-weight:700;letter-spacing:-.02em;font-size:${Math.round(big * 0.36)}px;color:#8a8a8a` : `font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${Math.round(big * 0.42)}px;color:#8a8a8a`)
     const line = c.el('div', null, null, blk, `margin-top:${Math.round(W * 0.06)}px;width:${Math.round(W * 0.42)}px;height:${Math.max(2, Math.round(W * 0.0025))}px;background:#222;transform-origin:50% 50%;transform:scaleX(0)`)
     return (t, u) => {
       const a = M.clamp(u / 0.3)
@@ -632,10 +636,12 @@
     const el = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(200deg, ${s.from || '#1F4FCC'} 0%, ${s.mid || '#3F74D8'} 45%, ${s.to || '#8FC0EA'} 100%)`)
     const cy = Math.round(H * Number(s.y ?? 0.42))
     const small = Math.round(W * 0.05)
-    const lineEl = c.el('div', null, null, el, `position:absolute;left:50%;top:${cy}px;transform:translate(-50%,-100%);width:${Math.round(W * 0.9)}px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .24em;font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${small}px;line-height:1.2;color:#fff;text-shadow:0 2px 10px rgba(0,40,120,.25)`)
+    // face 'inter' (Just Cut clean, Erik 2026-12-08 reference): a small semibold Inter line, the last word heavy Inter
+    const inter = s.face === 'inter'
+    const lineEl = c.el('div', null, null, el, `position:absolute;left:50%;top:${cy}px;transform:translate(-50%,-100%);width:${Math.round(W * 0.9)}px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .24em;${inter ? "font-family:'NInter',sans-serif;font-weight:600;letter-spacing:-.01em;" : "font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;"}font-size:${inter ? Math.round(small * 0.82) : small}px;line-height:1.2;color:#fff;text-shadow:0 2px 10px rgba(0,40,120,.25)`)
     const spans = ws.map((w) => ({ w, el: c.el('span', null, M.esc(w.text), lineEl, 'opacity:0') }))
-    const bigPx = bigW ? Math.round(Math.min(W * 0.15, (W * 0.84) / Math.max(3, bigW.text.length * 0.42))) : 0
-    const bigEl = bigW ? c.el('div', null, M.esc(bigW.text), el, `position:absolute;left:50%;top:${cy + Math.round(W * 0.02)}px;transform:translate(-50%,0);white-space:nowrap;font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;font-size:${Math.round(bigPx * 1.2)}px;line-height:1;color:#fff;opacity:0;text-shadow:0 4px 18px rgba(0,40,120,.3)`) : null
+    const bigPx = bigW ? Math.round(Math.min(W * 0.15, (W * 0.84) / Math.max(3, bigW.text.length * (inter ? 0.64 : 0.42)))) : 0
+    const bigEl = bigW ? c.el('div', null, M.esc(bigW.text), el, `position:absolute;left:50%;top:${cy + Math.round(W * 0.02)}px;transform:translate(-50%,0);white-space:nowrap;${inter ? "font-family:'NInter',sans-serif;font-weight:800;letter-spacing:-.03em;" : "font-family:'NAnton',sans-serif;font-weight:400;letter-spacing:0;"}font-size:${Math.round(bigPx * (inter ? 1 : 1.2))}px;line-height:1;color:#fff;opacity:0;text-shadow:0 4px 18px rgba(0,40,120,.3)`) : null
     return (t, u) => {
       const a = M.clamp(u / 0.3)
       const b = M.clamp((u - (dur - 0.3)) / 0.3)
@@ -650,6 +656,99 @@
         bigEl.style.transform = `translate(-50%,${M.f((1 - eo(q)) * W * 0.03, 1)}px) scale(${M.f(1.18 - 0.18 * eo(q), 4)})`
         bigEl.style.filter = q < 1 ? `blur(${M.f((1 - q) * 6, 1)}px)` : 'none'
       }
+    }
+  })
+
+  /* bigWord (Erik 2026-12-08, TikTok ZGd4yRpva 0:28 "GUTE"): one said word huge and white on a full colour screen,
+     arriving out of a short blur a touch too big and settling, a slow push while it holds. Values: word, from/mid/to. */
+  reg('bigWord', (s, c) => {
+    c.out = 0
+    const W = c.W
+    const H = c.H
+    const dur = s.end - s.start
+    const word = String(s.word || '').toUpperCase()
+    const el = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(200deg, ${s.from || '#1F4FCC'} 0%, ${s.mid || '#3F74D8'} 45%, ${s.to || '#8FC0EA'} 100%)`)
+    const px = Math.round(Math.min(H * 0.3, (W * 0.92) / Math.max(2, word.length * 0.52)))
+    const tx = c.el('div', null, M.esc(word), el, `position:absolute;left:50%;top:${Math.round(H * Number(s.y ?? 0.47))}px;transform:translate(-50%,-50%);white-space:nowrap;font-family:'NAnton',sans-serif;font-weight:400;font-size:${px}px;line-height:1;color:#fff;letter-spacing:0;text-shadow:0 6px 30px rgba(0,20,70,.25)`)
+    return (t, u) => {
+      const a = M.clamp(u / 0.12)
+      const b = M.clamp((u - (dur - 0.25)) / 0.25)
+      el.style.opacity = M.f(a * (1 - b), 3)
+      const q = eo(M.clamp(u / 0.45))
+      tx.style.transform = `translate(-50%,-50%) scale(${M.f(1.14 - 0.14 * q + 0.03 * M.clamp(u / dur), 4)})`
+      tx.style.filter = u < 0.16 ? `blur(${M.f((1 - u / 0.16) * 10, 1)}px)` : 'none'
+    }
+  })
+
+  /* ctaPhone (Erik 2026-12-08, TikTok ZGd4yRpva 0:34 "Kommentiere ZUSAMMENARBEIT"): a dark warm stage with thin corner
+     marks, a light phone card with the comments; the word types into the field, is sent, lands on top as "du · jetzt",
+     then the card moves aside (right in landscape, down in portrait) and "Kommentiere „WORT“" stands beside it in
+     white and gold. Values: word, title (the said verb), accent. */
+  reg('ctaPhone', (s, c) => {
+    c.out = 0
+    const W = c.W
+    const H = c.H
+    const dur = s.end - s.start
+    const port = H > W
+    const word = String(s.word || 'SKILL').toUpperCase()
+    const gold = s.accent || '#E8B04A'
+    const UIF = "font-family:'NInter',sans-serif;"
+    const el = c.el('div', null, null, c.root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(ellipse 80% 60% at 50% 48%, #2b2219 0%, #16110c 60%, #0b0806 100%)`)
+    const m = Math.round(Math.min(W, H) * 0.05)
+    const L = Math.round(Math.min(W, H) * 0.045)
+    for (const [x, y, top, left] of [[m, m, 1, 1], [W - m - L, m, 1, 0], [m, H - m - L, 0, 1], [W - m - L, H - m - L, 0, 0]]) {
+      c.el('div', null, null, el, `position:absolute;left:${x}px;top:${y}px;width:${L}px;height:${L}px;border:0 solid rgba(255,255,255,.3);border-${top ? 'top' : 'bottom'}-width:2px;border-${left ? 'left' : 'right'}-width:2px`)
+    }
+    const pw = Math.round(port ? W * 0.62 : W * 0.28)
+    const ph = Math.round(pw * 1.3)
+    const fs = (k) => Math.round(pw * k)
+    const phone = c.el('div', null, null, el, `position:absolute;left:${Math.round(W / 2)}px;top:${Math.round(H / 2)}px;width:${pw}px;height:${ph}px;margin:${-ph / 2}px 0 0 ${-pw / 2}px;border-radius:${fs(0.08)}px;background:linear-gradient(170deg,#fbf9f4,#ece8de);box-shadow:0 2px 4px rgba(0,0,0,.4),0 40px 90px -20px rgba(0,0,0,.75);display:flex;flex-direction:column;padding:${fs(0.07)}px;box-sizing:border-box;gap:${fs(0.05)}px`)
+    c.el('div', null, 'Kommentare', phone, `${UIF}font-weight:700;font-size:${fs(0.05)}px;color:#2a2622;text-align:center`)
+    const row = (mine) => {
+      const r = c.el('div', null, null, phone, `display:flex;align-items:center;gap:${fs(0.04)}px`)
+      c.el('div', null, null, r, `flex:none;width:${fs(0.09)}px;height:${fs(0.09)}px;border-radius:50%;background:${mine ? gold : '#d9d4ca'}`)
+      const col = c.el('div', null, null, r, `display:flex;flex-direction:column;gap:${fs(0.015)}px;flex:1;min-width:0`)
+      if (mine) {
+        c.el('div', null, 'du · jetzt', col, `${UIF}font-weight:600;font-size:${fs(0.032)}px;color:#8a8478`)
+        c.el('div', null, M.esc(word), col, `${UIF}font-weight:800;font-size:${fs(Math.min(0.075, 0.62 / Math.max(6, word.length)))}px;color:#141414;white-space:nowrap`)
+      } else {
+        c.el('div', null, null, col, `width:45%;height:${fs(0.022)}px;border-radius:9px;background:#d9d4ca`)
+        c.el('div', null, null, col, `width:80%;height:${fs(0.022)}px;border-radius:9px;background:#e4dfd6`)
+      }
+      return r
+    }
+    const mineRow = row(true)
+    const rows = [0, 1, 2, 3].map(() => row(false))
+    c.el('div', null, null, phone, 'flex:1')
+    const field = c.el('div', null, null, phone, `display:flex;align-items:center;justify-content:space-between;height:${fs(0.15)}px;border-radius:${fs(0.075)}px;background:#fff;box-shadow:inset 0 0 0 2px #e4dfd6;padding:0 ${fs(0.025)}px 0 ${fs(0.06)}px`)
+    const typed = c.el('div', null, '', field, `${UIF}font-weight:800;font-size:${fs(Math.min(0.07, 0.6 / Math.max(6, word.length)))}px;color:#141414;white-space:nowrap;overflow:hidden`)
+    const hint = c.el('div', null, 'Kommentar hinzufügen …', field, `${UIF}font-weight:500;font-size:${fs(0.042)}px;color:#a39d92;position:absolute`)
+    const send = c.el('div', null, null, field, `flex:none;width:${fs(0.1)}px;height:${fs(0.1)}px;border-radius:50%;background:${gold}`)
+    const head = c.el('div', null, null, el, `position:absolute;${port ? `left:50%;top:${Math.round(H * 0.17)}px;transform:translateX(-50%);align-items:center;text-align:center` : `left:${Math.round(W * 0.1)}px;top:${Math.round(H * 0.42)}px;align-items:flex-start`};display:flex;flex-direction:column;gap:${Math.round(W * 0.006)}px;opacity:0;white-space:nowrap`)
+    const hp = Math.round(port ? W * 0.075 : W * 0.04)
+    c.el('div', null, M.esc(s.title || 'Kommentiere'), head, `font-family:'NMont','NInter',sans-serif;font-weight:800;font-size:${hp}px;color:#fff;line-height:1.05`)
+    c.el('div', null, `„${M.esc(word)}“`, head, `font-family:'NMont','NInter',sans-serif;font-weight:800;font-size:${Math.round(hp * Math.min(0.92, 9 / Math.max(9, word.length)))}px;color:${gold};line-height:1.05`)
+    const T0 = 0.35
+    const TT = Math.min(1.1, 0.07 * word.length + 0.25)
+    const T1 = T0 + TT
+    return (t, u) => {
+      const a = M.clamp(u / 0.25)
+      const b = M.clamp((u - (dur - 0.3)) / 0.3)
+      el.style.opacity = M.f(a * (1 - b), 3)
+      const n = Math.round(M.clamp((u - T0) / TT) * word.length)
+      const sent = u >= T1 + 0.12
+      typed.textContent = sent ? '' : word.slice(0, n)
+      hint.style.opacity = n > 0 && !sent ? '0' : '1'
+      send.style.transform = `scale(${M.f(sent && u < T1 + 0.3 ? 0.85 : 1, 3)})`
+      const p = eo(M.clamp((u - T1 - 0.12) / 0.3))
+      mineRow.style.opacity = M.f(p, 3)
+      mineRow.style.transform = `translateY(${M.f((1 - p) * -pw * 0.05, 1)}px)`
+      for (const r of rows) r.style.opacity = '1'
+      const q = eo(M.clamp((u - T1 - 0.45) / 0.55))
+      const sc = 1 - 0.18 * q
+      phone.style.transform = port ? `translateY(${M.f(q * H * 0.1, 1)}px) scale(${M.f(sc, 4)}) rotate(${M.f(-2 * q, 3)}deg)` : `translateX(${M.f(q * W * 0.2, 1)}px) scale(${M.f(sc, 4)}) rotate(${M.f(-3 * q, 3)}deg)`
+      head.style.opacity = M.f(q, 3)
+      head.style.filter = q < 1 ? `blur(${M.f((1 - q) * 6, 1)}px)` : 'none'
     }
   })
 
