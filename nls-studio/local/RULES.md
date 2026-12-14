@@ -17,6 +17,15 @@
 > gemacht. Prüfung: `ffprobe -show_entries stream=color_space,color_transfer,color_primaries` = bt709/bt709/bt709 auf
 > jedem fertigen Video; `worker/lib/color.test.mjs` schlägt bei Tonkurve, fehlender Konvertierung oder BT.601 fehl.
 >
+> **Grafiken höchstens 2 Sekunden (Benya, 2026-12-14, HART):** „Motion Graphics sind oft zu lang“. Keine Grafik steht
+> länger als `MG_MAX` = 2,0 s (`worker/lib/structure.mjs`, `NLS_MG_MAX` nur zum Testen). Fenster, Einstieg, Ende,
+> Ergänzungen und Plan-Szenen (`lineplanner.mjs`, auch freie Szenen und getippte Sätze) werden darauf gekürzt. Auch
+> neue Looks und Storytelling-Grafiken halten das ein.
+>
+> **Nicht zu hell (Benya, 2026-12-14):** Videos wirkten zu hell. Nie aufhellen, kein Filter; zu helle Clips tauschen,
+> keine hellen Clips bevorzugen, neue Grafik-Looks gedämpft statt grellweiß. Prüfung: Mittel der `YAVG`
+> (`signalstats`, 1 Bild/s) ≤ ca. 140. iPhone-Aufnahmen: „HDR-Video“ aus.
+>
 > **Erste Sekunde = Gesicht, Grafik bis Sekunde 3 (Inhaber, 2026-11-30):** In der ersten Sekunde ist immer sein Gesicht
 > zu sehen (keine Grafik davor); die erste Motion-Graphic kommt zwischen 1 und 3 s.
 

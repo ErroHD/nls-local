@@ -118,7 +118,11 @@ export function describeStructure(s) {
 // ------------------------------------------------------------------ Just Cut: the windows of the graphics
 export const JC_FIRST_BY = 3.0 // a designed graphic has STARTED by 3 s, always (owner 2026-11-29, hard rule)
 const GAP = { steady: [1.6], tight: [0.9], bursts: [0.6, 3.0] }
-const LEN = { snappy: [2.4], mixed: [2.4, 3.2], held: [3.2] }
+// Owner 2026-12-14 (Benya): motion graphics were often too long -> no graphic stands longer than MG_MAX seconds.
+// NLS_MG_MAX overrides it (seconds, 1.2-4).
+const mgEnv = Number(process.env.NLS_MG_MAX)
+export const MG_MAX = mgEnv >= 1.2 && mgEnv <= 4 ? mgEnv : 2.0
+const LEN = { snappy: [MG_MAX], mixed: [MG_MAX], held: [MG_MAX] }
 export const gapOf = (s, i) => (GAP[s?.rhythm] ?? GAP.steady)[i % (GAP[s?.rhythm] ?? GAP.steady).length]
 export const lenOf = (s, i) => (LEN[s?.length] ?? LEN.mixed)[i % (LEN[s?.length] ?? LEN.mixed).length]
 
@@ -180,7 +184,7 @@ export function shapeWindows(ins, { sentences, dur, structure, shown = [], seed 
     open = { start: Math.min(latest, Math.max(firstFrom, at)), hint: s.hook === 'graphic' ? hintOf(inWin(at, at + 2.6)) : 'statement' }
   }
   open.start = r2(open.start)
-  const openLen = Math.max(2.4, lenOf(s, 0))
+  const openLen = Math.min(MG_MAX, Math.max(2.0, lenOf(s, 0)))
   const openWin = { type: 'hfInsert', comp: open.hint === 'number' ? 'jgraph' : 'jkinetic', start: open.start, end: r2(Math.min(dur - 0.6, open.start + openLen)), vars: {}, family: 'full', role: 'open', hint: open.hint, ...(open.cold ? { cold: true } : {}), ...(open.question ? { question: true } : {}) }
   // a planned window that already starts in the opening keeps its scene when the hook allows it (graphic / statement)
   const planned0 = out.find((x) => x.start <= latest && x.start >= firstFrom)
@@ -197,8 +201,8 @@ export function shapeWindows(ins, { sentences, dur, structure, shown = [], seed 
   else if (s.ending === 'call' || s.ending === 'statement') {
     const tail = words.filter((w) => w.s >= dur * 0.65 && w.s <= dur - 2.6)
     const at = s.ending === 'call' ? tail.find((w) => CTA.test(w.w)) : clauseStarts(words).filter((w) => w.s >= dur * 0.65 && w.s <= dur - 2.6).at(-1)
-    if (at && !blocked(at.s - 0.1, at.s + 2.4)) {
-      const w = { type: 'hfInsert', comp: 'jkinetic', start: r2(Math.max(0.2, at.s - 0.1)), end: r2(Math.min(dur - 0.6, at.s + 2.9)), vars: {}, family: 'full', role: 'end', hint: s.ending === 'call' ? 'call' : 'statement' }
+    if (at && !blocked(at.s - 0.1, at.s + MG_MAX)) {
+      const w = { type: 'hfInsert', comp: 'jkinetic', start: r2(Math.max(0.2, at.s - 0.1)), end: r2(Math.min(dur - 0.6, at.s - 0.1 + MG_MAX)), vars: {}, family: 'full', role: 'end', hint: s.ending === 'call' ? 'call' : 'statement' }
       out = out.filter((x) => x.role === 'open' || !(x.start < w.end + 0.6 && x.end > w.start - 0.6))
       out.push(w)
     }
@@ -289,12 +293,12 @@ export function ensureFirstGraphic(inserts, { words, dur, by = JC_FIRST_BY, from
   const first = toks.find((w) => w.s >= from - 0.35) ?? toks[0]
   const start = r2(Math.min(by - 0.2, Math.max(Math.min(from, first?.s ?? from) - 0.05, 1.0)))
   let next = inserts.filter((x) => x.end > start).sort((a, b) => a.start - b.start)[0]
-  let maxEnd = Math.min(dur - 0.6, start + 3.2, next ? next.start - 0.3 : Infinity)
+  let maxEnd = Math.min(dur - 0.6, start + MG_MAX, next ? next.start - 0.3 : Infinity)
   let rest = inserts
   if (next && maxEnd - start < 1.6) {
     // the next graphic starts too close: it gives way (it keeps its moment only when it still has 1.4 s after us)
     rest = inserts.filter((x) => x !== next)
-    maxEnd = Math.min(dur - 0.6, start + 2.8, rest.find((x) => x.start > start)?.start - 0.3 || Infinity)
+    maxEnd = Math.min(dur - 0.6, start + MG_MAX, rest.find((x) => x.start > start)?.start - 0.3 || Infinity)
     next = null
   }
   const k = kineticFromWindow(toks, { start, end: maxEnd }, { minStart: start, maxEnd })
@@ -374,7 +378,7 @@ export function fillFaceGaps(inserts, { words, dur, shown = [], maxGap = JC_MAX_
     const hi = Math.min(g.b, dur - 0.6) - pad
     if (hi - lo < minLen) return null
     // the target: the middle of the stretch, but never more than maxGap after its start (the rest is the next round's)
-    const L = need ? Math.min(len, 2.4) : len
+    const L = Math.min(len, MG_MAX)
     const target = Math.min(g.a + (g.b - g.a - L) / 2, g.a + maxGap - 1)
     const cands = toks
       .filter((w) => w.s - 0.05 >= lo && w.s + minLen <= hi && !INTERJECTION.test(bare(w.w)))

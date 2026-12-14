@@ -106,6 +106,8 @@ nächste noch nicht gezeigte Design der Art. Nie zweimal dasselbe Design in eine
 - Immer „High-Ticket Sales“, nie nur „Sales“. Zielgruppe arbeitende Leute, nie Schule/Studium.
 - Nichts Scammiges: keine „Beleg“-Grafik, lieber „Kontostand“/„Dashboard“.
 - Die Grafik erscheint auf dem gesprochenen Wort: der Worker setzt die Zeiten selbst, du wählst nur Szene und Texte.
+- **Höchstens 2 Sekunden pro Grafik** (Benya, 2026-12-14): `phrase` darum kurz (2–5 Wörter, in ~1,5 s gesagt), Listen
+  höchstens 3 Stichpunkte. Freie Szenen mit eigenen Zeiten: `end - start` ≤ 2,0. Der Worker kürzt Längeres.
 
 ## Freies Format (nur wenn nötig)
 

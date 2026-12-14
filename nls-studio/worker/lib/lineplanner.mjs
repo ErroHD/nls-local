@@ -4,6 +4,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { MODEL } from './director.mjs'
 import { blankTexts, extendToClause, kineticTiming, locatePhrase } from './refedit.mjs'
+import { MG_MAX } from './structure.mjs'
 
 const COMPS = ['lstamp', 'lcounter', 'lgears', 'lorbit', 'lbars', 'lcurve', 'jkinetic', 'none']
 const S = (x) => ({ type: 'string', description: x })
@@ -110,10 +111,12 @@ export function applyLineScenes(plan, choices, { palette = {}, sentences = [], d
   for (const ch of choices) {
     let x = ch.start != null ? { start: ch.start, end: ch.end } : plan[ch.i]
     if (!x || ch.comp === 'none') continue
+    // no graphic longer than MG_MAX (owner 2026-12-14: "Motion Graphics sind oft zu lang"); its landing stays inside
+    if (x.end - x.start > MG_MAX) x = { ...x, end: Math.round((x.start + MG_MAX) * 100) / 100 }
     // any scene with its variables given as they are (3D and Joseph scenes; times already on the spoken words)
     if (ch.vars) {
       count[ch.comp] = (count[ch.comp] ?? 0) + 1
-      out.push({ ...x, type: 'hfInsert', land: ch.land ?? 0.3, comp: ch.comp, family: 'full', ...(ch.design ? { design: String(ch.design) } : {}), vars: { ...blankTexts(ch.comp, ch.vars), ...(String(ch.comp).startsWith('l') || ch.comp === 'jkinetic' ? palette : {}), cam: ch.vars.cam ?? out.length % 4 } })
+      out.push({ ...x, type: 'hfInsert', land: Math.min(ch.land ?? 0.3, Math.max(0.1, x.end - x.start - 0.5)), comp: ch.comp, family: 'full', ...(ch.design ? { design: String(ch.design) } : {}), vars: { ...blankTexts(ch.comp, ch.vars), ...(String(ch.comp).startsWith('l') || ch.comp === 'jkinetic' ? palette : {}), cam: ch.vars.cam ?? out.length % 4 } })
       continue
     }
     // jkinetic up to 4 (every one gets another statement design, lib/mgdesign.mjs rankDesigns), the rest 2
@@ -139,7 +142,9 @@ export function applyLineScenes(plan, choices, { palette = {}, sentences = [], d
       // the whole clause when it ends within three more words and still fits, else the phrase as planned
       const ext = hit && extendToClause(hit)
       const kx = ext && ext !== hit ? kineticTiming(ext, kOpt) : null
-      const k = kx?.words.length === ext?.words.length ? kx : hit && kineticTiming(hit, kOpt)
+      let k = kx?.words.length === ext?.words.length ? kx : hit && kineticTiming(hit, kOpt)
+      // a long phrase would stand longer than MG_MAX: time it again ending at start + MG_MAX (that shortens the phrase)
+      if (k && k.end - k.start > MG_MAX) k = kineticTiming(hit, { ...kOpt, maxEnd: Math.min(kOpt.maxEnd, k.start + MG_MAX) })
       if (!k) {
         onSkip({ i: ch.i, comp: ch.comp, phrase: ch.phrase, reason: hit ? 'passt nicht vor die nächste Grafik' : 'so nicht gesagt' })
         continue
